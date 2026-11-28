@@ -71,6 +71,12 @@ export function useLiveCategories() {
   );
 }
 
+/** Including soft-deleted rows: reports must still name categories that were removed elsewhere. */
+export function useLiveCategoriesWithDeleted() {
+  const { db } = useDb();
+  return useLive(db.select().from(categories), 'categoriesWithDeleted');
+}
+
 export function useLivePaymentModes() {
   const { db } = useDb();
   return useLive(

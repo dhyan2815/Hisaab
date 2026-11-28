@@ -89,5 +89,16 @@
   "day": {
     "empty": "No entries on this day.",
     "invalid": "This date could not be opened."
+  },
+  "reports": {
+    "byCategory": "Spending by category",
+    "trend": "Trend",
+    "daily": "Daily",
+    "months6": "6M",
+    "months12": "12M",
+    "vsLastMonth": "This month vs last month",
+    "noExpenses": "No expenses this month.",
+    "spent": "Spent",
+    "new": "New"
   }
 }
