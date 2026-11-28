@@ -1,9 +1,87 @@
-import { Text, View } from '@/components/Themed';
+import { FlashList } from '@shopify/flash-list';
+import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import { Card, Text, useTheme } from 'react-native-paper';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useAddSheet } from '../../src/components/AddSheet';
+import { EntryRow } from '../../src/components/EntryRow';
+import type { Entry } from '../../src/db/schema';
+import { toISTDate } from '../../src/lib/dates';
+import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../src/state/DbProvider';
+import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
+import { MOTION, useMotion } from '../../src/ui/motion';
+
+const RECENT = 20;
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { duration } = useMotion();
+  const { openAddSheet } = useAddSheet();
+  const today = toISTDate(new Date());
+  const todayEntries = useLiveEntries({ from: today, to: today });
+  const recent = useLiveEntries(undefined, RECENT);
+  const cats = byId(useLiveCategories());
+  const modes = byId(useLivePaymentModes());
+
+  const totals = useMemo(() => {
+    let inP = 0;
+    let outP = 0;
+    for (const e of todayEntries) e.type === 'income' ? (inP += e.amountPaise) : (outP += e.amountPaise);
+    return { inP, outP };
+  }, [todayEntries]);
+
+  const onPress = useCallback(
+    (e: Entry) => openAddSheet({
+      id: e.id, type: e.type, amountPaise: e.amountPaise, occurredAt: new Date(e.occurredAt),
+      categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note,
+    }),
+    [openAddSheet],
+  );
+
+  const entering = FadeInDown.duration(duration(MOTION.base));
+
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>Hisaab</Text>
+    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+      <FlashList
+        data={recent}
+        keyExtractor={(e) => e.id}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Card mode="contained">
+              <Card.Content style={styles.todayRow}>
+                <Text variant="titleMedium">{t('home.today')}</Text>
+                <View style={styles.total}>
+                  <Text variant="labelMedium">{t('home.in')}</Text>
+                  <AnimatedAmount paise={totals.inP} type="income" style={styles.amount} />
+                </View>
+                <View style={styles.total}>
+                  <Text variant="labelMedium">{t('home.out')}</Text>
+                  <AnimatedAmount paise={totals.outP} type="expense" style={styles.amount} />
+                </View>
+              </Card.Content>
+            </Card>
+            <Text variant="titleSmall" style={styles.section}>{t('home.recent')}</Text>
+          </View>
+        }
+        ListEmptyComponent={<Text style={styles.empty}>{t('home.empty')}</Text>}
+        renderItem={({ item }) => (
+          <Animated.View entering={entering}>
+            <EntryRow entry={item} category={cats.get(item.categoryId)} mode={modes.get(item.paymentModeId)} onPress={onPress} />
+          </Animated.View>
+        )}
+      />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { padding: 16, gap: 12 },
+  todayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  total: { alignItems: 'flex-end' },
+  amount: { fontSize: 18, fontWeight: '600' },
+  section: { marginTop: 4 },
+  empty: { textAlign: 'center', padding: 32 },
+});

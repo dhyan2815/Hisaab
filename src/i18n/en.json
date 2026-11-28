@@ -1,0 +1,61 @@
+{
+  "tabs": {
+    "home": "Home",
+    "calendar": "Calendar",
+    "add": "Add",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "home": {
+    "today": "Today",
+    "in": "In",
+    "out": "Out",
+    "recent": "Recent entries",
+    "empty": "No entries yet. Tap + to add your first one."
+  },
+  "add": {
+    "expense": "Expense",
+    "income": "Income",
+    "save": "Save",
+    "note": "Note",
+    "category": "Category",
+    "paymentMode": "Payment mode",
+    "editTitle": "Edit entry",
+    "date": "Date",
+    "time": "Time"
+  },
+  "common": {
+    "comingSoon": "Coming soon"
+  },
+  "category": {
+    "food": "Food & Dining",
+    "groceries": "Groceries",
+    "fuel": "Fuel",
+    "transport": "Transport",
+    "rent": "Rent",
+    "bills": "Bills & Utilities",
+    "recharge": "Mobile/DTH Recharge",
+    "shopping": "Shopping",
+    "health": "Health",
+    "education": "Education",
+    "entertainment": "Entertainment",
+    "emi": "EMI/Loan",
+    "gifts": "Gifts & Family",
+    "personal_care": "Personal Care",
+    "other_expense": "Other",
+    "salary": "Salary",
+    "business": "Business",
+    "freelance": "Freelance",
+    "interest": "Interest",
+    "gift_received": "Gift Received",
+    "refund": "Refund",
+    "other_income": "Other"
+  },
+  "paymentMode": {
+    "upi": "UPI",
+    "cash": "Cash",
+    "debit_card": "Debit Card",
+    "credit_card": "Credit Card",
+    "net_banking": "Net Banking"
+  }
+}

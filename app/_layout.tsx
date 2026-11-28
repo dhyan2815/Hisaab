@@ -1,55 +1,75 @@
+import 'react-native-get-random-values'; // must be first: uuid needs crypto.getRandomValues on device
+import '../src/i18n';
+
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import 'react-native-reanimated';
+import { useCallback, useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { PaperProvider } from 'react-native-paper';
+import { AddSheetProvider } from '../src/components/AddSheet';
+import { formatINR } from '../src/lib/money';
+import { toISTDate } from '../src/lib/dates';
+import { DbProvider } from '../src/state/DbProvider';
+import { useAppTheme } from '../src/theme/theme';
 
-import { useColorScheme } from '@/components/useColorScheme';
+export { ErrorBoundary } from 'expo-router';
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
-
-export const unstable_settings = {
-  // Ensure that reloading on `/modal` keeps a back button present.
-  anchor: '(tabs)',
-};
-
-// Prevent the splash screen from auto-hiding before asset loading is complete.
+// No loading screen: splash stays until fonts + migrations + presets are ready.
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
-
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
-
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
-  if (!loaded) {
-    return null;
-  }
-
-  return <RootLayoutNav />;
+if (__DEV__) {
+  // Jest runs on Node's ICU; this proves Hermes formats INR and honours Asia/Kolkata too.
+  if (formatINR(10000000) !== '₹1,00,000.00') console.error('Hermes Intl: INR format wrong', formatINR(10000000));
+  if (toISTDate(new Date('2026-11-28T18:31:00Z')) !== '2026-11-29') console.error('Hermes Intl: IST timezone ignored');
 }
 
-function RootLayoutNav() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(MaterialCommunityIcons.font);
+  const [dbReady, setDbReady] = useState(false);
+  const onDbReady = useCallback(() => setDbReady(true), []);
+  const theme = useAppTheme('system'); // Task 9 reads settings.theme
+
+  const base = theme.dark ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: theme.colors.primary,
+      background: theme.colors.background,
+      card: theme.colors.surface,
+      text: theme.colors.onSurface,
+      border: theme.colors.outlineVariant,
+      notification: theme.colors.error,
+    },
+  };
+
+  useEffect(() => {
+    if (fontError) throw fontError;
+  }, [fontError]);
+  useEffect(() => {
+    if (fontsLoaded && dbReady) SplashScreen.hideAsync();
+  }, [fontsLoaded, dbReady]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <PaperProvider theme={theme}>
+        <ThemeProvider value={navTheme}>
+          <DbProvider onReady={onDbReady}>
+            {fontsLoaded && (
+              <BottomSheetModalProvider>
+                <AddSheetProvider>
+                  <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  </Stack>
+                </AddSheetProvider>
+              </BottomSheetModalProvider>
+            )}
+          </DbProvider>
+        </ThemeProvider>
+      </PaperProvider>
+    </GestureHandlerRootView>
   );
 }
