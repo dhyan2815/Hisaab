@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
-import { categories, entries, favorites, paymentModes, settings, type Settings } from '../db/schema';
+import { budgets, categories, entries, favorites, paymentModes, settings, type Settings } from '../db/schema';
 import { seedPresets } from '../db/seed';
 
 type ExpoDb = ReturnType<typeof openDb>;
@@ -101,6 +101,11 @@ export function useLiveFavorites() {
 export function useLiveSettings(): Settings {
   const { db, userId } = useDb();
   return useLive(db.select().from(settings).where(eq(settings.userId, userId)), 'settings')[0];
+}
+
+export function useLiveBudgets() {
+  const { db } = useDb();
+  return useLive(db.select().from(budgets).where(isNull(budgets.deletedAt)).orderBy(asc(budgets.createdAt)), 'budgets');
 }
 
 export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));

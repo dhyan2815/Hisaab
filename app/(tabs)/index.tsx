@@ -8,8 +8,11 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
+import { BudgetBar } from '../../src/components/BudgetBar';
 import { computeBalance } from '../../src/domain/balance';
-import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
+import { budgetProgress } from '../../src/domain/budgets';
+import { istMonthRange } from '../../src/lib/dates';
+import { byId, useLiveCategories, useLiveEntries, useLiveBudgets, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
 import { MOTION, useMotion } from '../../src/ui/motion';
@@ -32,6 +35,11 @@ export default function HomeScreen() {
     () => (balanceOn ? computeBalance(settings.openingBalancePaise, settings.balanceStartDate!, balanceEntries) : 0),
     [balanceOn, settings.openingBalancePaise, settings.balanceStartDate, balanceEntries],
   );
+  const overall = useLiveBudgets().find((b) => b.categoryId === null);
+  const month = istMonthRange(today.slice(0, 7));
+  // No overall budget → a filter that matches nothing.
+  const monthEntries = useLiveEntries(overall ? { from: month.startDate, to: month.endDate } : { from: '9999-12-31' });
+  const overallSpent = useMemo(() => (overall ? budgetProgress(overall, monthEntries).spentPaise : 0), [overall, monthEntries]);
   const cats = byId(useLiveCategories());
   const modes = byId(useLivePaymentModes());
 
@@ -82,6 +90,13 @@ export default function HomeScreen() {
                 </View>
               </Card.Content>
             </Card>
+            {overall && (
+              <Card mode="contained">
+                <Card.Content>
+                  <BudgetBar label={t('budgets.month')} spentPaise={overallSpent} limitPaise={overall.limitPaise} />
+                </Card.Content>
+              </Card>
+            )}
             <Text variant="titleSmall" style={styles.section}>{t('home.recent')}</Text>
           </View>
         }

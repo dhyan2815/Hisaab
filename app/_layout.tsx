@@ -13,7 +13,10 @@ import { AddSheetProvider } from '../src/components/AddSheet';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
-import { DbProvider, useLiveSettings } from '../src/state/DbProvider';
+import { registerAfterWrite } from '../src/events/afterEntryWrite';
+import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
+import { notifyNow } from '../src/notify/channel';
+import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -51,7 +54,9 @@ export default function RootLayout() {
 
 /** Inside DbProvider so theme + language come from the settings row. */
 function ThemedApp() {
+  const { userId } = useDb();
   const { theme: themePref, language } = useLiveSettings();
+  useEffect(() => registerAfterWrite((db) => checkBudgetAlerts(db, userId, new Date(), notifyNow)), [userId]);
   const theme = useAppTheme(themePref);
   // Synchronous (resources are bundled), so a gu user's first frame is already gu.
   if (i18n.language !== language) i18n.changeLanguage(language);

@@ -167,5 +167,19 @@
     "dailyReminder": "Daily reminder",
     "monthlySummary": "Monthly summary",
     "manage": "Manage"
+  },
+  "budgets": {
+    "title": "Budgets",
+    "overall": "Overall",
+    "overallLimit": "Overall monthly limit",
+    "perCategory": "Category limits",
+    "limit": "Monthly limit",
+    "noLimit": "No limit",
+    "alertNear": "{{scope}} budget: 80% used",
+    "alertOver": "{{scope}} budget exceeded",
+    "alertBody": "Spent {{spent}} of {{limit}} this month.",
+    "month": "This month",
+    "of": "{{spent}} of {{limit}}",
+    "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%."
   }
 }

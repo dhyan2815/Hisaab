@@ -15,6 +15,7 @@ import type { ThemePref } from '../../src/theme/theme';
 const LINKS: { title: string; icon: string; href: Href }[] = [
   { title: 'manage.categories', icon: 'shape-outline', href: '/settings/categories' },
   { title: 'manage.paymentModes', icon: 'wallet-outline', href: '/settings/payment-modes' },
+  { title: 'budgets.title', icon: 'chart-donut-variant', href: '/settings/budgets' },
   { title: 'favorites.title', icon: 'star-outline', href: '/settings/favorites' },
 ];
 
