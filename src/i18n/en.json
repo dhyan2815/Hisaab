@@ -11,7 +11,8 @@
     "in": "In",
     "out": "Out",
     "recent": "Recent entries",
-    "empty": "No entries yet. Tap + to add your first one."
+    "empty": "No entries yet. Tap + to add your first one.",
+    "balance": "Balance"
   },
   "add": {
     "expense": "Expense",
@@ -134,5 +135,75 @@
     "editCategory": "Edit category",
     "addPaymentMode": "Add payment mode",
     "editPaymentMode": "Edit payment mode"
+  },
+  "balance": {
+    "opening": "Opening balance",
+    "startDate": "Counting from"
+  },
+  "onboarding": {
+    "step": "Step {{n}} of {{total}}",
+    "language": "Choose your language",
+    "next": "Next",
+    "trackBalance": "Track your balance?",
+    "trackBalanceHint": "Enter what you have today; Hisaab adds income and subtracts expenses from it.",
+    "yes": "Yes",
+    "no": "No",
+    "reminder": "Daily reminder",
+    "reminderHint": "We'll remind you to log the day's expenses at this time.",
+    "skip": "Skip",
+    "done": "Done"
+  },
+  "settings": {
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "balance": "Balance",
+    "trackBalance": "Track balance",
+    "editBalance": "Opening balance",
+    "balanceFrom": "{{amount}} from {{date}}",
+    "notifications": "Notifications",
+    "dailyReminder": "Daily reminder",
+    "monthlySummary": "Monthly summary",
+    "manage": "Manage"
+  },
+  "budgets": {
+    "title": "Budgets",
+    "overall": "Overall",
+    "overallLimit": "Overall monthly limit",
+    "perCategory": "Category limits",
+    "limit": "Monthly limit",
+    "noLimit": "No limit",
+    "alertNear": "{{scope}} budget: 80% used",
+    "alertOver": "{{scope}} budget exceeded",
+    "alertBody": "Spent {{spent}} of {{limit}} this month.",
+    "month": "This month",
+    "of": "{{spent}} of {{limit}}",
+    "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%."
+  },
+  "months": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  },
+  "summary": {
+    "title": "{{month}} summary",
+    "bodySaved": "{{month}}: spent {{spent}}, earned {{earned}}, saved {{net}}.",
+    "bodyOverspent": "{{month}}: spent {{spent}}, earned {{earned}}, overspent {{net}}.",
+    "top": "Top: {{name}}"
+  },
+  "reminder": {
+    "title": "Hisaab",
+    "body": "Log today's expenses"
   }
 }

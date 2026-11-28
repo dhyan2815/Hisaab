@@ -11,7 +11,8 @@
     "in": "In",
     "out": "Out",
     "recent": "Recent entries",
-    "empty": "No entries yet. Tap + to add your first one."
+    "empty": "No entries yet. Tap + to add your first one.",
+    "balance": "બેલેન્સ"
   },
   "add": {
     "expense": "Expense",
@@ -134,5 +135,75 @@
     "editCategory": "Edit category",
     "addPaymentMode": "Add payment mode",
     "editPaymentMode": "Edit payment mode"
+  },
+  "balance": {
+    "opening": "શરૂઆતનું બેલેન્સ",
+    "startDate": "આ તારીખથી ગણતરી"
+  },
+  "onboarding": {
+    "step": "પગલું {{n}} / {{total}}",
+    "language": "તમારી ભાષા પસંદ કરો",
+    "next": "આગળ",
+    "trackBalance": "બેલેન્સ ટ્રેક કરવું છે?",
+    "trackBalanceHint": "આજે તમારી પાસે જે છે તે દાખલ કરો; હિસાબ તેમાં આવક ઉમેરશે અને ખર્ચ બાદ કરશે.",
+    "yes": "હા",
+    "no": "ના",
+    "reminder": "દૈનિક રિમાઇન્ડર",
+    "reminderHint": "આ સમયે અમે તમને દિવસના ખર્ચ નોંધવાનું યાદ અપાવીશું.",
+    "skip": "છોડો",
+    "done": "પૂર્ણ"
+  },
+  "settings": {
+    "theme": "થીમ",
+    "themeSystem": "સિસ્ટમ",
+    "themeLight": "લાઇટ",
+    "themeDark": "ડાર્ક",
+    "language": "ભાષા",
+    "balance": "બેલેન્સ",
+    "trackBalance": "બેલેન્સ ટ્રેક કરો",
+    "editBalance": "શરૂઆતનું બેલેન્સ",
+    "balanceFrom": "{{date}} થી {{amount}}",
+    "notifications": "સૂચનાઓ",
+    "dailyReminder": "દૈનિક રિમાઇન્ડર",
+    "monthlySummary": "માસિક સારાંશ",
+    "manage": "મેનેજ કરો"
+  },
+  "budgets": {
+    "title": "બજેટ",
+    "overall": "કુલ",
+    "overallLimit": "કુલ માસિક મર્યાદા",
+    "perCategory": "કેટેગરી મર્યાદા",
+    "limit": "માસિક મર્યાદા",
+    "noLimit": "કોઈ મર્યાદા નથી",
+    "alertNear": "{{scope}} બજેટ: 80% વપરાયું",
+    "alertOver": "{{scope}} બજેટ ઓળંગાયું",
+    "alertBody": "આ મહિને {{limit}} માંથી {{spent}} ખર્ચ્યા.",
+    "month": "આ મહિનો",
+    "of": "{{limit}} માંથી {{spent}}",
+    "hint": "મર્યાદા દર મહિનાની 1 તારીખે ફરી શરૂ થાય છે. 80% અને 100% પર તમને સૂચના મળશે."
+  },
+  "months": {
+    "1": "જાન્યુઆરી",
+    "2": "ફેબ્રુઆરી",
+    "3": "માર્ચ",
+    "4": "એપ્રિલ",
+    "5": "મે",
+    "6": "જૂન",
+    "7": "જુલાઈ",
+    "8": "ઓગસ્ટ",
+    "9": "સપ્ટેમ્બર",
+    "10": "ઓક્ટોબર",
+    "11": "નવેમ્બર",
+    "12": "ડિસેમ્બર"
+  },
+  "summary": {
+    "title": "{{month}} સારાંશ",
+    "bodySaved": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, બચત {{net}}.",
+    "bodyOverspent": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, વધારાનો ખર્ચ {{net}}.",
+    "top": "સૌથી વધુ: {{name}}"
+  },
+  "reminder": {
+    "title": "હિસાબ",
+    "body": "આજના ખર્ચ નોંધો"
   }
 }

@@ -8,7 +8,11 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
-import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../src/state/DbProvider';
+import { BudgetBar } from '../../src/components/BudgetBar';
+import { computeBalance } from '../../src/domain/balance';
+import { budgetProgress } from '../../src/domain/budgets';
+import { istMonthRange } from '../../src/lib/dates';
+import { byId, useLiveCategories, useLiveEntries, useLiveBudgets, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
 import { MOTION, useMotion } from '../../src/ui/motion';
@@ -23,6 +27,19 @@ export default function HomeScreen() {
   const today = useISTToday();
   const todayEntries = useLiveEntries({ from: today, to: today });
   const recent = useLiveEntries(undefined, RECENT);
+  const settings = useLiveSettings();
+  const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
+  // Off → a filter that matches nothing, so no rows are loaded for the balance.
+  const balanceEntries = useLiveEntries(balanceOn ? { from: settings.balanceStartDate! } : { from: '9999-12-31' });
+  const balance = useMemo(
+    () => (balanceOn ? computeBalance(settings.openingBalancePaise, settings.balanceStartDate!, balanceEntries) : 0),
+    [balanceOn, settings.openingBalancePaise, settings.balanceStartDate, balanceEntries],
+  );
+  const overall = useLiveBudgets().find((b) => b.categoryId === null);
+  const month = istMonthRange(today.slice(0, 7));
+  // No overall budget → a filter that matches nothing.
+  const monthEntries = useLiveEntries(overall ? { from: month.startDate, to: month.endDate } : { from: '9999-12-31' });
+  const overallSpent = useMemo(() => (overall ? budgetProgress(overall, monthEntries).spentPaise : 0), [overall, monthEntries]);
   const cats = byId(useLiveCategories());
   const modes = byId(useLivePaymentModes());
 
@@ -51,6 +68,15 @@ export default function HomeScreen() {
         keyExtractor={(e) => e.id}
         ListHeaderComponent={
           <View style={styles.header}>
+            {balanceOn && (
+              <Card mode="contained">
+                <Card.Content>
+                  <Text variant="labelLarge">{t('home.balance')}</Text>
+                  {/* Overdraft shows red (expense colour), otherwise green. */}
+                  <AnimatedAmount paise={Math.abs(balance)} type={balance < 0 ? 'expense' : 'income'} style={styles.balance} />
+                </Card.Content>
+              </Card>
+            )}
             <Card mode="contained">
               <Card.Content style={styles.todayRow}>
                 <Text variant="titleMedium">{t('home.today')}</Text>
@@ -64,6 +90,13 @@ export default function HomeScreen() {
                 </View>
               </Card.Content>
             </Card>
+            {overall && (
+              <Card mode="contained">
+                <Card.Content>
+                  <BudgetBar label={t('budgets.month')} spentPaise={overallSpent} limitPaise={overall.limitPaise} />
+                </Card.Content>
+              </Card>
+            )}
             <Text variant="titleSmall" style={styles.section}>{t('home.recent')}</Text>
           </View>
         }
@@ -84,6 +117,7 @@ const styles = StyleSheet.create({
   todayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   total: { alignItems: 'flex-end' },
   amount: { fontSize: 18, fontWeight: '600' },
+  balance: { fontSize: 28, fontWeight: '700' },
   section: { marginTop: 4 },
   empty: { textAlign: 'center', padding: 32 },
 });

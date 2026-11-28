@@ -1,19 +1,24 @@
 import 'react-native-get-random-values'; // must be first: uuid needs crypto.getRandomValues on device
-import '../src/i18n';
+import i18n from '../src/i18n';
 
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
-import { DbProvider } from '../src/state/DbProvider';
+import { registerAfterWrite } from '../src/events/afterEntryWrite';
+import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
+import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
+import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
+import { scheduleDailyReminder } from '../src/notify/reminder';
+import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -31,21 +36,6 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(MaterialCommunityIcons.font);
   const [dbReady, setDbReady] = useState(false);
   const onDbReady = useCallback(() => setDbReady(true), []);
-  const theme = useAppTheme('system'); // Task 9 reads settings.theme
-
-  const base = theme.dark ? DarkTheme : DefaultTheme;
-  const navTheme = {
-    ...base,
-    colors: {
-      ...base.colors,
-      primary: theme.colors.primary,
-      background: theme.colors.background,
-      card: theme.colors.surface,
-      text: theme.colors.onSurface,
-      border: theme.colors.outlineVariant,
-      notification: theme.colors.error,
-    },
-  };
 
   useEffect(() => {
     if (fontError) {
@@ -59,23 +49,68 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <PaperProvider theme={theme}>
-        <ThemeProvider value={navTheme}>
-          <DbProvider onReady={onDbReady}>
-            {fontsLoaded && (
-              <BottomSheetModalProvider>
-                <UndoDeleteProvider>
-                  <AddSheetProvider>
-                    <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
-                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    </Stack>
-                  </AddSheetProvider>
-                </UndoDeleteProvider>
-              </BottomSheetModalProvider>
-            )}
-          </DbProvider>
-        </ThemeProvider>
-      </PaperProvider>
+      <DbProvider onReady={onDbReady}>{fontsLoaded && <ThemedApp />}</DbProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** Inside DbProvider so theme + language come from the settings row. */
+function ThemedApp() {
+  const { db, userId } = useDb();
+  const settings = useLiveSettings();
+  const { theme: themePref, language, reminderEnabled, reminderTime, summaryEnabled, onboarded } = settings;
+  useEffect(() => {
+    const offs = [
+      registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyNow)),
+      registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
+    ];
+    return () => offs.forEach((off) => off());
+  }, [userId]);
+  // On start and whenever the settings (or language, for the text) change. Not before onboarding,
+  // so the permission prompt doesn't cover the onboarding screen.
+  useEffect(() => {
+    if (!onboarded) return;
+    (async () => {
+      if (reminderEnabled || summaryEnabled) await ensurePermission();
+      await scheduleDailyReminder(settings, expoScheduler);
+      await rescheduleMonthlySummary(db, userId, new Date(), expoScheduler);
+    })().catch((e) => console.warn('scheduling notifications failed', e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboarded, reminderEnabled, reminderTime, summaryEnabled, language, db, userId]);
+  const theme = useAppTheme(themePref);
+  // Synchronous (resources are bundled), so a gu user's first frame is already gu.
+  if (i18n.language !== language) i18n.changeLanguage(language);
+
+  const navTheme = useMemo(() => {
+    const base = theme.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: theme.colors.primary,
+        background: theme.colors.background,
+        card: theme.colors.surface,
+        text: theme.colors.onSurface,
+        border: theme.colors.outlineVariant,
+        notification: theme.colors.error,
+      },
+    };
+  }, [theme]);
+
+  return (
+    <PaperProvider theme={theme}>
+      <ThemeProvider value={navTheme}>
+        <BottomSheetModalProvider>
+          <UndoDeleteProvider>
+            <AddSheetProvider>
+              <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+              </Stack>
+            </AddSheetProvider>
+          </UndoDeleteProvider>
+        </BottomSheetModalProvider>
+      </ThemeProvider>
+    </PaperProvider>
   );
 }

@@ -1,10 +1,11 @@
-import { asc, desc, isNull } from 'drizzle-orm';
+import { asc, desc, eq, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
-import { categories, entries, favorites, paymentModes } from '../db/schema';
+import { getSettings } from '../db/repo/settings';
+import { budgets, categories, entries, favorites, paymentModes, settings, type Settings } from '../db/schema';
 import { seedPresets } from '../db/seed';
 
 type ExpoDb = ReturnType<typeof openDb>;
@@ -21,7 +22,10 @@ export function DbProvider({ children, onReady }: { children: ReactNode; onReady
   const [error, setError] = useState<Error | null>(null);
   useEffect(() => {
     migrateDb(db)
-      .then(() => seedPresets(db, LOCAL_USER_ID))
+      .then(() => {
+        seedPresets(db, LOCAL_USER_ID);
+        getSettings(db, LOCAL_USER_ID); // default row exists before the first frame reads it
+      })
       .then(() => setReady(true), setError);
   }, []);
   useEffect(() => {
@@ -91,6 +95,17 @@ export function useLiveFavorites() {
     db.select().from(favorites).where(isNull(favorites.deletedAt)).orderBy(asc(favorites.sortOrder), asc(favorites.createdAt)),
     'favorites',
   );
+}
+
+/** The user's settings row (created during startup, so always present). */
+export function useLiveSettings(): Settings {
+  const { db, userId } = useDb();
+  return useLive(db.select().from(settings).where(eq(settings.userId, userId)), 'settings')[0];
+}
+
+export function useLiveBudgets() {
+  const { db } = useDb();
+  return useLive(db.select().from(budgets).where(isNull(budgets.deletedAt)).orderBy(asc(budgets.createdAt)), 'budgets');
 }
 
 export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));

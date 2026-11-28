@@ -1,0 +1,33 @@
+import { getSettings, updateSettings } from '../../src/db/repo/settings';
+import { settings } from '../../src/db/schema';
+import { presetId } from '../../src/lib/ids';
+import { createTestDb } from './testDb';
+
+let db: ReturnType<typeof createTestDb>;
+beforeEach(() => { db = createTestDb(); });
+afterEach(() => jest.useRealTimers());
+
+test('creates the default row once, with deterministic id', () => {
+  const s = getSettings(db, 'u1');
+  expect(s).toMatchObject({
+    id: presetId('u1', 'settings'), userId: 'u1', language: 'en', theme: 'system', balanceEnabled: 0,
+    reminderEnabled: 1, reminderTime: '21:30', summaryEnabled: 1, onboarded: 0, dirty: 1,
+  });
+  getSettings(db, 'u1');
+  expect(db.select().from(settings).all()).toHaveLength(1);
+});
+
+test('updateSettings patches, bumps updatedAt, marks dirty', () => {
+  jest.useFakeTimers({ now: new Date('2026-11-28T08:00:00Z') });
+  const before = getSettings(db, 'u1');
+  jest.setSystemTime(new Date('2026-11-28T09:00:00Z'));
+  const s = updateSettings(db, 'u1', { theme: 'dark', balanceEnabled: 1, openingBalancePaise: 50000, balanceStartDate: '2026-11-01' });
+  expect(s).toMatchObject({ theme: 'dark', balanceEnabled: 1, openingBalancePaise: 50000, balanceStartDate: '2026-11-01', dirty: 1 });
+  expect(s.updatedAt > before.updatedAt).toBe(true);
+  expect(getSettings(db, 'u1').theme).toBe('dark');
+});
+
+test('rejects bad reminder time and non-integer opening balance', () => {
+  expect(() => updateSettings(db, 'u1', { reminderTime: '25:00' })).toThrow();
+  expect(() => updateSettings(db, 'u1', { openingBalancePaise: 1.5 })).toThrow();
+});
