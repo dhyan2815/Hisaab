@@ -71,3 +71,10 @@ export function monthVsMonth(curr: ReportEntry[], prev: ReportEntry[], categorie
     })
     .sort((a, b) => b.currPaise - a.currPaise || b.prevPaise - a.prevPaise);
 }
+
+/** Total in/out of a filtered result set. */
+export function filterTotal(entries: MoneyFields[]): Money {
+  const m = { inPaise: 0, outPaise: 0 };
+  for (const e of entries) addTo(m, e);
+  return m;
+}

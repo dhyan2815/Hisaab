@@ -100,5 +100,23 @@
     "noExpenses": "No expenses this month.",
     "spent": "Spent",
     "new": "New"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search notes",
+    "filters": "Filters",
+    "all": "All",
+    "dateRange": "Date range",
+    "from": "From",
+    "to": "To",
+    "amountRange": "Amount",
+    "min": "Min",
+    "max": "Max",
+    "badAmount": "Enter an amount like 250 or 99.50",
+    "reset": "Reset",
+    "apply": "Apply",
+    "empty": "No matching entries.",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries"
   }
 }

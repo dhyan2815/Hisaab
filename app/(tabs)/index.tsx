@@ -1,8 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
+import { router, Tabs } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Card, IconButton, Text, useTheme } from 'react-native-paper';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { EntryRow } from '../../src/components/EntryRow';
@@ -38,6 +39,13 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+      <Tabs.Screen
+        options={{
+          headerRight: () => (
+            <IconButton icon="magnify" accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+          ),
+        }}
+      />
       <FlashList
         data={recent}
         keyExtractor={(e) => e.id}

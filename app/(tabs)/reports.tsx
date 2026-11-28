@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -5,6 +6,7 @@ import { Card, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 import { CategoryDonut } from '../../src/components/charts/CategoryDonut';
 import { TrendBars, type TrendPoint } from '../../src/components/charts/TrendBars';
 import { MonthPicker } from '../../src/components/MonthPicker';
+import { filterToParams } from '../../src/domain/filterParams';
 import { categoryBreakdown, dailyTotals, monthlyTrend, monthVsMonth } from '../../src/domain/reports';
 import { formatMonthLabel, istMonthRange, lastNMonths, prevMonth } from '../../src/lib/dates';
 import { formatINR } from '../../src/lib/money';
@@ -43,8 +45,13 @@ export default function ReportsScreen() {
       <Card mode="contained">
         <Card.Title title={t('reports.byCategory')} />
         <Card.Content>
-          {/* Task 7: tapping a slice opens /search for that category and month. */}
-          <CategoryDonut rows={breakdown} />
+          <CategoryDonut
+            rows={breakdown}
+            onSelect={(id) => router.push({
+              pathname: '/search',
+              params: filterToParams({ type: 'expense', categoryIds: [id], from: istMonthRange(month).startDate, to: istMonthRange(month).endDate }),
+            })}
+          />
         </Card.Content>
       </Card>
 
