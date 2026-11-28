@@ -11,7 +11,8 @@
     "in": "In",
     "out": "Out",
     "recent": "Recent entries",
-    "empty": "No entries yet. Tap + to add your first one."
+    "empty": "No entries yet. Tap + to add your first one.",
+    "balance": "Balance"
   },
   "add": {
     "expense": "Expense",
@@ -134,5 +135,37 @@
     "editCategory": "Edit category",
     "addPaymentMode": "Add payment mode",
     "editPaymentMode": "Edit payment mode"
+  },
+  "balance": {
+    "opening": "Opening balance",
+    "startDate": "Counting from"
+  },
+  "onboarding": {
+    "step": "Step {{n}} of {{total}}",
+    "language": "Choose your language",
+    "next": "Next",
+    "trackBalance": "Track your balance?",
+    "trackBalanceHint": "Enter what you have today; Hisaab adds income and subtracts expenses from it.",
+    "yes": "Yes",
+    "no": "No",
+    "reminder": "Daily reminder",
+    "reminderHint": "We'll remind you to log the day's expenses at this time.",
+    "skip": "Skip",
+    "done": "Done"
+  },
+  "settings": {
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "balance": "Balance",
+    "trackBalance": "Track balance",
+    "editBalance": "Opening balance",
+    "balanceFrom": "{{amount}} from {{date}}",
+    "notifications": "Notifications",
+    "dailyReminder": "Daily reminder",
+    "monthlySummary": "Monthly summary",
+    "manage": "Manage"
   }
 }

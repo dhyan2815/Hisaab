@@ -11,7 +11,8 @@
     "in": "In",
     "out": "Out",
     "recent": "Recent entries",
-    "empty": "No entries yet. Tap + to add your first one."
+    "empty": "No entries yet. Tap + to add your first one.",
+    "balance": "બેલેન્સ"
   },
   "add": {
     "expense": "Expense",
@@ -134,5 +135,37 @@
     "editCategory": "Edit category",
     "addPaymentMode": "Add payment mode",
     "editPaymentMode": "Edit payment mode"
+  },
+  "balance": {
+    "opening": "શરૂઆતનું બેલેન્સ",
+    "startDate": "આ તારીખથી ગણતરી"
+  },
+  "onboarding": {
+    "step": "પગલું {{n}} / {{total}}",
+    "language": "તમારી ભાષા પસંદ કરો",
+    "next": "આગળ",
+    "trackBalance": "બેલેન્સ ટ્રેક કરવું છે?",
+    "trackBalanceHint": "આજે તમારી પાસે જે છે તે દાખલ કરો; હિસાબ તેમાં આવક ઉમેરશે અને ખર્ચ બાદ કરશે.",
+    "yes": "હા",
+    "no": "ના",
+    "reminder": "દૈનિક રિમાઇન્ડર",
+    "reminderHint": "આ સમયે અમે તમને દિવસના ખર્ચ નોંધવાનું યાદ અપાવીશું.",
+    "skip": "છોડો",
+    "done": "પૂર્ણ"
+  },
+  "settings": {
+    "theme": "થીમ",
+    "themeSystem": "સિસ્ટમ",
+    "themeLight": "લાઇટ",
+    "themeDark": "ડાર્ક",
+    "language": "ભાષા",
+    "balance": "બેલેન્સ",
+    "trackBalance": "બેલેન્સ ટ્રેક કરો",
+    "editBalance": "શરૂઆતનું બેલેન્સ",
+    "balanceFrom": "{{date}} થી {{amount}}",
+    "notifications": "સૂચનાઓ",
+    "dailyReminder": "દૈનિક રિમાઇન્ડર",
+    "monthlySummary": "માસિક સારાંશ",
+    "manage": "મેનેજ કરો"
   }
 }

@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { FAB } from 'react-native-paper';
 import { useAddSheet } from '../../src/components/AddSheet';
+import { useLiveSettings } from '../../src/state/DbProvider';
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 const icon = (name: IconName) => ({ color, size }: { color: ColorValue; size: number }) => (
@@ -13,6 +14,8 @@ const icon = (name: IconName) => ({ color, size }: { color: ColorValue; size: nu
 export default function TabLayout() {
   const { t } = useTranslation();
   const { openAddSheet } = useAddSheet();
+  const { onboarded } = useLiveSettings();
+  if (!onboarded) return <Redirect href="/onboarding" />;
   return (
     <Tabs screenOptions={{ animation: 'fade' }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: icon('home') }} />
