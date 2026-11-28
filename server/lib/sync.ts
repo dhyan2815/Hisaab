@@ -1,0 +1,92 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+export type Query = { sql: string; params?: unknown[] };
+/** Runs the queries in ONE transaction, returning each query's rows. */
+export type Tx = (queries: Query[]) => Promise<Record<string, unknown>[][]>;
+
+export class BadRequest extends Error {}
+
+const SYNC = ['id', 'user_id', 'created_at', 'updated_at', 'deleted_at'];
+/** Whitelisted columns per synced table (server_seq excluded: the trigger owns it). */
+export const COLUMNS: Record<string, string[]> = {
+  categories: [...SYNC, 'name', 'type', 'icon', 'color', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
+  payment_modes: [...SYNC, 'name', 'icon', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
+  entries: [...SYNC, 'type', 'amount_paise', 'occurred_at', 'occurred_date', 'category_id', 'payment_mode_id', 'note'],
+  budgets: [...SYNC, 'category_id', 'limit_paise'],
+  budget_alerts_sent: [...SYNC, 'budget_id', 'month', 'threshold'],
+  favorites: [...SYNC, 'label', 'type', 'amount_paise', 'category_id', 'payment_mode_id', 'note', 'sort_order'],
+  settings: [...SYNC, 'language', 'theme', 'balance_enabled', 'opening_balance_paise', 'balance_start_date',
+    'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded'],
+};
+
+export const PAGE = 1000;
+const MAX_PUSH = 500;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** Prefix that makes the rest of the transaction run as the RLS-bound role for this user. */
+const asUser = (uid: string, queries: Query[]): Query[] => [
+  { sql: "select set_config('app.user_id', $1, true)", params: [uid] },
+  { sql: 'set local role hisaab_app' },
+  ...queries,
+];
+const run = async (tx: Tx, uid: string, queries: Query[]) => (await tx(asUser(uid, queries))).slice(2);
+
+function columnsOf(table: string): string[] {
+  if (!Object.hasOwn(COLUMNS, table)) throw new BadRequest(`unknown table ${table}`);
+  return COLUMNS[table]; // identifiers below come only from this whitelist, never from input
+}
+
+/**
+ * `Authorization: Bearer <userId>.<token>`. The first request for an id claims it (stores sha256(token));
+ * later ones must present the same token. Returns the user id, or null when unauthorized.
+ */
+export async function authenticate(tx: Tx, header: string | null): Promise<string | null> {
+  const m = /^Bearer ([0-9a-f-]{36})\.([0-9a-f]{64})$/i.exec(header ?? '');
+  if (!m || !UUID.test(m[1])) return null;
+  const uid = m[1].toLowerCase();
+  const hash = sha256(m[2].toLowerCase());
+  const [, rows] = await run(tx, uid, [
+    { sql: 'insert into app_users (id, token_hash) values ($1, $2) on conflict (id) do nothing', params: [uid, hash] },
+    { sql: 'select token_hash from app_users where id = $1', params: [uid] },
+  ]);
+  const stored = rows[0]?.token_hash as string | undefined;
+  return stored && timingSafeEqual(Buffer.from(stored), Buffer.from(hash)) ? uid : null;
+}
+
+/** Upsert, last-write-wins on client updated_at. RLS rejects rows whose user_id isn't the caller. */
+export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown): Promise<void> {
+  const cols = columnsOf(table);
+  if (!Array.isArray(rows) || rows.length > MAX_PUSH || rows.some((r) => typeof r !== 'object' || r === null)) {
+    throw new BadRequest(`rows must be an array of at most ${MAX_PUSH} objects`);
+  }
+  if (!rows.length) return;
+  const list = cols.join(', ');
+  const set = cols.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ');
+  await run(tx, uid, [{
+    sql: `insert into ${table} (${list})
+      select ${list} from jsonb_populate_recordset(null::${table}, $1::jsonb)
+      on conflict (id) do update set ${set} where ${table}.updated_at < excluded.updated_at`,
+    params: [JSON.stringify(rows)],
+  }]);
+}
+
+/** Rows changed after `since` (a server_seq), oldest first, at most PAGE. cursor = last row's seq. */
+export async function pullRows(tx: Tx, uid: string, table: string, since: string | null) {
+  const cols = columnsOf(table);
+  if (since !== null && !/^\d{1,18}$/.test(since)) throw new BadRequest('bad cursor');
+  // bigint arrives as a string from pg drivers; paise are < 2^53, so float8 is exact.
+  const list = cols.map((c) => (c.endsWith('_paise') ? `${c}::float8 as ${c}` : c)).join(', ');
+  const [rows] = await run(tx, uid, [{
+    sql: `select ${list}, server_seq::text as seq from ${table}
+      where user_id = $1 and server_seq > $2::bigint order by server_seq limit ${PAGE}`,
+    params: [uid, since ?? '0'],
+  }]);
+  const cursor = rows.length ? (rows[rows.length - 1].seq as string) : since;
+  return { rows: rows.map(({ seq: _, ...r }) => r), cursor };
+}
+
+/** Deletes the caller; their rows go with it (on delete cascade). */
+export async function deleteAccount(tx: Tx, uid: string): Promise<void> {
+  await run(tx, uid, [{ sql: 'delete from app_users where id = $1', params: [uid] }]);
+}

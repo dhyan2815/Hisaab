@@ -7,36 +7,39 @@ import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
 import { budgets, categories, entries, favorites, paymentModes, settings, type Settings } from '../db/schema';
 import { seedPresets } from '../db/seed';
+import { purgeUserRows } from '../db/wipe';
+import { loadIdentity, type Identity } from '../auth/identity';
+import { secureStore } from '../auth/secureStore';
 
 type ExpoDb = ReturnType<typeof openDb>;
 
-// Task 12 replaces this with the signed-in Supabase user. 'local' rows are dev-only and never synced.
-export const LOCAL_USER_ID = 'local';
-
 const db = openDb();
-const DbContext = createContext<{ db: ExpoDb; userId: string } | null>(null);
+const DbContext = createContext<{ db: ExpoDb; userId: string; identity: Identity } | null>(null);
 
-/** Runs migrations + preset seed, then renders children. Until then renders nothing (splash stays up). */
+/** Loads the identity, runs migrations + preset seed, then renders children. Until then nothing (splash stays up). */
 export function DbProvider({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
-  const [ready, setReady] = useState(false);
+  const [identity, setIdentity] = useState<Identity | null>(null);
   const [error, setError] = useState<Error | null>(null);
   useEffect(() => {
-    migrateDb(db)
-      .then(() => {
-        seedPresets(db, LOCAL_USER_ID);
-        getSettings(db, LOCAL_USER_ID); // default row exists before the first frame reads it
+    Promise.all([loadIdentity(secureStore), migrateDb(db)])
+      .then(([id]) => {
+        purgeUserRows(db, 'local'); // pre-sync dev builds wrote rows as 'local'; they can never sync
+        seedPresets(db, id.userId);
+        getSettings(db, id.userId); // default row exists before the first frame reads it
+        return id;
       })
-      .then(() => setReady(true), setError);
+      .then(setIdentity, setError);
   }, []);
   useEffect(() => {
-    if (ready) onReady?.();
-  }, [ready, onReady]);
+    if (identity) onReady?.();
+  }, [identity, onReady]);
+  const value = useMemo(() => identity && { db, userId: identity.userId, identity }, [identity]);
   if (error) {
     SplashScreen.hideAsync(); // otherwise the error screen stays hidden behind the splash
     throw error; // surfaces in expo-router's ErrorBoundary
   }
-  if (!ready) return null;
-  return <DbContext.Provider value={{ db, userId: LOCAL_USER_ID }}>{children}</DbContext.Provider>;
+  if (!value) return null;
+  return <DbContext.Provider value={value}>{children}</DbContext.Provider>;
 }
 
 export function useDb() {
