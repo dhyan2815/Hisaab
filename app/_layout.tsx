@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
+import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
 import { DbProvider } from '../src/state/DbProvider';
@@ -63,11 +64,13 @@ export default function RootLayout() {
           <DbProvider onReady={onDbReady}>
             {fontsLoaded && (
               <BottomSheetModalProvider>
-                <AddSheetProvider>
-                  <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
-                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  </Stack>
-                </AddSheetProvider>
+                <UndoDeleteProvider>
+                  <AddSheetProvider>
+                    <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
+                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    </Stack>
+                  </AddSheetProvider>
+                </UndoDeleteProvider>
               </BottomSheetModalProvider>
             )}
           </DbProvider>

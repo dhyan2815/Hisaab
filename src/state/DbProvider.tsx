@@ -4,7 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
-import { categories, entries, paymentModes } from '../db/schema';
+import { categories, entries, favorites, paymentModes } from '../db/schema';
 import { seedPresets } from '../db/seed';
 
 type ExpoDb = ReturnType<typeof openDb>;
@@ -76,6 +76,14 @@ export function useLivePaymentModes() {
   return useLive(
     db.select().from(paymentModes).where(isNull(paymentModes.deletedAt)).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)),
     'paymentModes',
+  );
+}
+
+export function useLiveFavorites() {
+  const { db } = useDb();
+  return useLive(
+    db.select().from(favorites).where(isNull(favorites.deletedAt)).orderBy(asc(favorites.sortOrder), asc(favorites.createdAt)),
+    'favorites',
   );
 }
 
