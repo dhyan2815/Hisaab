@@ -1,0 +1,31 @@
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
+
+export const IST = 'Asia/Kolkata';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export const toISTDate = (d: Date) => formatInTimeZone(d, IST, 'yyyy-MM-dd');
+export const toISTMonth = (d: Date) => formatInTimeZone(d, IST, 'yyyy-MM');
+export const formatISTDate = (d: Date) => formatInTimeZone(d, IST, 'd MMM yyyy');
+export const formatISTTime = (d: Date) => formatInTimeZone(d, IST, 'h:mm a');
+
+/** IST wall-clock date + "HH:mm" → absolute instant. */
+export const istDateTime = (date: string, hhmm: string) => fromZonedTime(`${date}T${hhmm}:00`, IST);
+
+export function istMonthRange(month: string): { startDate: string; endDate: string } {
+  const [y, m] = month.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { startDate: `${month}-01`, endDate: `${month}-${pad(lastDay)}` };
+}
+
+export function prevMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`;
+}
+
+/** n months ending at `month`, oldest first. */
+export function lastNMonths(month: string, n: number): string[] {
+  const out = [month];
+  while (out.length < n) out.unshift(prevMonth(out[0]));
+  return out;
+}
