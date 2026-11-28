@@ -10,9 +10,9 @@ import { MonthPicker } from '../../src/components/MonthPicker';
 import { filterToParams } from '../../src/domain/filterParams';
 import { budgetProgress } from '../../src/domain/budgets';
 import { categoryBreakdown, dailyTotals, monthlyTrend, monthVsMonth } from '../../src/domain/reports';
-import { formatMonthLabel, istMonthRange, lastNMonths, prevMonth } from '../../src/lib/dates';
+import { istMonthRange, lastNMonths, prevMonth } from '../../src/lib/dates';
 import { formatINR } from '../../src/lib/money';
-import { presetName } from '../../src/i18n';
+import { monthShort, presetName } from '../../src/i18n';
 import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useAppColors } from '../../src/theme/theme';
@@ -41,14 +41,14 @@ export default function ReportsScreen() {
     const prev = entries.filter((e) => e.occurredDate.startsWith(prevMonth(month)));
     const points: TrendPoint[] = range === 'daily'
       ? Object.entries(dailyTotals(curr, month)).map(([d, m]) => ({ ...m, label: Number(d.slice(-2)) % 5 === 1 ? String(Number(d.slice(-2))) : '' }))
-      : monthlyTrend(entries, lastNMonths(month, Number(range))).map((m) => ({ ...m, label: formatMonthLabel(m.month).slice(0, 3) }));
+      : monthlyTrend(entries, lastNMonths(month, Number(range))).map((m) => ({ ...m, label: monthShort(m.month) }));
     const catById = byId(cats);
     const budgetRows = budgets.flatMap((b) => {
       const c = b.categoryId ? catById.get(b.categoryId) : undefined;
       return c && !c.deletedAt ? [{ id: b.id, label: presetName('category', c), limitPaise: b.limitPaise, ...budgetProgress(b, curr) }] : [];
     });
     return { breakdown: categoryBreakdown(curr, cats), mvm: monthVsMonth(curr, prev, cats), trend: points, budgetRows };
-  }, [entries, cats, budgets, month, range]);
+  }, [entries, cats, budgets, month, range, t]); // t: labels are translated (language switch)
 
   if (skeleton) return <Skeleton rows={5} />;
   return (

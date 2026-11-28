@@ -20,6 +20,7 @@ const LINKS: { title: string; icon: string; href: Href }[] = [
   { title: 'manage.paymentModes', icon: 'wallet-outline', href: '/settings/payment-modes' },
   { title: 'budgets.title', icon: 'chart-donut-variant', href: '/settings/budgets' },
   { title: 'favorites.title', icon: 'star-outline', href: '/settings/favorites' },
+  { title: 'export.title', icon: 'export-variant', href: '/settings/export' },
 ];
 
 export default function SettingsScreen() {

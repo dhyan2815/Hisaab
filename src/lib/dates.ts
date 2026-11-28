@@ -61,5 +61,3 @@ export function nextMonth(month: string): string {
   return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
 }
 
-/** "2026-11" → "November 2026". */
-export const formatMonthLabel = (month: string) => formatInTimeZone(new Date(`${month}-01T12:00:00Z`), 'UTC', 'MMMM yyyy');
