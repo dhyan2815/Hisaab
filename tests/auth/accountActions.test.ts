@@ -1,0 +1,61 @@
+import { count } from 'drizzle-orm';
+import { deleteAllMyData, wipeLocal } from '../../src/auth/accountActions';
+import { createEntry } from '../../src/db/repo/entries';
+import { getSettings } from '../../src/db/repo/settings';
+import { syncState } from '../../src/db/schema';
+import { seedPresets } from '../../src/db/seed';
+import { presetId } from '../../src/lib/ids';
+import { SYNCED_TABLES, TABLES } from '../../src/sync/sync';
+import { createTestDb } from '../db/testDb';
+
+const U = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+describe('wipeLocal', () => {
+  it('empties every table including sync state and cancels notifications', async () => {
+    const db = createTestDb();
+    seedPresets(db, U);
+    getSettings(db, U);
+    createEntry(db, U, {
+      type: 'expense', amountPaise: 100, occurredAt: new Date(), categoryId: presetId(U, 'cat:food'), paymentModeId: presetId(U, 'mode:upi'),
+    });
+    db.insert(syncState).values({ tableName: 'entries', lastPulledAt: '5' }).run();
+    const cancel = jest.fn(async () => {});
+    await wipeLocal(db, cancel);
+    for (const name of SYNCED_TABLES) expect(db.select({ c: count() }).from(TABLES[name]).get()!.c).toBe(0);
+    expect(db.select().from(syncState).all()).toEqual([]);
+    expect(cancel).toHaveBeenCalled();
+  });
+});
+
+describe('deleteAllMyData', () => {
+  const deps = (over: Partial<Parameters<typeof deleteAllMyData>[0]> = {}) => {
+    const calls: string[] = [];
+    return {
+      calls,
+      d: {
+        isOnline: async () => true,
+        deleteRemote: async () => void calls.push('remote'),
+        wipeAndForget: async () => void calls.push('wipe'),
+        ...over,
+      },
+    };
+  };
+
+  it('offline: refuses and touches nothing', async () => {
+    const { d, calls } = deps({ isOnline: async () => false });
+    expect(await deleteAllMyData(d)).toEqual({ ok: false, reason: 'offline' });
+    expect(calls).toEqual([]);
+  });
+
+  it('server delete fails: keeps local data and identity', async () => {
+    const { d, calls } = deps({ deleteRemote: async () => { throw new Error('500'); } });
+    expect(await deleteAllMyData(d)).toEqual({ ok: false, reason: 'failed' });
+    expect(calls).toEqual([]);
+  });
+
+  it('online: deletes on the server first, then wipes the device and forgets the identity', async () => {
+    const { d, calls } = deps();
+    expect(await deleteAllMyData(d)).toEqual({ ok: true });
+    expect(calls).toEqual(['remote', 'wipe']);
+  });
+});

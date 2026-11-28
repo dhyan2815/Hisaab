@@ -2,12 +2,15 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Dialog, List, Portal, SegmentedButtons, Switch, useTheme } from 'react-native-paper';
+import { Dialog, List, Portal, SegmentedButtons, useTheme } from 'react-native-paper';
+import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
+import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import type { Language } from '../../src/i18n';
-import { formatISTDate, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
+import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
+import { syncNow, useSync } from '../../src/sync/useSync';
 import { formatINR } from '../../src/lib/money';
 import { useDb, useLiveSettings } from '../../src/state/DbProvider';
 import type { ThemePref } from '../../src/theme/theme';
@@ -60,7 +63,7 @@ export default function SettingsScreen() {
       <List.Section title={t('settings.balance')}>
         <List.Item
           title={t('settings.trackBalance')}
-          right={() => <Switch value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
+          right={() => <ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
         />
         {!!s.balanceEnabled && s.balanceStartDate && (
           <List.Item
@@ -76,7 +79,7 @@ export default function SettingsScreen() {
       <List.Section title={t('settings.notifications')}>
         <List.Item
           title={t('settings.dailyReminder')}
-          right={() => <Switch value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
+          right={() => <ThemedSwitch accessibilityLabel={t('settings.dailyReminder')} value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
         />
         {!!s.reminderEnabled && (
           <View style={styles.pad}>
@@ -89,7 +92,7 @@ export default function SettingsScreen() {
         )}
         <List.Item
           title={t('settings.monthlySummary')}
-          right={() => <Switch value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
+          right={() => <ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
         />
       </List.Section>
       <List.Section title={t('settings.manage')}>
@@ -103,6 +106,8 @@ export default function SettingsScreen() {
           />
         ))}
       </List.Section>
+      <BackupStatus />
+      <DeleteDataSection />
 
       <Portal>
         <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)}>
@@ -123,6 +128,22 @@ export default function SettingsScreen() {
         </Dialog>
       </Portal>
     </ScrollView>
+  );
+}
+
+const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
+
+function BackupStatus() {
+  const { t } = useTranslation();
+  const { status, lastSyncedAt } = useSync();
+  const when = lastSyncedAt && new Date(lastSyncedAt);
+  const text = status === 'idle'
+    ? (when ? t('sync.idle', { when: `${formatISTDate(when)}, ${formatISTTime(when)}` }) : t('sync.never'))
+    : t(`sync.${status}`);
+  return (
+    <List.Section title={t('sync.title')}>
+      <List.Item title={text} left={(p) => <List.Icon {...p} icon={SYNC_ICON[status]} />} onPress={() => void syncNow()} />
+    </List.Section>
   );
 }
 

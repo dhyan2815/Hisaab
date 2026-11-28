@@ -205,5 +205,42 @@
   "reminder": {
     "title": "Hisaab",
     "body": "Log today's expenses"
+  },
+  "picker": {
+    "selectDate": "Select date",
+    "selectTime": "Select time",
+    "previous": "Previous",
+    "next": "Next",
+    "typeInDate": "Type in date",
+    "pickDateFromCalendar": "Pick date from calendar",
+    "close": "Close",
+    "hour": "Hour",
+    "minute": "Minute",
+    "dateIsDisabled": "Day is not allowed",
+    "badFormat": "Date format must be {{format}}",
+    "after": "Must be later than {{date}}",
+    "before": "Must be earlier than {{date}}",
+    "between": "Must be between {{start}} - {{end}}"
+  },
+  "sync": {
+    "title": "Backup",
+    "never": "Not backed up yet",
+    "idle": "Backed up {{when}}",
+    "syncing": "Backing up…",
+    "offline": "Offline. Will back up when connected",
+    "error": "Couldn't back up. Will retry"
+  },
+  "account": {
+    "title": "Your data",
+    "delete": "Delete all my data",
+    "deleteBody": "This permanently deletes your entries, budgets and settings from this phone and from the cloud backup. It cannot be undone.",
+    "typeToConfirm": "Type {{word}} to confirm",
+    "confirmWord": "DELETE",
+    "confirm": "Delete forever",
+    "offline": "You're offline. Connect to the internet and try again.",
+    "failed": "Couldn't delete. Please try again."
+  },
+  "launch": {
+    "tagline": "Rupee-rupee ka hisaab"
   }
 }

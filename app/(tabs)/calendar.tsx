@@ -10,6 +10,8 @@ import { formatINRWhole } from '../../src/lib/money';
 import { useLiveEntries } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useAppColors } from '../../src/theme/theme';
+import { useShowSkeleton } from '../../src/sync/useSync';
+import { Skeleton } from '../../src/ui/Skeleton';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
@@ -23,6 +25,7 @@ export default function CalendarScreen() {
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const { startDate, endDate } = istMonthRange(month);
   const entries = useLiveEntries({ from: startDate, to: endDate });
+  const skeleton = useShowSkeleton();
 
   const { days, maxOut } = useMemo(() => {
     const totals = dailyTotals(entries, month);
@@ -31,6 +34,7 @@ export default function CalendarScreen() {
 
   const blanks = Array.from({ length: mondayOffset(month) }, (_, i) => <View key={`b${i}`} style={styles.cell} />);
 
+  if (skeleton) return <Skeleton rows={6} />;
   return (
     <ScrollView style={{ backgroundColor: theme.colors.background }} contentContainerStyle={styles.body}>
       <MonthPicker month={month} onChange={setMonth} />

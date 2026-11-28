@@ -1,0 +1,100 @@
+import { and, count, eq, isNotNull, lt } from 'drizzle-orm';
+import { budgetAlertsSent, budgets, categories, entries, favorites, paymentModes, settings, syncState } from '../db/schema';
+import type { AppDb } from '../db/types';
+
+/** Push/pull order: parents first. */
+export const TABLES = { categories, paymentModes, entries, budgets, budgetAlertsSent, favorites, settings } as const;
+export type SyncedTable = keyof typeof TABLES;
+export const SYNCED_TABLES = Object.keys(TABLES) as SyncedTable[];
+
+type Row = Record<string, unknown>;
+/** Rows are the local camelCase shape without `dirty`. */
+export type Remote = {
+  push(table: SyncedTable, rows: Row[]): Promise<void>;
+  pull(table: SyncedTable, since: string | null): Promise<{ rows: Row[]; cursor: string | null }>;
+};
+
+/** Soft-deleted rows stay this long before purge, so the 5 s Undo always finds its row. */
+export const PURGE_AFTER_MS = 10 * 60 * 1000;
+/** Categories/modes are never purged: old entries still need their names. */
+const PURGEABLE = [entries, budgets, budgetAlertsSent, favorites];
+const PUSH_CHUNK = 500; // server's per-request limit
+
+// Every synced table shares these columns; drizzle can't type a union of tables, so view each as `entries`.
+const tbl = (name: SyncedTable) => TABLES[name] as unknown as typeof entries;
+
+export async function syncOnce(db: AppDb, remote: Remote, now = new Date()): Promise<{ pushed: number; pulled: number }> {
+  let pushed = 0;
+  let pulled = 0;
+  for (const name of SYNCED_TABLES) {
+    const t = tbl(name);
+    const dirty = db.select().from(t).where(eq(t.dirty, 1)).all();
+    for (let i = 0; i < dirty.length; i += PUSH_CHUNK) {
+      const chunk = dirty.slice(i, i + PUSH_CHUNK);
+      await remote.push(name, chunk.map(({ dirty: _, ...r }) => r));
+      // Only rows unchanged since the snapshot go clean; an edit made during the push stays dirty.
+      db.transaction((tx) => {
+        for (const r of chunk) tx.update(t).set({ dirty: 0 }).where(and(eq(t.id, r.id), eq(t.updatedAt, r.updatedAt))).run();
+      });
+      pushed += chunk.length;
+    }
+  }
+  for (const name of SYNCED_TABLES) {
+    const t = tbl(name);
+    const since = db.select().from(syncState).where(eq(syncState.tableName, name)).get()?.lastPulledAt ?? null;
+    const { rows, cursor } = await remote.pull(name, since);
+    db.transaction((tx) => {
+      for (const row of rows) {
+        const local = tx.select({ dirty: t.dirty, updatedAt: t.updatedAt }).from(t).where(eq(t.id, row.id as string)).get();
+        const incoming = { ...row, dirty: 0 } as typeof t.$inferInsert;
+        if (!local) tx.insert(t).values(incoming).run();
+        // A dirty local row wins unless the incoming one is newer (LWW); it pushes next round.
+        else if (!local.dirty || (row.updatedAt as string) > local.updatedAt) tx.update(t).set(incoming).where(eq(t.id, row.id as string)).run();
+      }
+      tx.insert(syncState).values({ tableName: name, lastPulledAt: cursor })
+        .onConflictDoUpdate({ target: syncState.tableName, set: { lastPulledAt: cursor } }).run();
+    });
+    pulled += rows.length;
+  }
+  const cutoff = new Date(now.getTime() - PURGE_AFTER_MS).toISOString();
+  db.transaction((tx) => {
+    for (const t of PURGEABLE) tx.delete(t).where(and(isNotNull(t.deletedAt), eq(t.dirty, 0), lt(t.deletedAt, cutoff))).run();
+  });
+  return { pushed, pulled };
+}
+
+/** Rows not yet backed up. */
+export function hasUnsyncedChanges(db: AppDb): number {
+  return SYNCED_TABLES.reduce((n, name) => n + db.select({ c: count() }).from(tbl(name)).where(eq(tbl(name).dirty, 1)).get()!.c, 0);
+}
+
+/** First pull after install: entries never pulled and none local. Drives the skeleton placeholder. */
+export function isFirstPull(db: AppDb): boolean {
+  const pulledOnce = db.select().from(syncState).where(eq(syncState.tableName, 'entries')).get();
+  return !pulledOnce && db.select({ c: count() }).from(entries).get()!.c === 0;
+}
+
+/** One run at a time; requests during a run collapse into one follow-up run. */
+export function makeRunner(fn: () => Promise<void>): () => Promise<void> {
+  let running: Promise<void> | null = null;
+  let queued = false;
+  const run = (): Promise<void> => {
+    if (running) {
+      queued = true;
+      return running;
+    }
+    running = (async () => {
+      try {
+        await fn();
+      } finally {
+        running = null;
+        if (queued) {
+          queued = false;
+          void run();
+        }
+      }
+    })();
+    return running;
+  };
+  return run;
+}

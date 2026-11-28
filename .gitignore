@@ -43,3 +43,5 @@ yarn-error.*
 # Hisaab
 .env
 .superpowers/
+
+.vercel/

@@ -7,7 +7,7 @@ import { nowIso } from '../db/now';
 import { budgetProgress, thresholdsToSend, type Threshold } from '../domain/budgets';
 import i18n, { presetName } from '../i18n';
 import { istMonthRange, toISTMonth } from '../lib/dates';
-import { newId } from '../lib/ids';
+import { presetId } from '../lib/ids';
 import { formatINR } from '../lib/money';
 
 export type Notify = (title: string, body: string) => Promise<void>;
@@ -30,7 +30,8 @@ export async function checkBudgetAlerts(db: AppDb, userId: string, now: Date, no
       // Record first: a duplicate alert is worse than a missed one if notify throws mid-way.
       const ts = nowIso();
       db.insert(budgetAlertsSent)
-        .values({ id: newId(), userId, budgetId: b.id, month, threshold, createdAt: ts, updatedAt: ts, dirty: 1 })
+        // Deterministic: two devices crossing the same threshold write the same row, not a unique-index clash on pull.
+        .values({ id: presetId(userId, `alert:${b.id}:${month}:${threshold}`), userId, budgetId: b.id, month, threshold, createdAt: ts, updatedAt: ts, dirty: 1 })
         .onConflictDoNothing().run();
       await notify(
         i18n.t(threshold === 100 ? 'budgets.alertOver' : 'budgets.alertNear', { scope }),

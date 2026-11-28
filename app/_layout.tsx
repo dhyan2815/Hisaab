@@ -2,6 +2,7 @@ import 'react-native-get-random-values'; // must be first: uuid needs crypto.get
 import i18n from '../src/i18n';
 
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { BalooBhai2_600SemiBold, BalooBhai2_800ExtraBold } from '@expo-google-fonts/baloo-bhai-2';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -10,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
+import { LaunchOverlay } from '../src/components/LaunchOverlay';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
@@ -18,6 +20,8 @@ import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
 import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
 import { scheduleDailyReminder } from '../src/notify/reminder';
+import { httpRemote } from '../src/sync/remote';
+import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
 
@@ -33,7 +37,7 @@ if (__DEV__) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts(MaterialCommunityIcons.font);
+  const [fontsLoaded, fontError] = useFonts({ ...MaterialCommunityIcons.font, BalooBhai2_600SemiBold, BalooBhai2_800ExtraBold });
   const [dbReady, setDbReady] = useState(false);
   const onDbReady = useCallback(() => setDbReady(true), []);
 
@@ -50,14 +54,23 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <DbProvider onReady={onDbReady}>{fontsLoaded && <ThemedApp />}</DbProvider>
+      {fontsLoaded && dbReady && <LaunchOverlay />}
     </GestureHandlerRootView>
   );
 }
 
 /** Inside DbProvider so theme + language come from the settings row. */
 function ThemedApp() {
-  const { db, userId } = useDb();
+  const { db, userId, identity } = useDb();
   const settings = useLiveSettings();
+  useEffect(() => {
+    const api = process.env.EXPO_PUBLIC_API_URL;
+    if (!api) {
+      console.warn('EXPO_PUBLIC_API_URL not set: cloud backup off (see .env.example)');
+      return;
+    }
+    return startSync(db, httpRemote(api, identity));
+  }, [db, identity]);
   const { theme: themePref, language, reminderEnabled, reminderTime, summaryEnabled, onboarded } = settings;
   useEffect(() => {
     const offs = [
@@ -100,16 +113,17 @@ function ThemedApp() {
   return (
     <PaperProvider theme={theme}>
       <ThemeProvider value={navTheme}>
-        <BottomSheetModalProvider>
-          <UndoDeleteProvider>
+        {/* Sheet modals portal into BottomSheetModalProvider, so any context AddForm reads must sit above it. */}
+        <UndoDeleteProvider>
+          <BottomSheetModalProvider>
             <AddSheetProvider>
               <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               </Stack>
             </AddSheetProvider>
-          </UndoDeleteProvider>
-        </BottomSheetModalProvider>
+          </BottomSheetModalProvider>
+        </UndoDeleteProvider>
       </ThemeProvider>
     </PaperProvider>
   );

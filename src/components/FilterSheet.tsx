@@ -2,7 +2,6 @@ import {
   BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput,
   useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { forwardRef, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -10,10 +9,11 @@ import { Button, Chip, HelperText, SegmentedButtons, Text, TextInput, useTheme }
 import type { EntryFilter } from '../db/repo/entries';
 import type { EntryType } from '../db/schema';
 import { presetName } from '../i18n';
-import { IST, formatISTDate, istDateTime, toISTDate } from '../lib/dates';
+import { formatISTDate, istDateTime, toISTDate } from '../lib/dates';
 import { paiseToInput, parseRupeesToPaise } from '../lib/money';
 import { useLiveCategories, useLivePaymentModes } from '../state/DbProvider';
 import { MOTION, useMotion } from '../ui/motion';
+import { IstDatePicker } from './IstPickers';
 
 type Props = { filter: EntryFilter; onApply: (f: EntryFilter) => void };
 
@@ -69,11 +69,9 @@ function Draft({ filter, onApply }: Props) {
   const badAmount = minPaise === null || maxPaise === null;
   const shownCats = cats.filter((c) => type === 'all' || c.type === type);
 
-  const onPick = (e: DateTimePickerEvent, d?: Date) => {
-    const which = picker;
+  const onPick = (ymd: string) => {
+    (picker === 'from' ? setFrom : setTo)(ymd);
     setPicker(null);
-    if (e.type !== 'set' || !d) return;
-    (which === 'from' ? setFrom : setTo)(toISTDate(d));
   };
 
   const apply = () => onApply({
@@ -136,14 +134,12 @@ function Draft({ filter, onApply }: Props) {
           {to ? formatISTDate(istDateTime(to, '12:00')) : t('search.to')}
         </Chip>
       </View>
-      {picker && (
-        <DateTimePicker
-          value={istDateTime((picker === 'from' ? from : to) ?? toISTDate(new Date()), '12:00')}
-          mode="date"
-          timeZoneName={IST}
-          onChange={onPick}
-        />
-      )}
+      <IstDatePicker
+        visible={!!picker}
+        value={(picker === 'from' ? from : to) ?? toISTDate(new Date())}
+        onDismiss={() => setPicker(null)}
+        onConfirm={onPick}
+      />
       <Text variant="titleSmall">{t('search.amountRange')}</Text>
       <View style={styles.row}>
         {amountInput(t('search.min'), min, setMin)}

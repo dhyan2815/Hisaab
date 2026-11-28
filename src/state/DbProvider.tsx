@@ -1,42 +1,69 @@
 import { asc, desc, eq, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
 import { budgets, categories, entries, favorites, paymentModes, settings, type Settings } from '../db/schema';
 import { seedPresets } from '../db/seed';
+import { purgeUserRows } from '../db/wipe';
+import { loadIdentity, type Identity } from '../auth/identity';
+import { secureStore } from '../auth/secureStore';
 
 type ExpoDb = ReturnType<typeof openDb>;
 
-// Task 12 replaces this with the signed-in Supabase user. 'local' rows are dev-only and never synced.
-export const LOCAL_USER_ID = 'local';
-
 const db = openDb();
-const DbContext = createContext<{ db: ExpoDb; userId: string } | null>(null);
+type Ctx = {
+  db: ExpoDb;
+  userId: string;
+  identity: Identity;
+  /** Unmounts the app behind the splash, runs work (e.g. wipe + forget identity), then starts fresh. */
+  restart: (work: () => Promise<void>) => Promise<void>;
+};
+const DbContext = createContext<Ctx | null>(null);
 
-/** Runs migrations + preset seed, then renders children. Until then renders nothing (splash stays up). */
+/** Loads the identity, runs migrations + preset seed, then renders children. Until then nothing (splash stays up). */
 export function DbProvider({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
-  const [ready, setReady] = useState(false);
+  const [identity, setIdentity] = useState<Identity | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  useEffect(() => {
-    migrateDb(db)
-      .then(() => {
-        seedPresets(db, LOCAL_USER_ID);
-        getSettings(db, LOCAL_USER_ID); // default row exists before the first frame reads it
+  const restarted = useRef(false);
+  const start = useCallback(() => {
+    Promise.all([loadIdentity(secureStore), migrateDb(db)])
+      .then(([id]) => {
+        purgeUserRows(db, 'local'); // pre-sync dev builds wrote rows as 'local'; they can never sync
+        seedPresets(db, id.userId);
+        getSettings(db, id.userId); // default row exists before the first frame reads it
+        return id;
       })
-      .then(() => setReady(true), setError);
+      .then(setIdentity, setError);
   }, []);
+  useEffect(start, [start]);
   useEffect(() => {
-    if (ready) onReady?.();
-  }, [ready, onReady]);
+    if (!identity) return;
+    onReady?.();
+    if (restarted.current) {
+      restarted.current = false;
+      SplashScreen.hideAsync(); // RootLayout only hides it on the first start
+    }
+  }, [identity, onReady]);
+  const restart = useCallback(async (work: () => Promise<void>) => {
+    await SplashScreen.preventAutoHideAsync();
+    restarted.current = true;
+    setIdentity(null); // no screen renders while its rows disappear
+    try {
+      await work();
+    } finally {
+      start();
+    }
+  }, [start]);
+  const value = useMemo(() => identity && { db, userId: identity.userId, identity, restart }, [identity, restart]);
   if (error) {
     SplashScreen.hideAsync(); // otherwise the error screen stays hidden behind the splash
     throw error; // surfaces in expo-router's ErrorBoundary
   }
-  if (!ready) return null;
-  return <DbContext.Provider value={{ db, userId: LOCAL_USER_ID }}>{children}</DbContext.Provider>;
+  if (!value) return null;
+  return <DbContext.Provider value={value}>{children}</DbContext.Provider>;
 }
 
 export function useDb() {
