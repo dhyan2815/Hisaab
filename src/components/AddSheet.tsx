@@ -11,7 +11,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Chip, IconButton, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
-import type { EntryType } from '../db/schema';
+import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { presetName } from '../i18n';
 import { IST, formatISTDate, formatISTTime } from '../lib/dates';
@@ -25,6 +25,12 @@ import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
 
 export type AddSheetInitial = Partial<EntryInput> & { id?: string };
+
+/** Opens an existing entry in edit mode. */
+export const editInitial = (e: Entry): AddSheetInitial => ({
+  id: e.id, type: e.type, amountPaise: e.amountPaise, occurredAt: new Date(e.occurredAt),
+  categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note,
+});
 
 const AddSheetContext = createContext<{ openAddSheet: (initial?: AddSheetInitial) => void } | null>(null);
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Card, Text, useTheme } from 'react-native-paper';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { useAddSheet } from '../../src/components/AddSheet';
+import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
 import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../src/state/DbProvider';
@@ -32,13 +32,7 @@ export default function HomeScreen() {
     return { inP, outP };
   }, [todayEntries]);
 
-  const onPress = useCallback(
-    (e: Entry) => openAddSheet({
-      id: e.id, type: e.type, amountPaise: e.amountPaise, occurredAt: new Date(e.occurredAt),
-      categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note,
-    }),
-    [openAddSheet],
-  );
+  const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
 
   const entering = FadeInDown.duration(duration(MOTION.base));
 

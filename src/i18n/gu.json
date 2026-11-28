@@ -72,5 +72,22 @@
     "rename": "Rename favorite",
     "label": "Label",
     "delete": "Delete favorite"
+  },
+  "calendar": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "weekday": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
+  },
+  "day": {
+    "empty": "No entries on this day.",
+    "invalid": "This date could not be opened."
   }
 }
