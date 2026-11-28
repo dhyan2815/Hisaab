@@ -7,8 +7,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAddSheet } from '../../src/components/AddSheet';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
-import { toISTDate } from '../../src/lib/dates';
 import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../src/state/DbProvider';
+import { useISTToday } from '../../src/state/useISTToday';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
 import { MOTION, useMotion } from '../../src/ui/motion';
 
@@ -19,7 +19,7 @@ export default function HomeScreen() {
   const theme = useTheme();
   const { duration } = useMotion();
   const { openAddSheet } = useAddSheet();
-  const today = toISTDate(new Date());
+  const today = useISTToday();
   const todayEntries = useLiveEntries({ from: today, to: today });
   const recent = useLiveEntries(undefined, RECENT);
   const cats = byId(useLiveCategories());

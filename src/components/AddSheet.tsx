@@ -110,8 +110,11 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     if (was === 'date') setPicker('time'); // date, then time
   };
 
+  // One write per sheet open: the dismiss animation keeps Save tappable for ~220 ms.
+  const saved = useRef(false);
   const save = async () => {
-    if (!canSave) return;
+    if (!canSave || saved.current) return;
+    saved.current = true;
     const input: EntryInput = {
       type, amountPaise: paise, occurredAt, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
     };

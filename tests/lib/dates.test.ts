@@ -37,3 +37,9 @@ test('month arithmetic', () => {
   expect(lastNMonths('2026-03', 3)).toEqual(['2026-01', '2026-02', '2026-03']);
   expect(lastNMonths('2026-02', 3)).toEqual(['2025-12', '2026-01', '2026-02']);
 });
+
+test('msUntilNextISTMidnight (Home "today" rollover)', () => {
+  const { msUntilNextISTMidnight } = require('../../src/lib/dates');
+  expect(msUntilNextISTMidnight(new Date('2026-11-28T18:20:00Z'))).toBe(10 * 60 * 1000); // 23:50 IST
+  expect(msUntilNextISTMidnight(new Date('2026-11-28T18:30:00Z'))).toBe(24 * 3600 * 1000); // exactly 00:00 IST
+});

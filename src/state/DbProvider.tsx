@@ -1,6 +1,7 @@
 import { asc, desc, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { categories, entries, paymentModes } from '../db/schema';
@@ -26,7 +27,10 @@ export function DbProvider({ children, onReady }: { children: ReactNode; onReady
   useEffect(() => {
     if (ready) onReady?.();
   }, [ready, onReady]);
-  if (error) throw error; // surfaces in expo-router's ErrorBoundary
+  if (error) {
+    SplashScreen.hideAsync(); // otherwise the error screen stays hidden behind the splash
+    throw error; // surfaces in expo-router's ErrorBoundary
+  }
   if (!ready) return null;
   return <DbContext.Provider value={{ db, userId: LOCAL_USER_ID }}>{children}</DbContext.Provider>;
 }
@@ -39,27 +43,40 @@ export function useDb() {
 
 const filterKey = (f?: EntryFilter, limit?: number) => JSON.stringify([f ?? {}, limit ?? 0]);
 
+/**
+ * useLiveQuery starts with [] and resolves async; the first frame after the splash must show real
+ * rows, so until the live result arrives we return the same query run synchronously.
+ */
+function useLive<T>(query: { all(): T[] } & Parameters<typeof useLiveQuery>[0], key: string): T[] {
+  const live = useLiveQuery(query, [key]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const initial = useMemo(() => query.all(), [key]);
+  return live.updatedAt ? (live.data as T[]) : initial;
+}
+
 /** Live, non-deleted entries matching filter, newest first. Re-renders on any table change. */
 export function useLiveEntries(filter?: EntryFilter, limit?: number) {
   const { db } = useDb();
   const q = db.select().from(entries).where(entryFilterWhere(filter))
     .orderBy(desc(entries.occurredAt), desc(entries.createdAt));
-  return useLiveQuery(limit ? q.limit(limit) : q, [filterKey(filter, limit)]).data;
+  return useLive(limit ? q.limit(limit) : q, filterKey(filter, limit));
 }
 
 /** All categories incl. hidden (rows need names for old entries); filter hidden in pickers. */
 export function useLiveCategories() {
   const { db } = useDb();
-  return useLiveQuery(
+  return useLive(
     db.select().from(categories).where(isNull(categories.deletedAt)).orderBy(asc(categories.sortOrder), asc(categories.name)),
-  ).data;
+    'categories',
+  );
 }
 
 export function useLivePaymentModes() {
   const { db } = useDb();
-  return useLiveQuery(
+  return useLive(
     db.select().from(paymentModes).where(isNull(paymentModes.deletedAt)).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)),
-  ).data;
+    'paymentModes',
+  );
 }
 
 export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));

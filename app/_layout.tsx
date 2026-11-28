@@ -47,7 +47,10 @@ export default function RootLayout() {
   };
 
   useEffect(() => {
-    if (fontError) throw fontError;
+    if (fontError) {
+      SplashScreen.hideAsync();
+      throw fontError;
+    }
   }, [fontError]);
   useEffect(() => {
     if (fontsLoaded && dbReady) SplashScreen.hideAsync();

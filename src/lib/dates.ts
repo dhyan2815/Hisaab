@@ -29,3 +29,10 @@ export function lastNMonths(month: string, n: number): string[] {
   while (out.length < n) out.unshift(prevMonth(out[0]));
   return out;
 }
+
+/** Milliseconds until the next 00:00 IST (a full day when called exactly at midnight). */
+export function msUntilNextISTMidnight(now: Date): number {
+  const next = fromZonedTime(`${toISTDate(new Date(now.getTime() + 86_400_000))}T00:00:00`, IST);
+  const ms = next.getTime() - now.getTime();
+  return ms > 86_400_000 ? ms - 86_400_000 : ms;
+}
