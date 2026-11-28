@@ -9,7 +9,8 @@ so no Google/Supabase keys and no OAuth SHA-1 to register.
 ```sh
 npx eas-cli login                                  # once
 npx eas-cli build -p android --profile preview     # → APK download URL
-npx eas-cli build -p android --profile production  # → AAB for Play Store
+npx eas-cli build -p android --profile production      # → AAB for Play Store
+npx eas-cli build -p android --profile production-apk  # → production APK to install directly
 ```
 
 The widget, notifications and SQLite are native modules: test on a development or preview
