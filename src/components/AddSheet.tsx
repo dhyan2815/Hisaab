@@ -2,7 +2,6 @@ import {
   BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput,
   useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode,
 } from 'react';
@@ -14,13 +13,14 @@ import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { presetName } from '../i18n';
-import { IST, formatISTDate, formatISTTime } from '../lib/dates';
+import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
 import { formatINR, paiseToInput, parseRupeesToPaise } from '../lib/money';
 import { useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../state/DbProvider';
 import { useAppColors } from '../theme/theme';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 import { Keypad } from './AmountKeypad';
+import { IstDatePicker, IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
 
@@ -126,12 +126,13 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
 
-  const onPick = (e: DateTimePickerEvent, d?: Date) => {
-    const was = picker;
+  const pickedDate = (ymd: string) => {
+    setOccurredAt(istDateTime(ymd, toISTHourMinute(occurredAt)));
+    setPicker('time'); // date, then time
+  };
+  const pickedTime = (hhmm: string) => {
+    setOccurredAt(istDateTime(toISTDate(occurredAt), hhmm));
     setPicker(null);
-    if (e.type !== 'set' || !d) return;
-    setOccurredAt(d);
-    if (was === 'date') setPicker('time'); // date, then time
   };
 
   // One write per sheet open: the dismiss animation keeps Save tappable for ~220 ms.
@@ -226,9 +227,18 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       <Button icon="calendar" mode="text" onPress={() => setPicker('date')} style={styles.date}>
         {`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
       </Button>
-      {picker && (
-        <DateTimePicker value={occurredAt} mode={picker} timeZoneName={IST} onChange={onPick} />
-      )}
+      <IstDatePicker
+        visible={picker === 'date'}
+        value={toISTDate(occurredAt)}
+        onDismiss={() => setPicker(null)}
+        onConfirm={pickedDate}
+      />
+      <IstTimePicker
+        visible={picker === 'time'}
+        value={toISTHourMinute(occurredAt)}
+        onDismiss={() => setPicker(null)}
+        onConfirm={pickedTime}
+      />
 
       <Keypad onKey={onKey} />
       <View style={styles.actions}>

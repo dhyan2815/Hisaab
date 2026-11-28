@@ -2,7 +2,8 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Dialog, List, Portal, SegmentedButtons, Switch, useTheme } from 'react-native-paper';
+import { Dialog, List, Portal, SegmentedButtons, useTheme } from 'react-native-paper';
+import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
@@ -60,7 +61,7 @@ export default function SettingsScreen() {
       <List.Section title={t('settings.balance')}>
         <List.Item
           title={t('settings.trackBalance')}
-          right={() => <Switch value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
+          right={() => <ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
         />
         {!!s.balanceEnabled && s.balanceStartDate && (
           <List.Item
@@ -76,7 +77,7 @@ export default function SettingsScreen() {
       <List.Section title={t('settings.notifications')}>
         <List.Item
           title={t('settings.dailyReminder')}
-          right={() => <Switch value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
+          right={() => <ThemedSwitch accessibilityLabel={t('settings.dailyReminder')} value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
         />
         {!!s.reminderEnabled && (
           <View style={styles.pad}>
@@ -89,7 +90,7 @@ export default function SettingsScreen() {
         )}
         <List.Item
           title={t('settings.monthlySummary')}
-          right={() => <Switch value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
+          right={() => <ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
         />
       </List.Section>
       <List.Section title={t('settings.manage')}>

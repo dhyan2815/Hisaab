@@ -12,6 +12,16 @@ export const formatISTTime = (d: Date) => formatInTimeZone(d, IST, 'h:mm a');
 /** IST wall-clock date + "HH:mm" → absolute instant. */
 export const istDateTime = (date: string, hhmm: string) => fromZonedTime(`${date}T${hhmm}:00`, IST);
 
+/**
+ * The calendar picker works in device-local Dates. Hand it the IST day as a local midnight and
+ * read the picked day back from local fields, so the device timezone never shifts the day.
+ */
+export const ymdToLocalDate = (ymd: string) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+export const localDateToYmd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 export function istMonthRange(month: string): { startDate: string; endDate: string } {
   const [y, m] = month.split('-').map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
