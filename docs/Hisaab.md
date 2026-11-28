@@ -1,0 +1,374 @@
+# Hisaab — Design Document
+
+> *Rupee-rupee ka hisaab.* A personal income & expense tracker for Android (primary) and iOS.
+
+| | |
+|---|---|
+| **Status** | ✅ Approved 2026-11-28 |
+| **Date** | 2026-11-28 |
+| **Owner** | Dhyan (sole user for v1; family later) |
+| **Builder** | Claude Code |
+
+Legend: items marked **(my call)** were filled in by Claude as sensible defaults, not chosen by you — correct any you disagree with.
+
+---
+
+## 1. Why this exists
+
+- **Problem:** bank balance keeps dropping and it's unclear where the money goes.
+- **Goal:** log every income/expense per date with a short note, quickly, and *see* where money leaks so spending can be controlled.
+- **Prior art:** Splitwise (built for splitting, not personal tracking) and Google Sheets (too slow/manual on a phone). Hisaab must be faster than a sheet and focused on *your* money, not group splitting.
+- **Audience:** you first; if it proves useful, family members install it and each track their **own, separate** data.
+
+### Success looks like
+- Logging an expense takes **under 10 seconds** (open → amount → category → save).
+- At any moment you can answer: *"How much did I spend this month, on what, and is it more than last month?"*
+- Budgets warn you **before** the money is gone, not after.
+
+### Goals (v1)
+- Fast daily logging of income & expense with date/time, category, payment mode, note.
+- Optional running balance.
+- Budgets (overall + per category) with alerts.
+- Reports: category donut, trend, calendar, month-vs-month.
+- Works fully offline; backed up to the cloud.
+- English + Gujarati.
+
+### Non-goals (v1)
+- Bill splitting / shared groups (that's Splitwise's job).
+- Per-bank-account balances, transfers between accounts.
+- Recurring/automatic entries.
+- Reading bank/UPI SMS automatically (planned for v2, Android only).
+- Receipt photos.
+- App lock (PIN/biometric).
+- Investments, loans, net-worth tracking.
+
+### Anti-goals (failure even if it "works")
+- Logging feels slower than typing in Google Sheets.
+- App is blank or stuck without internet.
+- Data lost when phone is lost/changed.
+- One family member can see another's data.
+
+---
+
+## 2. Locale & formats
+
+- **Currency:** INR only, `₹` symbol, Indian digit grouping — `₹1,00,000.00`. **(my call: `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'})`)**
+- **Timezone:** IST (`Asia/Kolkata`). Entry's "date" = calendar date in IST.
+- **Date display:** `28 Nov 2026`, time `1:40 PM`. **(my call)**
+- **Month cycle:** always the 1st → last day of calendar month.
+- **Languages:** English (default) + Gujarati, switchable in Settings.
+
+---
+
+## 3. Features (v1)
+
+### 3.1 Entries
+Each entry has:
+
+| Field | Required | Notes |
+|---|---|---|
+| Type | ✅ | Expense / Income |
+| Amount | ✅ | Stored as integer **paise** to avoid float errors **(my call)** |
+| Date & time | ✅ | Defaults to now (IST); editable to any past/future date |
+| Category | ✅ | From category list |
+| Payment mode | ✅ | From payment-mode list **(my call: required, defaults to last used)** |
+| Note | ❌ | Short free text (max ~200 chars) **(my call)** |
+
+- Create, edit, delete any entry at any time.
+- **Delete:** removed instantly with a 5-second **Undo** snackbar.
+- **Favorites / repeat last:** save frequent entries (e.g. "Chai ₹20 Cash") as one-tap templates; "repeat last entry" shortcut in the add sheet.
+
+### 3.2 Categories
+- Ships with ~15 Indian-context presets, separate for expense and income, each with icon + color. **(my call — proposed list)**
+  - Expense: Food & Dining, Groceries, Fuel, Transport, Rent, Bills & Utilities, Mobile/DTH Recharge, Shopping, Health, Education, Entertainment, EMI/Loan, Gifts & Family, Personal Care, Other.
+  - Income: Salary, Business, Freelance, Interest, Gift Received, Refund, Other.
+- User can add, rename, recolor, re-icon, and hide categories. Hidden categories stay on old entries. **(my call: hide instead of hard delete)**
+
+### 3.3 Payment modes
+- Presets: UPI, Cash, Debit Card, Credit Card, Net Banking.
+- User can add custom ones (e.g. "GPay", "HDFC Credit Card"), rename, hide.
+
+### 3.4 Balance (optional)
+- Asked during **onboarding** ("Track your balance?"); also a toggle in Settings. Off unless you turn it on.
+- When on: user enters an **opening balance** and a **start date**.
+- `Balance = opening + Σ income − Σ expense` (entries on/after start date).
+- Shown at the top of Home. Single total (no per-account split).
+
+### 3.5 Budgets
+- Configured on a **Budgets** page inside Settings.
+- **Overall monthly limit** (optional) + **per-category monthly limits** (optional, any categories).
+- Resets on the 1st of every month.
+- **Alerts:** local notification when a save pushes a budget past **80%** and again past **100%**; each threshold fires once per budget per month. **(my call: thresholds 80/100)**
+- Home shows the overall budget progress bar; Reports shows per-category bars.
+
+### 3.6 Reports
+All for a selectable month (default: current month):
+1. **Category donut** — expense share by category; tap slice → entries list.
+2. **Trend** — daily bars for selected month; toggle to monthly bars for last 6/12 months (income vs expense).
+3. **Calendar view** — its own tab (see 4.2).
+4. **Month vs month** — this month vs last month, per category, with ▲/▼ % change (e.g. "Food ▲ 32%").
+
+### 3.7 Search & filters
+- Search note text.
+- Filter by type, category, payment mode, date range, amount range.
+- Results show total of filtered entries.
+
+### 3.8 Notifications (all local, on-device)
+- **Daily reminder:** "Log today's expenses" at a user-set time (default 9:30 PM IST) **(my call: default time)**; can be turned off.
+- **Budget alerts:** see 3.5.
+- **Monthly summary:** on the 1st at 9:00 AM: "November: spent ₹18,200, earned ₹25,000, saved ₹6,800. Top: Food". **(my call: time)**
+  - Implementation note: local notifications have fixed content, so the summary notification is **rescheduled with fresh totals every time an entry is saved/edited/deleted**. Last change of the month = correct summary.
+
+### 3.9 Android home-screen widget
+- Shows today's spend and month's spend + a **"+ Add"** button that opens the add sheet directly.
+- Refreshed whenever an entry changes.
+- Android only (iOS widget deferred).
+
+### 3.10 Export
+- Choose date range → export as **CSV**, **Excel (.xlsx)**, or **PDF** (summary + entry table).
+- Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
+
+### 3.11 Account & data
+- Sign in with **Google** (Android + iOS) or **Apple** (iOS).
+- Each user sees **only their own data**.
+- **Delete account** (wipes cloud + local data) — required by App Store rules. **(my call)**
+- Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)**
+
+---
+
+## 4. UI / UX
+
+Decisions made in the visual mockup session:
+
+| Decision | Choice |
+|---|---|
+| Navigation | **4 tabs + center Add button** |
+| Add flow | **Quick bottom sheet + numeric keypad** |
+| Theme | **Light + Dark, follows phone**, manual override in Settings |
+| Visual style | **Material You** (dynamic wallpaper colors on Android 12+; fixed palette on iOS & older Android) |
+| Money colors | Red = expense, Green = income **(my call)** |
+| UI library | **React Native Paper** (Material 3) |
+| Motion | **Subtle & quick** (150–300 ms, respects "reduce motion") |
+| Transitions | **Native per platform** (Android Material, iOS push + swipe-back); tabs cross-fade |
+| Polish | **Haptic feedback**, **animated numbers & charts**, **skeleton placeholders** (first sync on a new phone only) |
+| Loading | **No spinners anywhere** — splash until local DB ready, then instant local data |
+| Swipe actions on entries | Not included |
+
+### 4.1 Bottom navigation
+```
++-------------------------------+
+|  🏠     📅     (+)    📊    ⚙️ |
+| Home  Calendar  Add Reports Settings |
++-------------------------------+
+```
+
+### 4.2 Screens (14)
+
+| # | Screen | Reached from | Purpose |
+|---|---|---|---|
+| 1 | **Sign-in** | First launch | Google / Apple buttons |
+| 2 | **Onboarding** (3 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) → reminder time |
+| 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
+| 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, favorites row, Save |
+| 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
+| 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
+| 7 | **Reports** (tab) | — | Month picker; donut, trend, month-vs-month, budget bars |
+| 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
+| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle, reminders |
+| 10 | **Categories** | Settings | Manage expense/income categories |
+| 11 | **Payment modes** | Settings | Manage payment modes |
+| 12 | **Budgets** | Settings | Overall + per-category limits |
+| 13 | **Favorites** | Settings / add sheet | Manage templates |
+| 14 | **Export & Account** | Settings | Export, sign out, delete account |
+
+### 4.3 Add sheet (most-used screen)
+```
+[ Expense | Income ]
+      ₹ 320
+ ⭐ Chai ₹20   ⭐ Metro ₹40   ↻ Repeat last
+ 🍔 Food  ⛽ Fuel  🏠 Rent  💡 Bills  +
+ UPI  Cash  Card  +
+ 📝 lunch with team
+ 📅 28 Nov 2026, 1:40 PM
+ [1][2][3]
+ [4][5][6]
+ [7][8][9]
+ [.][0][⌫]          [ Save ]
+```
+Target: amount + 2 taps + Save.
+
+---
+
+## 5. Approaches considered
+
+### 5.1 Framework
+| Option | Trade-off | Picked |
+|---|---|---|
+| Flutter | Best Material You support; Dart | |
+| **React Native (Expo)** | JS/TS, huge ecosystem, fast iteration; Material You via library | ✅ **your pick** |
+| Native Kotlin + Swift | Best feel, double the work | |
+
+### 5.2 Backend
+| Option | Trade-off | Picked |
+|---|---|---|
+| Firebase | Built-in offline sync, least code | |
+| **Supabase** | Postgres + SQL, open source; offline needs local SQLite + custom sync | ✅ **your pick** |
+| SQLite + Google Drive file | Zero cost, no live sync | |
+
+### 5.3 Offline strategy
+| Option | Trade-off | Picked |
+|---|---|---|
+| **Local-first SQLite + simple sync** | Always fast/offline; moderate custom code | ✅ **your pick** |
+| PowerSync | Less code; extra third-party service | |
+| Online-first + retry queue | Simpler; poor on weak network | |
+
+### 5.4 Distribution
+**APK now, stores later** ✅ — sideload APK on your Android for v1 (free). When family joins: Google Play (~₹2,100 one-time) and Apple App Store (~₹8,300/year Apple Developer Program, required to install on iPhones).
+
+---
+
+## 6. Tech stack
+
+| Layer | Choice |
+|---|---|
+| Language | **TypeScript** **(my call)** |
+| App framework | **Expo (React Native)**, development builds via **EAS Build** (not Expo Go — widget & native sign-in need native code) |
+| Navigation | **expo-router** (file-based, tabs) **(my call)** |
+| UI kit | **react-native-paper** (Material 3) + **@pchmn/expo-material3-theme** for dynamic colors **(my call)** |
+| Local DB | **expo-sqlite** + **Drizzle ORM** (typed queries, migrations, live queries) **(my call)** |
+| Cloud | **Supabase**: Postgres, Auth, Row Level Security |
+| Auth | Supabase Auth via `signInWithIdToken` — **@react-native-google-signin/google-signin** + **expo-apple-authentication** |
+| Charts | **react-native-gifted-charts** (donut, bar) **(my call)** |
+| Notifications | **expo-notifications** (local, scheduled) |
+| Widget | **react-native-android-widget** (Expo config plugin) **(my call)** |
+| i18n | **i18next** + **react-i18next** + **expo-localization** (en, gu) **(my call)** |
+| Export | CSV (hand-built string), **SheetJS (xlsx)**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
+| Dates | **date-fns** + **date-fns-tz** pinned to `Asia/Kolkata` **(my call)** |
+| Secure storage | **expo-secure-store** for auth session **(my call)** |
+
+---
+
+## 7. Data model
+
+Same tables exist in **local SQLite** and **Supabase Postgres**. All IDs are client-generated **UUIDs** so entries can be created offline.
+
+Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, `updated_at` (client clock, for conflict resolution), `deleted_at` (soft delete, needed for sync). Supabase also has `server_updated_at` (server clock, pull cursor — see §8). Local SQLite also has `dirty boolean` (unsynced change).
+
+### `entries`
+| Column | Type | Notes |
+|---|---|---|
+| type | text | `expense` \| `income` |
+| amount_paise | bigint | > 0 |
+| occurred_at | timestamptz | UTC; displayed in IST |
+| occurred_date | date | IST date, indexed — for calendar/day queries |
+| category_id | uuid → categories | |
+| payment_mode_id | uuid → payment_modes | |
+| note | text null | ≤ 200 chars |
+
+### `categories`
+`name`, `type` (expense/income), `icon`, `color`, `sort_order`, `is_preset`, `hidden`.
+
+### `payment_modes`
+`name`, `icon`, `sort_order`, `is_preset`, `hidden`.
+
+### `budgets`
+`category_id` (null = overall), `limit_paise`. One row per scope; applies every month.
+
+### `budget_alerts_sent`
+`budget_id`, `month` (`YYYY-MM`), `threshold` (80/100) — prevents repeat alerts.
+
+### `favorites`
+`label`, `type`, `amount_paise`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
+
+### `settings` (one row per user)
+`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_paise`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
+
+### Security
+- **Row Level Security** on every Supabase table: `user_id = auth.uid()` for select/insert/update/delete.
+- Only the Supabase **anon/publishable key** ships in the app; never the service key.
+- Check constraints in Postgres: `amount_paise > 0`, `type in (...)`.
+
+---
+
+## 8. Sync design
+
+- **Source of truth for the UI = local SQLite.** Every write goes to SQLite first (instant), marked `dirty`.
+- **Push:** when online, upsert all `dirty` rows to Supabase, then clear `dirty`.
+- **Pull:** fetch rows where `server_updated_at > last_pulled_at` (cursor stored locally), upsert into SQLite.
+  - `server_updated_at` is set **by Postgres** (trigger `now()` on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
+- **Conflicts:** last write wins by client `updated_at`.
+- **Deletes:** soft delete (`deleted_at`) so other devices learn about them; purge locally after sync **(my call)**.
+- **Triggers:** on app start, on app foreground, after each write (debounced ~2 s), on network reconnect.
+- First sign-in on a new phone = full pull → all history restored.
+
+### Supabase free-tier caveat
+Free projects **pause after ~7 days without activity**, and a paused project must be resumed from the Supabase dashboard. Daily use keeps it active; because the app is local-first, nothing is lost while paused — sync simply waits. **(my call: optional weekly keep-alive ping via a free GitHub Actions cron — builder may add; decide at build time.)**
+
+---
+
+## 9. Build & release
+
+- **v1:** EAS Build → Android **APK** (`preview` profile), installed directly on your phone.
+- iOS code kept working and tested on the **iOS Simulator** (free).
+- ⚠️ Installing on a **real iPhone** and configuring **Sign in with Apple** both require the paid **Apple Developer Program (~₹8,300/year)**. Until that's paid, iOS = simulator only.
+- **Later (family rollout):** Play Store (AAB) + App Store/TestFlight; needs privacy policy page and store listings.
+
+---
+
+## 10. Roadmap after v1
+
+- v2: Android bank/UPI **SMS auto-detect** (suggest entries; you confirm). Note Google Play restricts SMS permission — may stay APK-only.
+- Recurring entries (rent, SIP, subscriptions).
+- App lock (biometric + PIN).
+- Receipt photos.
+- Per-account balances.
+- iOS widget.
+- Hindi language.
+
+---
+
+## 11. Left to the builder
+
+- Exact icon set and preset colors.
+- Exact Gujarati translations (to be reviewed by you).
+- Chart styling details within Material You theme.
+- Folder structure, state handling, test setup.
+- Whether to add the Supabase keep-alive ping.
+
+---
+
+## 12. Decision log (from Q&A)
+
+| Topic | Decision |
+|---|---|
+| Purpose | Control falling bank balance |
+| Users | Self now; family later, separate data |
+| Platforms | Android primary + iOS |
+| Locale | INR, India, IST |
+| Entry fields | Amount, date/time, category, payment mode, note |
+| Storage | Phone + cloud backup |
+| Balance | Optional, single total |
+| SMS auto-read | Later (v2) |
+| v1 extras | Monthly budgets + alerts, daily reminder, export CSV/Excel/PDF |
+| Reports | Category donut, trend, calendar, month vs month |
+| Categories | Presets + custom |
+| App lock | None for now |
+| Navigation | 4 tabs + center Add |
+| Add flow | Quick sheet + keypad |
+| Theme | Light + Dark, follow system |
+| Style | Material You |
+| Framework | React Native (Expo) |
+| Backend | Supabase |
+| Login | Google + Apple |
+| Distribution | APK now, stores later |
+| Offline | Local-first + simple sync |
+| Budgets | Overall + per category, configured in Settings |
+| Month cycle | Always 1st |
+| Payment modes | Presets + custom |
+| Convenience | Search & filters, favorites/repeat last, Android widget, monthly summary |
+| Delete | Undo snackbar |
+| Language | English + Gujarati (Settings) |
+| Name | **Hisaab** |
+| Screens | 14 as listed in §4.2, incl. 3-step onboarding |
+| Balance prompt | Asked during onboarding, toggle in Settings |
+| Notification defaults | Reminder 9:30 PM, summary 1st 9:00 AM, alerts 80%/100% |

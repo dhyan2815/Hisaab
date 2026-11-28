@@ -1,0 +1,66 @@
+# CLAUDE.md — Hisaab
+
+Hisaab is a local-first personal income and expense tracker. It is built with Expo (React Native, TypeScript) for Android first and iOS second. It stores data in SQLite on the device and syncs to Supabase Postgres.
+
+## Source documents
+
+- `docs/Hisaab.md` is the approved product spec. Read it before any feature work.
+- `docs/2026-11-28-hisaab-v1.md` is the v1 implementation plan. It is split into 5 phases and 18 tasks.
+- Execute the plan with `superpowers:subagent-driven-development` or `superpowers:executing-plans`, one task at a time.
+- If the spec and the plan disagree, stop and ask Dhyan. Do not guess.
+
+## Commands
+
+- `npx jest`: run tests. Test files mirror `src/` under `tests/`.
+- `npx tsc --noEmit`: typecheck. It must report 0 errors.
+- `npx drizzle-kit generate`: generate SQL migrations into `drizzle/`.
+- `npx expo run:android`: build and run on an Android device or emulator. Use development builds, not Expo Go.
+- A phase is done when `npx jest` passes, `npx tsc --noEmit` shows 0 errors, and the phase's manual checks pass.
+
+## Git workflow (mandatory)
+
+- Branches: `main` is the default branch and receives PRs only from phase branches. There is no `dev` branch. Phase branches are `feat/phase-1` through `feat/phase-5`.
+- Start a phase: `git switch main && git pull --ff-only && git switch -c feat/phase-N && git push -u origin feat/phase-N`.
+- Commit once per task, using a Conventional Commit message. Push after each task commit.
+- At the end of a phase: open a PR to `main` with `gh pr create --base main --head feat/phase-N`, then stop.
+- Wait for Dhyan to confirm the merge before starting the next phase.
+- Never:
+  - commit or push directly to `main`
+  - merge a PR yourself
+  - force-push, `reset --hard`, rebase a pushed branch, delete branches, or rewrite history
+  - commit secrets (`.env`, keys, `google-services.json` with secrets, the Supabase service role key)
+- If anything goes wrong in git or gh (command error, conflict, rejected push, auth failure, dirty tree, diverged branches, failing hook, PR creation failure, failing CI), stop. Use AskUserQuestion to report the command, the exact error, and the current state, and offer options. Do not attempt a destructive fix on your own.
+- Commit trailer: end commit messages with the attribution line the session provides. Do not hardcode a model name in commits.
+
+## Global constraints
+
+- **Money:** INR only. Store amounts as integer paise (always > 0). The sign comes from `type` (`expense` or `income`). Never use float math on money. Parse input with the regex `^\d+(\.\d{1,2})?$` and integer arithmetic. Display with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'})`.
+- **Dates:** every date, "today", and "month" uses `Asia/Kolkata`, whatever the device timezone. Month = 1st to last day. Display dates as `28 Nov 2026` and times as `1:40 PM`.
+- **IDs:** all IDs are client-generated UUIDs. Preset rows and the settings row use deterministic UUIDv5 (`uuidv5(`${userId}:${presetKey}`, HISAAB_NS)`), so seeding is idempotent.
+- **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.
+- **Supabase:** only the anon/publishable key ships in the app. Row Level Security is required on every table.
+- **Notes:** max 200 characters.
+- **Language:** every user-visible string goes through `t()`. Languages are `en` (default) and `gu`.
+- **Theme:** light and dark follow the system, with a manual override. Use Material You on Android 12 and later. Red means expense and green means income.
+- **UI library:** react-native-paper only. Custom pieces (keypad, chart wrappers, skeletons) are styled from the Paper theme. Do not add a second component kit.
+- **Motion:** use only tokens from `src/ui/motion.ts` (`fast 150`, `base 220`, `slow 300` ms, spring `{damping: 20, stiffness: 220}`). Animate on the UI thread with Reanimated, never core `Animated`. Respect reduce-motion with `useReducedMotion()`.
+- **Haptics:** call `expo-haptics` only through `src/ui/haptics.ts`.
+- **Loading:** no spinners and no blank screens. Keep the splash up until fonts and migrations are ready. The only placeholder is the skeleton on the first sync after sign-in on an empty device.
+- **Lists:** use `FlashList` for any list that may exceed 30 rows. Wrap rows in `React.memo`. Keep heavy work out of render with `useMemo`.
+- **Notifications** (all local): daily reminder 21:30 IST, monthly summary on the 1st at 09:00 IST, budget alerts at 80% and 100%, each threshold once per budget per month.
+
+## Out of scope for v1 (do not build)
+
+Swipe actions on entries, recurring entries, app lock, receipt photos, SMS reading, per-account balances, transfers, iOS widget, Hindi.
+
+## Review focus (each has a test in the plan)
+
+1. An entry at 23:50 IST on a phone set to UTC must land on that IST date and in that month's totals.
+2. Messy keypad input: `..`, a third decimal, leading zeros, zero, amounts above `99,99,99,999.99`. Save stays disabled for zero.
+3. Edit during sync: a row edited while its push is in flight stays dirty. A crash after push must not duplicate rows on re-push.
+4. Budget alerts fire once per threshold per month, even when an entry is deleted and re-added.
+5. Notes with commas, quotes, newlines, `=cmd()`, or `<script>`: CSV stays valid and cannot inject formulas, and the PDF does not render HTML.
+
+## Scaffold rule
+
+Task 1 scaffolds Expo into the repo root. When copying the scaffold, do not overwrite `docs/`, `CLAUDE.md`, `.claude/`, `README*`, or `.git/`.
