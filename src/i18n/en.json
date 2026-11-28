@@ -239,5 +239,8 @@
     "confirm": "Delete forever",
     "offline": "You're offline. Connect to the internet and try again.",
     "failed": "Couldn't delete. Please try again."
+  },
+  "launch": {
+    "tagline": "Rupee-rupee ka hisaab"
   }
 }
