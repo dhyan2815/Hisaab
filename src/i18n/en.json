@@ -266,10 +266,25 @@
     "xlsx": "Export Excel",
     "pdf": "Export PDF",
     "empty": "No entries in this range",
-    "failed": "Export failed. Try again."
+    "failed": "Export failed. Try again.",
+    "col": {
+      "date": "Date",
+      "time": "Time",
+      "type": "Type",
+      "category": "Category",
+      "paymentMode": "Payment mode",
+      "amount": "Amount (INR)",
+      "note": "Note"
+    },
+    "expense": "Expense",
+    "income": "Income",
+    "totalExpense": "Total expense",
+    "totalIncome": "Total income",
+    "net": "Net",
+    "sheetEntries": "Entries",
+    "sheetSummary": "Summary"
   },
   "widget": {
-    "today": "Today",
     "add": "Add"
   }
 }

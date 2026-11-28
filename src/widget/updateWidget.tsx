@@ -3,9 +3,8 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import type { AppDb } from '../db/types';
 import { settings } from '../db/schema';
 import i18n from '../i18n';
-import { toISTMonth } from '../lib/dates';
 import { TodayWidget } from './TodayWidget';
-import { widgetData } from './widgetData';
+import { widgetData, widgetLabels } from './widgetData';
 
 export const WIDGET_NAME = 'Today';
 
@@ -14,12 +13,13 @@ export function renderTodayWidget(db: AppDb, now = new Date()) {
   const { todayOutPaise, monthOutPaise } = widgetData(db, now);
   const lng = db.select({ l: settings.language }).from(settings).get()?.l ?? 'en';
   const t = i18n.getFixedT(lng);
+  const { day, month } = widgetLabels(now, lng);
   return (
     <TodayWidget
       todayOut={todayOutPaise}
       monthOut={monthOutPaise}
-      todayLabel={t('widget.today')}
-      monthLabel={t(`months.${Number(toISTMonth(now).slice(5))}`)}
+      todayLabel={day}
+      monthLabel={month}
       addLabel={t('widget.add')}
     />
   );

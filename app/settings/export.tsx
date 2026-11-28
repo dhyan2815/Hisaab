@@ -7,12 +7,13 @@ import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { listEntries } from '../../src/db/repo/entries';
 import { categories, paymentModes } from '../../src/db/schema';
 import { toCsv } from '../../src/export/csv';
+import { exportLabels } from '../../src/export/labels';
 import { toPdfHtml } from '../../src/export/pdf';
 import { buildExportRows, summarize } from '../../src/export/rows';
 import { exportFileName, shareFile, sharePdf } from '../../src/export/share';
 import { toXlsxBase64 } from '../../src/export/xlsx';
 import { formatISTDate, istDateTime, istMonthRange, toISTDate, toISTMonth } from '../../src/lib/dates';
-import { useDb } from '../../src/state/DbProvider';
+import { useDb, useLiveSettings } from '../../src/state/DbProvider';
 
 type Format = 'csv' | 'xlsx' | 'pdf';
 const label = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
@@ -21,6 +22,7 @@ export default function ExportScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { db } = useDb();
+  const { language } = useLiveSettings();
   const month = istMonthRange(toISTMonth(new Date()));
   const [from, setFrom] = useState(month.startDate);
   const [to, setTo] = useState(month.endDate);
@@ -31,14 +33,15 @@ export default function ExportScreen() {
     const entries = listEntries(db, { from, to });
     if (!entries.length) return setMsg(t('export.empty'));
     // Hidden or deleted categories/modes still name old entries.
-    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all());
+    const L = exportLabels(language);
+    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L);
     const sum = summarize(entries);
     const name = exportFileName(from, to, format);
     setBusy(format);
     try {
-      if (format === 'csv') await shareFile(name, toCsv(rows), 'utf8', 'text/csv');
-      else if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum), 'base64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      else await sharePdf(name, toPdfHtml(rows, sum, `${label(from)} – ${label(to)}`));
+      if (format === 'csv') await shareFile(name, toCsv(rows, L), 'utf8', 'text/csv');
+      else if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum, L), 'base64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else await sharePdf(name, toPdfHtml(rows, sum, `${label(from)} – ${label(to)}`, L));
     } catch {
       setMsg(t('export.failed'));
     } finally {

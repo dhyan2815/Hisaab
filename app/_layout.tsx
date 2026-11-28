@@ -21,6 +21,7 @@ import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channe
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
 import { scheduleDailyReminder } from '../src/notify/reminder';
 import { updateWidget } from '../src/widget/updateWidget';
+import { useISTToday } from '../src/state/useISTToday';
 import { httpRemote } from '../src/sync/remote';
 import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
@@ -82,10 +83,12 @@ function ThemedApp() {
     return () => offs.forEach((off) => off());
   }, [userId]);
   // Widget shows this db's totals in this language: refresh on start (also after Delete all data,
-  // which remounts this tree) and on a language switch; entry writes refresh it via afterEntryWrite.
+  // which remounts this tree), on a language switch, and at IST midnight while the app is open;
+  // entry writes refresh it via afterEntryWrite.
+  const istToday = useISTToday();
   useEffect(() => {
     updateWidget(db).catch((e) => console.warn('widget update failed', e));
-  }, [db, language]);
+  }, [db, language, istToday]);
   // On start and whenever the settings (or language, for the text) change. Not before onboarding,
   // so the permission prompt doesn't cover the onboarding screen.
   useEffect(() => {

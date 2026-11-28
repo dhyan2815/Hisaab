@@ -1,11 +1,12 @@
 import type { Category, Entry, PaymentMode } from '../db/schema';
 import { presetName } from '../i18n';
 import { formatISTDate, formatISTTime } from '../lib/dates';
+import { EN_LABELS, type ExportLabels } from './labels';
 
 export type ExportRow = {
   date: string;
   time: string;
-  type: 'Expense' | 'Income';
+  type: string; // localized Expense / Income
   category: string;
   paymentMode: string;
   amount: string; // "320.00", no ₹
@@ -18,7 +19,7 @@ export type ExportSummary = { expensePaise: number; incomePaise: number };
 const plainAmount = (paise: number) => `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, '0')}`;
 
 /** Oldest first. Hidden (or deleted) categories/modes still export their names. */
-export function buildExportRows(entries: Entry[], categories: Category[], modes: PaymentMode[]): ExportRow[] {
+export function buildExportRows(entries: Entry[], categories: Category[], modes: PaymentMode[], L: ExportLabels = EN_LABELS): ExportRow[] {
   const catName = new Map(categories.map((c) => [c.id, presetName('category', c)]));
   const modeName = new Map(modes.map((m) => [m.id, presetName('paymentMode', m)]));
   return [...entries]
@@ -28,7 +29,7 @@ export function buildExportRows(entries: Entry[], categories: Category[], modes:
       return {
         date: formatISTDate(at),
         time: formatISTTime(at),
-        type: e.type === 'income' ? 'Income' : 'Expense',
+        type: e.type === 'income' ? L.income : L.expense,
         category: catName.get(e.categoryId) ?? '',
         paymentMode: modeName.get(e.paymentModeId) ?? '',
         amount: plainAmount(e.amountPaise),
@@ -43,5 +44,4 @@ export function summarize(entries: Pick<Entry, 'type' | 'amountPaise'>[]): Expor
   return s;
 }
 
-export const EXPORT_HEADER = ['Date', 'Time', 'Type', 'Category', 'Payment mode', 'Amount (INR)', 'Note'];
 export const rowCells = (r: ExportRow) => [r.date, r.time, r.type, r.category, r.paymentMode, r.amount, r.note];
