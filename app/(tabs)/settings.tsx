@@ -8,7 +8,8 @@ import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import type { Language } from '../../src/i18n';
-import { formatISTDate, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
+import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
+import { syncNow, useSync } from '../../src/sync/useSync';
 import { formatINR } from '../../src/lib/money';
 import { useDb, useLiveSettings } from '../../src/state/DbProvider';
 import type { ThemePref } from '../../src/theme/theme';
@@ -104,6 +105,7 @@ export default function SettingsScreen() {
           />
         ))}
       </List.Section>
+      <BackupStatus />
 
       <Portal>
         <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)}>
@@ -124,6 +126,22 @@ export default function SettingsScreen() {
         </Dialog>
       </Portal>
     </ScrollView>
+  );
+}
+
+const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
+
+function BackupStatus() {
+  const { t } = useTranslation();
+  const { status, lastSyncedAt } = useSync();
+  const when = lastSyncedAt && new Date(lastSyncedAt);
+  const text = status === 'idle'
+    ? (when ? t('sync.idle', { when: `${formatISTDate(when)}, ${formatISTTime(when)}` }) : t('sync.never'))
+    : t(`sync.${status}`);
+  return (
+    <List.Section title={t('sync.title')}>
+      <List.Item title={text} left={(p) => <List.Icon {...p} icon={SYNC_ICON[status]} />} onPress={() => void syncNow()} />
+    </List.Section>
   );
 }
 

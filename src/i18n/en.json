@@ -221,5 +221,13 @@
     "after": "Must be later than {{date}}",
     "before": "Must be earlier than {{date}}",
     "between": "Must be between {{start}} - {{end}}"
+  },
+  "sync": {
+    "title": "Backup",
+    "never": "Not backed up yet",
+    "idle": "Backed up {{when}}",
+    "syncing": "Backing up…",
+    "offline": "Offline. Will back up when connected",
+    "error": "Couldn't back up. Will retry"
   }
 }

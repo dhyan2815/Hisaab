@@ -16,6 +16,8 @@ import { presetName } from '../../src/i18n';
 import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useAppColors } from '../../src/theme/theme';
+import { useShowSkeleton } from '../../src/sync/useSync';
+import { Skeleton } from '../../src/ui/Skeleton';
 
 type Range = 'daily' | '6' | '12';
 
@@ -32,6 +34,7 @@ export default function ReportsScreen() {
   const entries = useLiveEntries({ from: istMonthRange(months12[0]).startDate, to: istMonthRange(month).endDate });
   const cats = useLiveCategoriesWithDeleted();
   const budgets = useLiveBudgets();
+  const skeleton = useShowSkeleton();
 
   const { breakdown, mvm, trend, budgetRows } = useMemo(() => {
     const curr = entries.filter((e) => e.occurredDate.startsWith(month));
@@ -47,6 +50,7 @@ export default function ReportsScreen() {
     return { breakdown: categoryBreakdown(curr, cats), mvm: monthVsMonth(curr, prev, cats), trend: points, budgetRows };
   }, [entries, cats, budgets, month, range]);
 
+  if (skeleton) return <Skeleton rows={5} />;
   return (
     <ScrollView style={{ backgroundColor: theme.colors.background }} contentContainerStyle={styles.body}>
       <MonthPicker month={month} onChange={setMonth} />

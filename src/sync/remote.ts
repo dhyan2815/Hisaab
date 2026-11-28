@@ -1,0 +1,36 @@
+import { authHeader, type Identity } from '../auth/identity';
+import type { Remote } from './sync';
+
+/** Server page size (server/lib/sync.ts PAGE): a full page means there may be more. */
+export const PULL_PAGE = 1000;
+
+const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+const keys = (r: Record<string, unknown>, f: (k: string) => string) => Object.fromEntries(Object.entries(r).map(([k, v]) => [f(k), v]));
+
+/** The Vercel API (server/api). The local schema is camelCase; the server's is snake_case. */
+export function httpRemote(baseUrl: string, identity: Identity, fetchFn: typeof fetch = fetch): Remote {
+  const call = async (path: string, init: RequestInit = {}) => {
+    const res = await fetchFn(baseUrl + path, {
+      ...init,
+      headers: { 'content-type': 'application/json', authorization: authHeader(identity) },
+    });
+    if (!res.ok) throw new Error(`sync ${path.split('?')[0]} failed: ${res.status}`);
+    return res.json();
+  };
+  return {
+    async push(table, rows) {
+      await call('/api/push', { method: 'POST', body: JSON.stringify({ table: snake(table), rows: rows.map((r) => keys(r, snake)) }) });
+    },
+    async pull(table, since) {
+      const rows: Record<string, unknown>[] = [];
+      let cursor = since;
+      for (;;) {
+        const page = await call(`/api/pull?table=${snake(table)}${cursor ? `&since=${cursor}` : ''}`);
+        rows.push(...page.rows.map((r: Record<string, unknown>) => keys(r, camel)));
+        cursor = page.cursor;
+        if (page.rows.length < PULL_PAGE) return { rows, cursor };
+      }
+    },
+  };
+}

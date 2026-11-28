@@ -18,6 +18,8 @@ import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
 import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
 import { scheduleDailyReminder } from '../src/notify/reminder';
+import { httpRemote } from '../src/sync/remote';
+import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
 
@@ -56,8 +58,16 @@ export default function RootLayout() {
 
 /** Inside DbProvider so theme + language come from the settings row. */
 function ThemedApp() {
-  const { db, userId } = useDb();
+  const { db, userId, identity } = useDb();
   const settings = useLiveSettings();
+  useEffect(() => {
+    const api = process.env.EXPO_PUBLIC_API_URL;
+    if (!api) {
+      console.warn('EXPO_PUBLIC_API_URL not set: cloud backup off (see .env.example)');
+      return;
+    }
+    return startSync(db, httpRemote(api, identity));
+  }, [db, identity]);
   const { theme: themePref, language, reminderEnabled, reminderTime, summaryEnabled, onboarded } = settings;
   useEffect(() => {
     const offs = [

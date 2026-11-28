@@ -16,6 +16,8 @@ import { byId, useLiveCategories, useLiveEntries, useLiveBudgets, useLivePayment
 import { useISTToday } from '../../src/state/useISTToday';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
 import { MOTION, useMotion } from '../../src/ui/motion';
+import { useShowSkeleton } from '../../src/sync/useSync';
+import { Skeleton } from '../../src/ui/Skeleton';
 
 const RECENT = 20;
 
@@ -53,7 +55,9 @@ export default function HomeScreen() {
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
 
   const entering = FadeInDown.duration(duration(MOTION.base));
+  const skeleton = useShowSkeleton();
 
+  if (skeleton) return <Skeleton rows={6} />;
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
       <Tabs.Screen
