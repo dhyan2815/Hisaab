@@ -18,3 +18,9 @@ export const presetName = (kind: 'category' | 'paymentMode', row: { presetKey: s
   row.presetKey ? i18n.t(`${kind}.${row.presetKey}`, { defaultValue: row.name }) : row.name;
 
 export default i18n;
+
+const monthNum = (month: string) => Number(month.slice(5));
+/** "2026-11" → "November 2026" / "નવેમ્બર 2026" in the current language. */
+export const monthLabel = (month: string) => `${i18n.t(`months.${monthNum(month)}`)} ${month.slice(0, 4)}`;
+/** "2026-09" → "Sep" / "સપ્ટે" (chart axis). */
+export const monthShort = (month: string) => i18n.t(`monthsShort.${monthNum(month)}`);

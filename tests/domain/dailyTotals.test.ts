@@ -30,9 +30,8 @@ test('toISTHourMinute uses IST wall clock on a UTC device', () => {
   expect(toISTHourMinute(new Date('2026-11-28T18:20:00Z'))).toBe('23:50');
 });
 
-test('nextMonth wraps the year; formatMonthLabel', () => {
-  const { nextMonth, formatMonthLabel } = require('../../src/lib/dates');
+test('nextMonth wraps the year', () => {
+  const { nextMonth } = require('../../src/lib/dates');
   expect(nextMonth('2026-12')).toBe('2027-01');
   expect(nextMonth('2026-09')).toBe('2026-10');
-  expect(formatMonthLabel('2026-11')).toBe('November 2026');
 });
