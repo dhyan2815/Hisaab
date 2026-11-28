@@ -81,6 +81,11 @@ function ThemedApp() {
     ];
     return () => offs.forEach((off) => off());
   }, [userId]);
+  // Widget shows this db's totals in this language: refresh on start (also after Delete all data,
+  // which remounts this tree) and on a language switch; entry writes refresh it via afterEntryWrite.
+  useEffect(() => {
+    updateWidget(db).catch((e) => console.warn('widget update failed', e));
+  }, [db, language]);
   // On start and whenever the settings (or language, for the text) change. Not before onboarding,
   // so the permission prompt doesn't cover the onboarding screen.
   useEffect(() => {
