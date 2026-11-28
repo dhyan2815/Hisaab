@@ -1,4 +1,4 @@
-import { httpRemote, PULL_PAGE } from '../../src/sync/remote';
+import { deleteRemoteAccount, httpRemote, PULL_PAGE } from '../../src/sync/remote';
 
 const id = { userId: 'u1', token: 'f'.repeat(64) };
 
@@ -36,4 +36,14 @@ test('pull pages until a short page and camelCases rows', async () => {
 test('a non-2xx response throws, so the round fails and nothing is marked clean', async () => {
   const fn = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch;
   await expect(httpRemote('https://api', id, fn).push('entries', [{ id: 'x' }])).rejects.toThrow('401');
+});
+
+test('deleteRemoteAccount sends an authorized DELETE and throws unless the server confirms', async () => {
+  const f = fakeFetch([]);
+  await deleteRemoteAccount('https://api', id, f.fn);
+  expect(f.calls[0].url).toBe('https://api/api/account');
+  expect(f.calls[0].init.method).toBe('DELETE');
+  expect((f.calls[0].init.headers as Record<string, string>).authorization).toBe(`Bearer u1.${id.token}`);
+  const fail = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
+  await expect(deleteRemoteAccount('https://api', id, fail)).rejects.toThrow('500');
 });

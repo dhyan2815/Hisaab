@@ -32,6 +32,8 @@ try {
   check((await push(B, [{ ...entry(e1, B.id, 1), updated_at: new Date(Date.now() + 1000).toISOString() }])).status !== 200, "B can't overwrite A's row");
   check((await pull(A))[0].amount_paise === 5000, "A's row unchanged");
   console.log('RLS OK');
+  check((await call(A, '/api/account', { method: 'DELETE' })).status === 200, 'A deletes its account');
+  check((await pull(A)).length === 0, "A's rows are gone (cascade)");
 } finally {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL });
   await pool.query('delete from app_users where id = any($1::uuid[])', [[A.id, B.id]]);

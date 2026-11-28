@@ -6,6 +6,7 @@ import { Dialog, List, Portal, SegmentedButtons, useTheme } from 'react-native-p
 import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
+import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import type { Language } from '../../src/i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
@@ -106,6 +107,7 @@ export default function SettingsScreen() {
         ))}
       </List.Section>
       <BackupStatus />
+      <DeleteDataSection />
 
       <Portal>
         <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)}>

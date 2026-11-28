@@ -1,7 +1,7 @@
 import { asc, desc, eq, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
@@ -14,13 +14,21 @@ import { secureStore } from '../auth/secureStore';
 type ExpoDb = ReturnType<typeof openDb>;
 
 const db = openDb();
-const DbContext = createContext<{ db: ExpoDb; userId: string; identity: Identity } | null>(null);
+type Ctx = {
+  db: ExpoDb;
+  userId: string;
+  identity: Identity;
+  /** Unmounts the app behind the splash, runs work (e.g. wipe + forget identity), then starts fresh. */
+  restart: (work: () => Promise<void>) => Promise<void>;
+};
+const DbContext = createContext<Ctx | null>(null);
 
 /** Loads the identity, runs migrations + preset seed, then renders children. Until then nothing (splash stays up). */
 export function DbProvider({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  useEffect(() => {
+  const restarted = useRef(false);
+  const start = useCallback(() => {
     Promise.all([loadIdentity(secureStore), migrateDb(db)])
       .then(([id]) => {
         purgeUserRows(db, 'local'); // pre-sync dev builds wrote rows as 'local'; they can never sync
@@ -30,10 +38,26 @@ export function DbProvider({ children, onReady }: { children: ReactNode; onReady
       })
       .then(setIdentity, setError);
   }, []);
+  useEffect(start, [start]);
   useEffect(() => {
-    if (identity) onReady?.();
+    if (!identity) return;
+    onReady?.();
+    if (restarted.current) {
+      restarted.current = false;
+      SplashScreen.hideAsync(); // RootLayout only hides it on the first start
+    }
   }, [identity, onReady]);
-  const value = useMemo(() => identity && { db, userId: identity.userId, identity }, [identity]);
+  const restart = useCallback(async (work: () => Promise<void>) => {
+    await SplashScreen.preventAutoHideAsync();
+    restarted.current = true;
+    setIdentity(null); // no screen renders while its rows disappear
+    try {
+      await work();
+    } finally {
+      start();
+    }
+  }, [start]);
+  const value = useMemo(() => identity && { db, userId: identity.userId, identity, restart }, [identity, restart]);
   if (error) {
     SplashScreen.hideAsync(); // otherwise the error screen stays hidden behind the splash
     throw error; // surfaces in expo-router's ErrorBoundary

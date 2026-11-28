@@ -8,6 +8,12 @@ const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 const keys = (r: Record<string, unknown>, f: (k: string) => string) => Object.fromEntries(Object.entries(r).map(([k, v]) => [f(k), v]));
 
+/** Deletes this identity and all its cloud rows. Throws unless the server confirms. */
+export async function deleteRemoteAccount(baseUrl: string, identity: Identity, fetchFn: typeof fetch = fetch): Promise<void> {
+  const res = await fetchFn(`${baseUrl}/api/account`, { method: 'DELETE', headers: { authorization: authHeader(identity) } });
+  if (!res.ok) throw new Error(`delete account failed: ${res.status}`);
+}
+
 /** The Vercel API (server/api). The local schema is camelCase; the server's is snake_case. */
 export function httpRemote(baseUrl: string, identity: Identity, fetchFn: typeof fetch = fetch): Remote {
   const call = async (path: string, init: RequestInit = {}) => {

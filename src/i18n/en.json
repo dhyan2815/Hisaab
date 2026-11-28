@@ -229,5 +229,15 @@
     "syncing": "Backing up…",
     "offline": "Offline. Will back up when connected",
     "error": "Couldn't back up. Will retry"
+  },
+  "account": {
+    "title": "Your data",
+    "delete": "Delete all my data",
+    "deleteBody": "This permanently deletes your entries, budgets and settings from this phone and from the cloud backup. It cannot be undone.",
+    "typeToConfirm": "Type {{word}} to confirm",
+    "confirmWord": "DELETE",
+    "confirm": "Delete forever",
+    "offline": "You're offline. Connect to the internet and try again.",
+    "failed": "Couldn't delete. Please try again."
   }
 }
