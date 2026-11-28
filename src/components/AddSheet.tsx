@@ -8,21 +8,29 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Chip, SegmentedButtons, Text, useTheme } from 'react-native-paper';
-import { createEntry, listEntries, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
-import type { EntryType } from '../db/schema';
+import { Button, Chip, IconButton, SegmentedButtons, Text, useTheme } from 'react-native-paper';
+import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
+import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
+import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { presetName } from '../i18n';
 import { IST, formatISTDate, formatISTTime } from '../lib/dates';
-import { paiseToInput, parseRupeesToPaise } from '../lib/money';
-import { useDb, useLiveCategories, useLivePaymentModes } from '../state/DbProvider';
+import { formatINR, paiseToInput, parseRupeesToPaise } from '../lib/money';
+import { useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../state/DbProvider';
 import { useAppColors } from '../theme/theme';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 import { Keypad } from './AmountKeypad';
 import { keypadReducer, type KeypadKey } from './keypad';
+import { useUndoDelete } from './UndoSnackbar';
 
 export type AddSheetInitial = Partial<EntryInput> & { id?: string };
+
+/** Opens an existing entry in edit mode. */
+export const editInitial = (e: Entry): AddSheetInitial => ({
+  id: e.id, type: e.type, amountPaise: e.amountPaise, occurredAt: new Date(e.occurredAt),
+  categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note,
+});
 
 const AddSheetContext = createContext<{ openAddSheet: (initial?: AddSheetInitial) => void } | null>(null);
 
@@ -80,16 +88,32 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const { db, userId } = useDb();
   const allCats = useLiveCategories();
   const modes = useLivePaymentModes();
+  const favs = useLiveFavorites();
+  const { deleteWithUndo } = useUndoDelete();
+  const editing = !!initial.id;
+  const [last] = useState(() => (editing ? null : lastEntry(db)));
 
   const [type, setType] = useState<EntryType>(initial.type ?? 'expense');
   const [amount, setAmount] = useState(initial.amountPaise ? paiseToInput(initial.amountPaise) : '');
   const [categoryId, setCategoryId] = useState(initial.categoryId);
   const [modeId, setModeId] = useState(
-    () => initial.paymentModeId ?? listEntries(db, {}, 1)[0]?.paymentModeId,
+    () => initial.paymentModeId ?? last?.paymentModeId,
   );
   const [note, setNote] = useState(initial.note ?? '');
   const [occurredAt, setOccurredAt] = useState(initial.occurredAt ?? new Date());
   const [picker, setPicker] = useState<'date' | 'time' | null>(null);
+  const [favSaved, setFavSaved] = useState(false);
+
+  /** Favorite / Repeat last only pre-fill the form; the user still taps Save. */
+  const prefill = (p: EntryInput) => {
+    setType(p.type);
+    setAmount(paiseToInput(p.amountPaise));
+    setCategoryId(p.categoryId);
+    setModeId(p.paymentModeId);
+    setNote(p.note ?? '');
+    setOccurredAt(p.occurredAt);
+    haptic('selection');
+  };
 
   // Hidden rows stay selectable only if already chosen (editing an old entry).
   const cats = allCats.filter((c) => c.type === type && (!c.hidden || c.id === categoryId));
@@ -125,6 +149,24 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     void afterEntryWrite(db);
   };
 
+  const remove = () => {
+    if (!initial.id || saved.current) return;
+    saved.current = true;
+    onDone();
+    deleteWithUndo(initial.id);
+  };
+
+  const saveFavorite = () => {
+    if (!canSave || favSaved) return;
+    const cat = cats.find((c) => c.id === selectedCat);
+    createFavorite(db, userId, {
+      label: note.trim() || (cat ? presetName('category', cat) : t('add.favorite')),
+      type, amountPaise: paise, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
+    });
+    setFavSaved(true);
+    haptic('success');
+  };
+
   return (
     <BottomSheetScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <SegmentedButtons
@@ -142,6 +184,21 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       >
         ₹ {amount || '0'}
       </Text>
+
+      {!editing && (favs.length > 0 || last) && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {favs.map((f) => (
+            <Chip key={f.id} icon="star" mode="outlined" onPress={() => prefill(entryFromFavorite(f, new Date()))}>
+              {`${f.label} ${formatINR(f.amountPaise)}`}
+            </Chip>
+          ))}
+          {last && (
+            <Chip icon="repeat" mode="outlined" onPress={() => prefill({ ...last, occurredAt: new Date() })}>
+              {t('add.repeatLast')}
+            </Chip>
+          )}
+        </ScrollView>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {cats.map((c) => (
@@ -174,9 +231,22 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       )}
 
       <Keypad onKey={onKey} />
-      <Button mode="contained" onPress={save} disabled={!canSave} style={styles.save} contentStyle={styles.saveContent}>
-        {t('add.save')}
-      </Button>
+      <View style={styles.actions}>
+        {editing ? (
+          <IconButton icon="delete-outline" mode="outlined" accessibilityLabel={t('add.delete')} onPress={remove} />
+        ) : (
+          <IconButton
+            icon={favSaved ? 'star' : 'star-outline'}
+            mode="outlined"
+            accessibilityLabel={t('add.saveFavorite')}
+            disabled={!canSave}
+            onPress={saveFavorite}
+          />
+        )}
+        <Button mode="contained" onPress={save} disabled={!canSave} style={styles.save} contentStyle={styles.saveContent}>
+          {t('add.save')}
+        </Button>
+      </View>
     </BottomSheetScrollView>
   );
 }
@@ -187,6 +257,7 @@ const styles = StyleSheet.create({
   chips: { gap: 8 },
   note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   date: { alignSelf: 'flex-start' },
-  save: { borderRadius: 16 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  save: { flex: 1, borderRadius: 16 },
   saveContent: { height: 52 },
 });

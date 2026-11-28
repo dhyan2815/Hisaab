@@ -22,10 +22,18 @@
     "paymentMode": "Payment mode",
     "editTitle": "Edit entry",
     "date": "Date",
-    "time": "Time"
+    "time": "Time",
+    "repeatLast": "Repeat last",
+    "delete": "Delete entry",
+    "saveFavorite": "Save as favorite",
+    "favorite": "Favorite"
   },
   "common": {
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "undo": "Undo",
+    "entryDeleted": "Entry deleted",
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "category": {
     "food": "Food & Dining",
@@ -57,5 +65,74 @@
     "debit_card": "Debit Card",
     "credit_card": "Credit Card",
     "net_banking": "Net Banking"
+  },
+  "favorites": {
+    "title": "Favorites",
+    "empty": "No favorites yet. Tap the star in the add sheet to save one.",
+    "rename": "Rename favorite",
+    "label": "Label",
+    "delete": "Delete favorite"
+  },
+  "calendar": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "weekday": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
+  },
+  "day": {
+    "empty": "No entries on this day.",
+    "invalid": "This date could not be opened."
+  },
+  "reports": {
+    "byCategory": "Spending by category",
+    "trend": "Trend",
+    "daily": "Daily",
+    "months6": "6M",
+    "months12": "12M",
+    "vsLastMonth": "This month vs last month",
+    "noExpenses": "No expenses this month.",
+    "spent": "Spent",
+    "new": "New"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search notes",
+    "filters": "Filters",
+    "all": "All",
+    "dateRange": "Date range",
+    "from": "From",
+    "to": "To",
+    "amountRange": "Amount",
+    "min": "Min",
+    "max": "Max",
+    "badAmount": "Enter an amount like 250 or 99.50",
+    "reset": "Reset",
+    "apply": "Apply",
+    "empty": "No matching entries.",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries"
+  },
+  "manage": {
+    "categories": "Categories",
+    "paymentModes": "Payment modes",
+    "name": "Name",
+    "icon": "Icon",
+    "color": "Colour",
+    "hidden": "Hidden",
+    "hide": "Hide",
+    "show": "Show",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "addCategory": "Add category",
+    "editCategory": "Edit category",
+    "addPaymentMode": "Add payment mode",
+    "editPaymentMode": "Edit payment mode"
   }
 }

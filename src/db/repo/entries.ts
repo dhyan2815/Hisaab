@@ -29,7 +29,7 @@ export type EntryFilter = {
   maxPaise?: number;
 };
 
-function validate(p: Partial<EntryInput>): void {
+export function validate(p: Partial<Omit<EntryInput, 'occurredAt'>>): void {
   if (p.amountPaise !== undefined && !(Number.isInteger(p.amountPaise) && p.amountPaise > 0)) {
     throw new Error('amountPaise must be a positive integer');
   }
@@ -94,4 +94,9 @@ export function listEntries(db: AppDb, filter?: EntryFilter, limit?: number): En
   const q = db.select().from(entries).where(entryFilterWhere(filter))
     .orderBy(desc(entries.occurredAt), desc(entries.createdAt));
   return (limit ? q.limit(limit) : q).all();
+}
+
+/** The entry logged most recently (createdAt), for "Repeat last" and the default payment mode. */
+export function lastEntry(db: AppDb): Entry | null {
+  return db.select().from(entries).where(isNull(entries.deletedAt)).orderBy(desc(entries.createdAt)).limit(1).get() ?? null;
 }

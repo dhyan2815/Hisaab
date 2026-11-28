@@ -36,3 +36,20 @@ export function msUntilNextISTMidnight(now: Date): number {
   const ms = next.getTime() - now.getTime();
   return ms > 86_400_000 ? ms - 86_400_000 : ms;
 }
+
+/** "HH:mm" of `d` on the IST wall clock. */
+export const toISTHourMinute = (d: Date) => formatInTimeZone(d, IST, 'HH:mm');
+
+/** Empty cells before the 1st in a Monday-first month grid. Calendar math only, no device TZ. */
+export function mondayOffset(month: string): number {
+  const [y, m] = month.split('-').map(Number);
+  return (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+}
+
+export function nextMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
+}
+
+/** "2026-11" → "November 2026". */
+export const formatMonthLabel = (month: string) => formatInTimeZone(new Date(`${month}-01T12:00:00Z`), 'UTC', 'MMMM yyyy');

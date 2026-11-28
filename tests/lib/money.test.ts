@@ -35,3 +35,10 @@ test('paiseToInput is the keypad string for a stored amount', () => {
   expect(paiseToInput(99_999_999_999)).toBe('999999999.99');
   expect(parseRupeesToPaise(paiseToInput(1205))).toBe(1205);
 });
+
+test('formatINRWhole: whole rupees, Indian grouping, rounds half up', () => {
+  const { formatINRWhole } = require('../../src/lib/money');
+  expect(formatINRWhole(10000000)).toBe('₹1,00,000');
+  expect(formatINRWhole(32050)).toBe('₹321');
+  expect(formatINRWhole(0)).toBe('₹0');
+});

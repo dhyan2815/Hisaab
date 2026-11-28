@@ -41,3 +41,10 @@ export function paiseToInput(paise: number): string {
   const frac = String(paise % 100).padStart(2, '0').replace(/0+$/, '');
   return String(Math.floor(paise / 100)) + (frac ? `.${frac}` : '');
 }
+
+const inrWhole = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+/** Compact cells (calendar): whole rupees, e.g. "₹1,00,000". */
+export function formatINRWhole(paise: number): string {
+  return inrWhole.format(Math.round(paise / 100));
+}

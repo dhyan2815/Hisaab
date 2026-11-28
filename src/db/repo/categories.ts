@@ -1,8 +1,13 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, max } from 'drizzle-orm';
 import { categories, type Category, type EntryType } from '../schema';
 import type { AppDb } from '../types';
+import { nowIso } from '../now';
+import { newId } from '../../lib/ids';
+import { reorder } from './order';
 
 export type { Category };
+
+export type CategoryInput = { name: string; type: EntryType; icon: string; color: string };
 
 export function listCategories(db: AppDb, opts: { type?: EntryType; includeHidden?: boolean } = {}): Category[] {
   return db.select().from(categories)
@@ -13,4 +18,45 @@ export function listCategories(db: AppDb, opts: { type?: EntryType; includeHidde
     ))
     .orderBy(asc(categories.sortOrder), asc(categories.name))
     .all();
+}
+
+function clean(p: Partial<CategoryInput>) {
+  if (p.name !== undefined && !p.name.trim()) throw new Error('name required');
+  if (p.icon !== undefined && !p.icon) throw new Error('icon required');
+  if (p.color !== undefined && !p.color) throw new Error('color required');
+  return { ...p, ...(p.name !== undefined && { name: p.name.trim() }) };
+}
+
+export function createCategory(db: AppDb, userId: string, input: CategoryInput): Category {
+  const row = clean(input);
+  const last = db.select({ m: max(categories.sortOrder) }).from(categories).where(eq(categories.type, input.type)).get();
+  const now = nowIso();
+  return db.insert(categories).values({
+    ...(row as CategoryInput), id: newId(), userId, createdAt: now, updatedAt: now, dirty: 1,
+    sortOrder: (last?.m ?? -1) + 1, isPreset: 0, presetKey: null, hidden: 0,
+  }).returning().get();
+}
+
+/** Rename drops presetKey so the typed name is shown instead of the translated preset name; the id never changes. */
+export function updateCategory(db: AppDb, id: string, patch: Partial<Omit<CategoryInput, 'type'>>): Category {
+  const row = db.update(categories)
+    .set({ ...clean(patch), ...(patch.name !== undefined && { presetKey: null }), updatedAt: nowIso(), dirty: 1 })
+    .where(eq(categories.id, id)).returning().get();
+  if (!row) throw new Error(`category ${id} not found`);
+  return row;
+}
+
+export function setCategoryHidden(db: AppDb, id: string, hidden: boolean): void {
+  db.update(categories).set({ hidden: hidden ? 1 : 0, updatedAt: nowIso(), dirty: 1 }).where(eq(categories.id, id)).run();
+}
+
+/** Up (-1) / down (+1) within the category's own type. */
+export function moveCategory(db: AppDb, id: string, dir: -1 | 1): void {
+  const c = db.select().from(categories).where(eq(categories.id, id)).get();
+  if (!c) return;
+  const changes = reorder(listCategories(db, { type: c.type, includeHidden: true }), id, dir);
+  const now = nowIso();
+  db.transaction((tx) => {
+    for (const r of changes) tx.update(categories).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(categories.id, r.id)).run();
+  });
 }
