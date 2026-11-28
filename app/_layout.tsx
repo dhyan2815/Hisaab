@@ -100,16 +100,17 @@ function ThemedApp() {
   return (
     <PaperProvider theme={theme}>
       <ThemeProvider value={navTheme}>
-        <BottomSheetModalProvider>
-          <UndoDeleteProvider>
+        {/* Sheet modals portal into BottomSheetModalProvider, so any context AddForm reads must sit above it. */}
+        <UndoDeleteProvider>
+          <BottomSheetModalProvider>
             <AddSheetProvider>
               <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               </Stack>
             </AddSheetProvider>
-          </UndoDeleteProvider>
-        </BottomSheetModalProvider>
+          </BottomSheetModalProvider>
+        </UndoDeleteProvider>
       </ThemeProvider>
     </PaperProvider>
   );
