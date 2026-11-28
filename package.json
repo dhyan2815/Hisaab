@@ -1,7 +1,7 @@
 {
   "name": "hisaab",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/baloo-bhai-2": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
@@ -40,6 +40,7 @@
     "react-dom": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
+    "react-native-android-widget": "^0.26.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-get-random-values": "^2.1.0",
     "react-native-gifted-charts": "^1.4.83",

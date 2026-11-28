@@ -253,5 +253,9 @@
     "pdf": "Export PDF",
     "empty": "No entries in this range",
     "failed": "Export failed. Try again."
+  },
+  "widget": {
+    "today": "Today",
+    "add": "Add"
   }
 }

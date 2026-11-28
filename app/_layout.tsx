@@ -20,6 +20,7 @@ import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
 import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
 import { scheduleDailyReminder } from '../src/notify/reminder';
+import { updateWidget } from '../src/widget/updateWidget';
 import { httpRemote } from '../src/sync/remote';
 import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
@@ -76,6 +77,7 @@ function ThemedApp() {
     const offs = [
       registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyNow)),
       registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
+      registerAfterWrite(updateWidget),
     ];
     return () => offs.forEach((off) => off());
   }, [userId]);
