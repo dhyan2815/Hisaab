@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { haptic } from '../ui/haptics';
+import type { Scheduler } from './scheduler';
 
 export const CHANNEL_ID = 'default';
 
@@ -33,3 +34,19 @@ export async function notifyNow(title: string, body: string): Promise<void> {
   haptic('warning');
   await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null });
 }
+
+/** Prod Scheduler over expo-notifications: `id` is the notification identifier, so re-scheduling replaces. */
+export const expoScheduler: Scheduler = {
+  cancel: (id) => Notifications.cancelScheduledNotificationAsync(id),
+  async schedule(id, title, body, trigger) {
+    await ensureChannel();
+    const channelId = CHANNEL_ID;
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: { title, body },
+      trigger: trigger instanceof Date
+        ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger, channelId }
+        : { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: trigger.hour, minute: trigger.minute, channelId },
+    });
+  },
+};

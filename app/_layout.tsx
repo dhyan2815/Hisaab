@@ -15,7 +15,9 @@ import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
 import { registerAfterWrite } from '../src/events/afterEntryWrite';
 import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
-import { notifyNow } from '../src/notify/channel';
+import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
+import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
+import { scheduleDailyReminder } from '../src/notify/reminder';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
 
@@ -54,9 +56,27 @@ export default function RootLayout() {
 
 /** Inside DbProvider so theme + language come from the settings row. */
 function ThemedApp() {
-  const { userId } = useDb();
-  const { theme: themePref, language } = useLiveSettings();
-  useEffect(() => registerAfterWrite((db) => checkBudgetAlerts(db, userId, new Date(), notifyNow)), [userId]);
+  const { db, userId } = useDb();
+  const settings = useLiveSettings();
+  const { theme: themePref, language, reminderEnabled, reminderTime, summaryEnabled, onboarded } = settings;
+  useEffect(() => {
+    const offs = [
+      registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyNow)),
+      registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
+    ];
+    return () => offs.forEach((off) => off());
+  }, [userId]);
+  // On start and whenever the settings (or language, for the text) change. Not before onboarding,
+  // so the permission prompt doesn't cover the onboarding screen.
+  useEffect(() => {
+    if (!onboarded) return;
+    (async () => {
+      if (reminderEnabled || summaryEnabled) await ensurePermission();
+      await scheduleDailyReminder(settings, expoScheduler);
+      await rescheduleMonthlySummary(db, userId, new Date(), expoScheduler);
+    })().catch((e) => console.warn('scheduling notifications failed', e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboarded, reminderEnabled, reminderTime, summaryEnabled, language, db, userId]);
   const theme = useAppTheme(themePref);
   // Synchronous (resources are bundled), so a gu user's first frame is already gu.
   if (i18n.language !== language) i18n.changeLanguage(language);
