@@ -1,5 +1,5 @@
-import { and, asc, eq, isNull, max } from 'drizzle-orm';
-import { categories, type Category, type EntryType } from '../schema';
+import { and, asc, count, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm';
+import { budgets, categories, entries, type Category, type EntryType } from '../schema';
 import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { newId } from '../../lib/ids';
@@ -59,4 +59,50 @@ export function moveCategory(db: AppDb, id: string, dir: -1 | 1): void {
   db.transaction((tx) => {
     for (const r of changes) tx.update(categories).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(categories.id, r.id)).run();
   });
+}
+
+/** Presets that are permanent fallbacks: every type always has a category (#19). */
+export const OTHER_KEYS = ['other_expense', 'other_income'] as const;
+
+/**
+ * Soft-deletes a category and, in the same transaction, its budget: nothing new can be logged against it,
+ * so no alert may fire. Old entries keep it (and its name/icon) through reads that include deleted rows.
+ * Returns the removed budget ids so Undo can bring them back.
+ */
+export function deleteCategory(db: AppDb, id: string): { budgetIds: string[] } {
+  const c = db.select().from(categories).where(eq(categories.id, id)).get();
+  if (!c) throw new Error(`category ${id} not found`);
+  if ((OTHER_KEYS as readonly string[]).includes(c.presetKey ?? '')) throw new Error("Other can't be deleted");
+  const now = nowIso();
+  return db.transaction((tx) => {
+    const ids = tx.select({ id: budgets.id }).from(budgets)
+      .where(and(eq(budgets.categoryId, id), isNull(budgets.deletedAt))).all().map((b) => b.id);
+    if (ids.length) tx.update(budgets).set({ deletedAt: now, updatedAt: now, dirty: 1 }).where(inArray(budgets.id, ids)).run();
+    tx.update(categories).set({ deletedAt: now, updatedAt: now, dirty: 1 }).where(eq(categories.id, id)).run();
+    return { budgetIds: ids };
+  });
+}
+
+export function restoreCategory(db: AppDb, id: string, budgetIds: string[] = []): void {
+  const now = nowIso();
+  db.transaction((tx) => {
+    tx.update(categories).set({ deletedAt: null, updatedAt: now, dirty: 1 }).where(eq(categories.id, id)).run();
+    if (budgetIds.length) tx.update(budgets).set({ deletedAt: null, updatedAt: now, dirty: 1 }).where(inArray(budgets.id, budgetIds)).run();
+  });
+}
+
+/** Un-deletes preset categories (original ids, last edits kept); custom ones stay deleted. Returns how many. */
+export function restoreDefaultCategories(db: AppDb): number {
+  return db.update(categories).set({ deletedAt: null, updatedAt: nowIso(), dirty: 1 })
+    .where(and(eq(categories.isPreset, 1), isNotNull(categories.deletedAt))).returning({ id: categories.id }).all().length;
+}
+
+/** Live entries and budgets that use a category or payment mode, for the delete confirmation. */
+export function countUsage(db: AppDb, ref: { categoryId: string } | { paymentModeId: string }): { entries: number; budgets: number } {
+  const byEntry = 'categoryId' in ref ? eq(entries.categoryId, ref.categoryId) : eq(entries.paymentModeId, ref.paymentModeId);
+  const e = db.select({ c: count() }).from(entries).where(and(byEntry, isNull(entries.deletedAt))).get()!.c;
+  const b = 'categoryId' in ref
+    ? db.select({ c: count() }).from(budgets).where(and(eq(budgets.categoryId, ref.categoryId), isNull(budgets.deletedAt))).get()!.c
+    : 0;
+  return { entries: e, budgets: b };
 }

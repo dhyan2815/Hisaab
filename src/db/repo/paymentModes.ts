@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, count, eq, isNotNull, isNull, max, ne } from 'drizzle-orm';
 import { paymentModes, type PaymentMode } from '../schema';
 import type { AppDb } from '../types';
 import { nowIso } from '../now';
@@ -53,4 +53,23 @@ export function movePaymentMode(db: AppDb, id: string, dir: -1 | 1): void {
   db.transaction((tx) => {
     for (const r of changes) tx.update(paymentModes).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(paymentModes.id, r.id)).run();
   });
+}
+
+/** Soft delete; refuses to remove the last live payment mode (an entry always needs one). */
+export function deletePaymentMode(db: AppDb, id: string): void {
+  const others = db.select({ c: count() }).from(paymentModes)
+    .where(and(isNull(paymentModes.deletedAt), ne(paymentModes.id, id))).get()!.c;
+  if (others === 0) throw new Error("the last payment mode can't be deleted");
+  const now = nowIso();
+  db.update(paymentModes).set({ deletedAt: now, updatedAt: now, dirty: 1 }).where(eq(paymentModes.id, id)).run();
+}
+
+export function restorePaymentMode(db: AppDb, id: string): void {
+  db.update(paymentModes).set({ deletedAt: null, updatedAt: nowIso(), dirty: 1 }).where(eq(paymentModes.id, id)).run();
+}
+
+/** Un-deletes preset payment modes; custom ones stay deleted. Returns how many. */
+export function restoreDefaultPaymentModes(db: AppDb): number {
+  return db.update(paymentModes).set({ deletedAt: null, updatedAt: nowIso(), dirty: 1 })
+    .where(and(eq(paymentModes.isPreset, 1), isNotNull(paymentModes.deletedAt))).returning({ id: paymentModes.id }).all().length;
 }
