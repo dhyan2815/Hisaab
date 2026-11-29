@@ -1,6 +1,6 @@
 import { formatINR, parseRupeesToPaise } from '../lib/money';
 import { EN_LABELS, type ExportLabels } from './labels';
-import { rowCells, type ExportRow, type ExportSummary } from './rows';
+import { headerCells, rowCells, type ExportRow, type ExportSummary } from './rows';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -22,5 +22,5 @@ th{background:#eee}td:nth-child(6){text-align:right;white-space:nowrap}.sum{widt
 td{white-space:pre-wrap;word-break:break-word}
 </style></head><body><h1>Hisaab</h1><p>${esc(rangeLabel)}</p>
 <table class="sum">${totals.map((t) => tr(t, 'td')).join('')}</table>
-<table>${tr(L.header, 'th')}${rows.map((r) => tr(amountCol(r), 'td')).join('')}</table></body></html>`;
+<table>${tr(headerCells(rows, L), 'th')}${rows.map((r) => tr(amountCol(r), 'td')).join('')}</table></body></html>`;
 }

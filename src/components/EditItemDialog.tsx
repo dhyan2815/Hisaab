@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Dialog, Portal, Text, TouchableRipple } from 'react-native-paper';
+import type { Pot } from '../domain/pots';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { avatarColors } from '../ui/avatar';
 import { Field } from '../ui/Group';
+import { Segmented } from '../ui/Segmented';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -23,12 +25,14 @@ export const SWATCHES = [
   '#00ACC1', '#00897B', '#43A047', '#FDD835', '#FB8C00', '#6D4C41',
 ] as const;
 
-export type ItemDraft = { name: string; icon: string; color?: string };
+export type ItemDraft = { name: string; icon: string; color?: string; pot?: Pot };
 
 type Props = {
   title: string;
   initial: ItemDraft | null; // null = closed
   withColor: boolean;
+  /** Payment modes with Cash vs Online on (#19): pick the pot. */
+  showPot?: boolean;
   onSave: (d: ItemDraft) => void;
   onDismiss: () => void;
 };
@@ -45,12 +49,13 @@ export function EditItemDialog(props: Props) {
   );
 }
 
-function Body({ title, initial, withColor, onSave, onDismiss }: Props & { initial: ItemDraft }) {
+function Body({ title, initial, withColor, showPot, onSave, onDismiss }: Props & { initial: ItemDraft }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
   const [color, setColor] = useState(initial.color ?? SWATCHES[0]);
+  const [pot, setPot] = useState<Pot>(initial.pot ?? 'online');
   // Payment modes have no colour: they use the primary colour everywhere.
   const tint = withColor ? color : colors.primary;
   const av = withColor ? avatarColors(color, dark) : { bg: `${colors.primary}24`, fg: colors.primary };
@@ -76,6 +81,19 @@ function Body({ title, initial, withColor, onSave, onDismiss }: Props & { initia
             </View>
           </View>
           <Field label={t('manage.name')} value={name} onChangeText={setName} maxLength={40} />
+          {showPot && (
+            <>
+              <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.pot')}</Text>
+              <Segmented
+                value={pot}
+                onValueChange={(v) => setPot(v as Pot)}
+                buttons={[
+                  { value: 'cash', label: t('pots.cash'), icon: 'cash' },
+                  { value: 'online', label: t('pots.online'), icon: 'bank' },
+                ]}
+              />
+            </>
+          )}
           {withColor && (
             <>
               <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.color')}</Text>
@@ -121,7 +139,7 @@ function Body({ title, initial, withColor, onSave, onDismiss }: Props & { initia
           mode="contained"
           style={{ borderRadius: RADIUS.button }}
           disabled={!name.trim()}
-          onPress={() => onSave({ name, icon, ...(withColor && { color }) })}
+          onPress={() => onSave({ name, icon, ...(withColor && { color }), ...(showPot && { pot }) })}
         >
           {t('common.save')}
         </Button>

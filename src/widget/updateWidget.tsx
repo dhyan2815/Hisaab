@@ -3,6 +3,7 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import type { AppDb } from '../db/types';
 import { settings } from '../db/schema';
 import i18n from '../i18n';
+import { formatINR } from '../lib/money';
 import { TodayWidget } from './TodayWidget';
 import { widgetData, widgetLabels } from './widgetData';
 
@@ -10,7 +11,7 @@ export const WIDGET_NAME = 'Today';
 
 /** The widget tree for the current data; also used by the headless task handler. */
 export function renderTodayWidget(db: AppDb, now = new Date()) {
-  const { todayOutPaise, monthOutPaise } = widgetData(db, now);
+  const { todayOutPaise, monthOutPaise, monthByPot } = widgetData(db, now);
   const row = db.select({ l: settings.language, theme: settings.theme }).from(settings).get();
   const lng = row?.l ?? 'en';
   const pref = row?.theme ?? 'system';
@@ -25,6 +26,7 @@ export function renderTodayWidget(db: AppDb, now = new Date()) {
       monthLabel={month}
       addLabel={t('widget.add')}
       dark={dark}
+      split={monthByPot && t('widget.potSplit', { cash: formatINR(monthByPot.cash), online: formatINR(monthByPot.online) })}
     />
   );
 }

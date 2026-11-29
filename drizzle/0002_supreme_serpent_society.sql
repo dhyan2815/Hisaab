@@ -1,0 +1,1 @@
+ALTER TABLE `payment_modes` ADD `pot` text;

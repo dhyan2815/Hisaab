@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { EN_LABELS, type ExportLabels } from './labels';
-import { rowCells, type ExportRow, type ExportSummary } from './rows';
+import { headerCells, rowCells, type ExportRow, type ExportSummary } from './rows';
 
 const rupees = (paise: number) => paise / 100; // display value of a numeric cell only
 const AMOUNT_FMT = '0.00';
@@ -17,7 +17,7 @@ function fmtColumn(ws: XLSX.WorkSheet, col: number) {
 /** Workbook as base64: "Entries" (amount as a number cell) + "Summary". Strings stay strings (no formulas). */
 export function toXlsxBase64(rows: ExportRow[], summary: ExportSummary, L: ExportLabels = EN_LABELS): string {
   const entries = XLSX.utils.aoa_to_sheet([
-    L.header,
+    headerCells(rows, L),
     ...rows.map((r) => rowCells(r).map((c, i) => (i === 5 ? Number(c) : c))),
   ]);
   const sum = XLSX.utils.aoa_to_sheet([

@@ -1,6 +1,6 @@
 import i18n from '../../src/i18n';
 import { buildMonthlySummary, nextSummaryTrigger, summaryTriggerFor } from '../../src/domain/summary';
-import type { Category, Entry } from '../../src/db/schema';
+import type { Category, Entry, PaymentMode } from '../../src/db/schema';
 
 const cat = (id: string, name: string, presetKey: string | null = null) => ({ id, name, presetKey }) as Category;
 const e = (type: 'expense' | 'income', amountPaise: number, categoryId: string) => ({ type, amountPaise, categoryId }) as Entry;
@@ -25,4 +25,18 @@ test('nextSummaryTrigger = 1st of next IST month, 09:00 IST', () => {
   expect(nextSummaryTrigger(new Date('2026-11-30T20:00:00Z')).toISOString()).toBe('2027-01-01T03:30:00.000Z');
   expect(nextSummaryTrigger(new Date('2026-11-28T08:00:00Z')).toISOString()).toBe('2026-12-01T03:30:00.000Z');
   expect(summaryTriggerFor('2026-12').toISOString()).toBe('2027-01-01T03:30:00.000Z');
+});
+
+describe('cash/online split (#19)', () => {
+  const modes = [{ id: 'c', pot: null, presetKey: 'cash' }, { id: 'u', pot: null, presetKey: 'upi' }] as PaymentMode[];
+  const pe = (type: 'expense' | 'income', amountPaise: number, paymentModeId: string) => ({ type, amountPaise, categoryId: 'food', paymentModeId }) as Entry;
+  const entries = [pe('expense', 10_000, 'c'), pe('expense', 30_000, 'u'), pe('income', 50_000, 'c')];
+
+  test('pots given: body adds the spend split', () => {
+    expect(buildMonthlySummary('2026-11', entries, cats, t, { modes }).body)
+      .toBe('November: spent ₹400.00, earned ₹500.00, saved ₹100.00. Top: Food\nCash ₹100.00 · Online ₹300.00 spent');
+  });
+  test('no pots: body unchanged', () => {
+    expect(buildMonthlySummary('2026-11', entries, cats, t).body).toBe('November: spent ₹400.00, earned ₹500.00, saved ₹100.00. Top: Food');
+  });
 });

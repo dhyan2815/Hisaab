@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FlashList } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, TouchableRipple } from 'react-native-paper';
@@ -13,11 +13,13 @@ import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
 import { computeBalance } from '../../src/domain/balance';
+import { applyPot } from '../../src/domain/pots';
+import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { budgetProgress } from '../../src/domain/budgets';
 import { dailySpend, groupByDay } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
-import { byId, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
+import { byId, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT, type AppTheme } from '../../src/theme/theme';
@@ -42,9 +44,13 @@ export default function HomeScreen() {
   const { duration } = useMotion();
   const { openAddSheet } = useAddSheet();
   const today = useISTToday();
-  const trendEntries = useLiveEntries({ from: addDays(today, -(TREND_DAYS - 1)), to: today });
-  const recent = useLiveEntries(undefined, RECENT);
   const settings = useLiveSettings();
+  // Cash vs Online (#19): the filter narrows the list, today's in/out and the sparkline. Balance stays whole.
+  const [potChoice, setPotChoice] = useState<PotChoice>('all');
+  const pot = settings.potsEnabled ? potChoice : 'all';
+  const allModes = useLivePaymentModesWithDeleted();
+  const trendEntries = useLiveEntries(applyPot({ from: addDays(today, -(TREND_DAYS - 1)), to: today }, pot, allModes));
+  const recent = useLiveEntries(applyPot({}, pot, allModes), RECENT);
   const { status } = useSync();
   const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
   // Off → a filter that matches nothing, so no rows are loaded for the balance.
@@ -100,6 +106,7 @@ export default function HomeScreen() {
           <Sparkline values={trend} color={colors.primary} label={t('home.spendTrend')} />
         </View>
       )}
+      {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
       <View style={styles.cards}>
         <TodayCard label={`${t('home.today')} · ${t('home.in')}`} paise={totals.inP} type="income" theme={theme} />
         <TodayCard label={`${t('home.today')} · ${t('home.out')}`} paise={totals.outP} type="expense" theme={theme} />

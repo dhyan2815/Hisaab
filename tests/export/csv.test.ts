@@ -21,3 +21,11 @@ test('HYPERLINK example from the plan', () => {
 test('user-named category is neutralised too', () => {
   expect(toCsv([{ ...row, category: '=cmd()' }])).toContain(",'=cmd(),");
 });
+
+test('pot column (#19): header and value at the end, still neutralised', () => {
+  const csv = toCsv([{ ...row, pot: 'Cash' }, { ...row, pot: '=cmd()' }]);
+  const [head, first, second] = csv.replace('﻿', '').split('\r\n');
+  expect(head).toBe('Date,Time,Type,Category,Payment mode,Amount (INR),Note,Pot');
+  expect(first.endsWith(',Cash')).toBe(true);
+  expect(second.endsWith(",'=cmd()")).toBe(true);
+});

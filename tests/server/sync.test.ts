@@ -130,3 +130,31 @@ describe('deleteAccount', () => {
     expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBe(A);
   });
 });
+
+describe('columns added after v1 (#19)', () => {
+  const mode = (updatedAt: string, extra: Record<string, unknown> = {}) => ({
+    id: MODE, user_id: A, created_at: '2026-11-28T08:00:00.000Z', updated_at: updatedAt, deleted_at: null,
+    name: 'Wallet', icon: 'wallet', sort_order: 0, is_preset: 0, preset_key: null, hidden: 0, ...extra,
+  });
+  const SET = '66666666-6666-4666-8666-666666666666';
+  const settings = (updatedAt: string, extra: Record<string, unknown> = {}) => ({
+    id: SET, user_id: A, created_at: '2026-11-28T08:00:00.000Z', updated_at: updatedAt, deleted_at: null,
+    language: 'en', theme: 'system', balance_enabled: 0, opening_balance_paise: 0, balance_start_date: null,
+    reminder_enabled: 1, reminder_time: '21:30', summary_enabled: 1, onboarded: 1, ...extra,
+  });
+
+  it('an old-client push without pot keeps the stored pot', async () => {
+    await pushRows(tx, A, 'payment_modes', [mode('2026-11-28T08:00:00.000Z', { pot: 'cash' })]);
+    await pushRows(tx, A, 'payment_modes', [mode('2026-11-28T09:00:00.000Z', { name: 'Purse' })]);
+    const [row] = (await pullRows(tx, A, 'payment_modes', null)).rows;
+    expect(row).toMatchObject({ name: 'Purse', pot: 'cash' });
+  });
+
+  it('an old-client push without pots_enabled keeps it, and inserts without it', async () => {
+    await pushRows(tx, A, 'settings', [settings('2026-11-28T08:00:00.000Z')]); // insert from an old client
+    await pushRows(tx, A, 'settings', [settings('2026-11-28T09:00:00.000Z', { pots_enabled: 1 })]);
+    await pushRows(tx, A, 'settings', [settings('2026-11-28T10:00:00.000Z', { theme: 'dark' })]);
+    const [row] = (await pullRows(tx, A, 'settings', null)).rows;
+    expect(row).toMatchObject({ theme: 'dark', pots_enabled: 1 });
+  });
+});

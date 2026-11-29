@@ -56,7 +56,8 @@ create table payment_modes (
   sort_order integer not null default 0,
   is_preset integer not null default 0,
   preset_key text,
-  hidden integer not null default 0
+  hidden integer not null default 0,
+  pot text check (pot in ('cash', 'online')) -- #19; null = default by preset_key
 );
 
 create table entries (
@@ -129,7 +130,8 @@ create table settings (
   reminder_enabled integer not null default 1,
   reminder_time text not null default '21:30',
   summary_enabled integer not null default 1,
-  onboarded integer not null default 0
+  onboarded integer not null default 0,
+  pots_enabled integer -- #19; null = off (rows from app versions before it)
 );
 
 do $$

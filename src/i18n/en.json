@@ -164,7 +164,8 @@
     "editPaymentMode": "Edit payment mode",
     "new": "New",
     "hiddenHint": "Hidden · stays on old entries",
-    "preview": "Preview in lists and chips"
+    "preview": "Preview in lists and chips",
+    "pot": "Counts as"
   },
   "balance": {
     "opening": "Opening balance",
@@ -214,7 +215,9 @@
     "budgetOverallPlus": "Overall + {{count}} categories",
     "budgetCount": "{{count}} categories",
     "favCount": "{{count}} saved",
-    "backupNow": "Tap to back up now"
+    "backupNow": "Tap to back up now",
+    "trackPots": "Track cash and online separately",
+    "trackPotsHint": "Each payment mode counts as Cash or Online"
   },
   "budgets": {
     "title": "Budgets",
@@ -267,7 +270,8 @@
     "title": "{{month}} summary",
     "bodySaved": "{{month}}: spent {{spent}}, earned {{earned}}, saved {{net}}.",
     "bodyOverspent": "{{month}}: spent {{spent}}, earned {{earned}}, overspent {{net}}.",
-    "top": "Top: {{name}}"
+    "top": "Top: {{name}}",
+    "potSplit": "Cash {{cash}} · Online {{online}} spent"
   },
   "reminder": {
     "title": "Hisaab",
@@ -330,7 +334,8 @@
       "category": "Category",
       "paymentMode": "Payment mode",
       "amount": "Amount (INR)",
-      "note": "Note"
+      "note": "Note",
+      "pot": "Pot"
     },
     "expense": "Expense",
     "income": "Income",
@@ -347,10 +352,13 @@
     },
     "csvHint": "Opens in any spreadsheet. Notes are safe from formula injection.",
     "xlsxHint": "Two sheets: Entries and Summary.",
-    "pdfHint": "Summary and entry table, ready to send."
+    "pdfHint": "Summary and entry table, ready to send.",
+    "cash": "Cash",
+    "online": "Online"
   },
   "widget": {
-    "add": "Add"
+    "add": "Add",
+    "potSplit": "Cash {{cash}} · Online {{online}}"
   },
   "weekdays": {
     "sun": "Sunday",
@@ -392,5 +400,10 @@
     "signOutHint": "Backs up, then removes your data from this phone",
     "signOutBody": "Your entries are backed up first, then removed from this phone. Sign in again to get them back.",
     "signOutFailed": "Couldn't back up, so nothing was removed. Please try again."
+  },
+  "pots": {
+    "cash": "Cash",
+    "online": "Online",
+    "all": "All"
   }
 }

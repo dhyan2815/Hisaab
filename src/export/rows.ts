@@ -1,4 +1,5 @@
 import type { Category, Entry, PaymentMode } from '../db/schema';
+import { potOf } from '../domain/pots';
 import { presetName } from '../i18n';
 import { formatISTDate, formatISTTime } from '../lib/dates';
 import { EN_LABELS, type ExportLabels } from './labels';
@@ -11,6 +12,7 @@ export type ExportRow = {
   paymentMode: string;
   amount: string; // "320.00", no ₹
   note: string;
+  pot?: string; // localized Cash / Online; present only with cash/online tracking on (#19)
 };
 
 export type ExportSummary = { expensePaise: number; incomePaise: number };
@@ -19,9 +21,12 @@ export type ExportSummary = { expensePaise: number; incomePaise: number };
 const plainAmount = (paise: number) => `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, '0')}`;
 
 /** Oldest first. Hidden (or deleted) categories/modes still export their names. */
-export function buildExportRows(entries: Entry[], categories: Category[], modes: PaymentMode[], L: ExportLabels = EN_LABELS): ExportRow[] {
+export function buildExportRows(
+  entries: Entry[], categories: Category[], modes: PaymentMode[], L: ExportLabels = EN_LABELS, opts: { pots?: boolean } = {},
+): ExportRow[] {
   const catName = new Map(categories.map((c) => [c.id, presetName('category', c)]));
   const modeName = new Map(modes.map((m) => [m.id, presetName('paymentMode', m)]));
+  const modePot = new Map(modes.map((m) => [m.id, potOf(m) === 'cash' ? L.cash : L.online]));
   return [...entries]
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.createdAt.localeCompare(b.createdAt))
     .map((e) => {
@@ -34,6 +39,7 @@ export function buildExportRows(entries: Entry[], categories: Category[], modes:
         paymentMode: modeName.get(e.paymentModeId) ?? '',
         amount: plainAmount(e.amountPaise),
         note: e.note ?? '',
+        ...(opts.pots && { pot: modePot.get(e.paymentModeId) ?? L.online }),
       };
     });
 }
@@ -44,4 +50,7 @@ export function summarize(entries: Pick<Entry, 'type' | 'amountPaise'>[]): Expor
   return s;
 }
 
-export const rowCells = (r: ExportRow) => [r.date, r.time, r.type, r.category, r.paymentMode, r.amount, r.note];
+export const rowCells = (r: ExportRow) => [r.date, r.time, r.type, r.category, r.paymentMode, r.amount, r.note, ...(r.pot !== undefined ? [r.pot] : [])];
+
+/** Column headers for these rows: the Pot column only when rows carry one. */
+export const headerCells = (rows: ExportRow[], L: ExportLabels) => (rows.some((r) => r.pot !== undefined) ? [...L.header, L.pot] : L.header);

@@ -1,4 +1,7 @@
 import { createEntry, softDeleteEntry } from '../../src/db/repo/entries';
+import { updateSettings } from '../../src/db/repo/settings';
+import { seedPresets } from '../../src/db/seed';
+import { presetId } from '../../src/lib/ids';
 import { istDateTime } from '../../src/lib/dates';
 import { widgetData } from '../../src/widget/widgetData';
 import { createTestDb } from '../db/testDb';
@@ -24,4 +27,26 @@ test('23:50 IST on the 28th counts as the 28th even though it is the 28th 18:20 
   add(db, '2026-11-28', '23:50', 100);
   expect(widgetData(db, istDateTime('2026-11-28', '23:55')).todayOutPaise).toBe(100);
   expect(widgetData(db, istDateTime('2026-11-29', '00:10')).todayOutPaise).toBe(0);
+});
+
+describe('cash/online split (#19)', () => {
+  const setup = (potsEnabled: number) => {
+    const db = createTestDb();
+    seedPresets(db, 'u');
+    updateSettings(db, 'u', { potsEnabled });
+    const at = istDateTime('2026-11-10', '12:00');
+    const mk = (mode: string, amountPaise: number, type: 'expense' | 'income' = 'expense') =>
+      createEntry(db, 'u', { type, amountPaise, occurredAt: at, categoryId: 'c', paymentModeId: presetId('u', `mode:${mode}`) });
+    mk('cash', 10000);
+    mk('upi', 30000);
+    mk('credit_card', 5000);
+    mk('cash', 99900, 'income');
+    return db;
+  };
+  test('pots on: month expenses by pot, income excluded, credit card counts as online', () => {
+    expect(widgetData(setup(1), now).monthByPot).toEqual({ cash: 10000, online: 35000 });
+  });
+  test('pots off: no split', () => {
+    expect(widgetData(setup(0), now).monthByPot).toBeUndefined();
+  });
 });

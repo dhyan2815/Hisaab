@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `pots_enabled` integer;
