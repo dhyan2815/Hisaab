@@ -19,7 +19,12 @@ end $$;
 create table app_users (
   id uuid primary key,
   token_hash text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  google_sub text unique, -- set by Google sign-in (#16); null for unlinked device identities
+  email text,
+  name text,
+  phone text,
+  profile_updated_at timestamptz
 );
 
 create table categories (
@@ -147,5 +152,8 @@ alter table app_users force row level security;
 create policy own_user on app_users for all
   using (id = nullif(current_setting('app.user_id', true), '')::uuid)
   with check (id = nullif(current_setting('app.user_id', true), '')::uuid);
-grant select, insert, delete on app_users to hisaab_app;
+-- Sign-in looks a user up by Google account before it knows the user id; this allows exactly that row.
+create policy by_google_sub on app_users for select
+  using (google_sub = nullif(current_setting('app.google_sub', true), ''));
+grant select, insert, update, delete on app_users to hisaab_app;
 grant usage on sequence sync_seq to hisaab_app;

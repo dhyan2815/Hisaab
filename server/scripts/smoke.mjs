@@ -32,6 +32,12 @@ try {
   check((await push(B, [{ ...entry(e1, B.id, 1), updated_at: new Date(Date.now() + 1000).toISOString() }])).status !== 200, "B can't overwrite A's row");
   check((await pull(A))[0].amount_paise === 5000, "A's row unchanged");
   console.log('RLS OK');
+  const patch = (who, body) => call(who, '/api/profile', { method: 'PATCH', body: JSON.stringify(body) });
+  const prof = await patch(A, { name: 'Smoke Test', phone: '+919876543210' });
+  check(prof.status === 200 && (await prof.json()).name === 'Smoke Test', 'A updates its profile');
+  check((await patch(A, { phone: '12345' })).status === 400, 'bad phone → 400');
+  const g = await fetch(base + '/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: 'x.y.z' }) });
+  check(g.status === 401, 'forged Google ID token → 401 (needs GOOGLE_WEB_CLIENT_ID set, else 500)');
   check((await call(A, '/api/account', { method: 'DELETE' })).status === 200, 'A deletes its account');
   check((await pull(A)).length === 0, "A's rows are gone (cascade)");
 } finally {
