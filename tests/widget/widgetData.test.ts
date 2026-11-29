@@ -65,8 +65,10 @@ describe('pot balances (#19)', () => {
   test('pots + balance set up: balances by pot, transfers included', () => {
     expect(widgetData(setup({}), now).balances).toEqual({ cash: 270000, online: 4800000 });
   });
-  test('balance off or pots not set up: no balances', () => {
+  test('balance off: no balances', () => {
     expect(widgetData(setup({ balanceEnabled: 0 }), now).balances).toBeUndefined();
-    expect(widgetData(setup({ cashStartDate: null }), now).balances).toBeUndefined();
+  });
+  test('pots never set up: single opening (₹0) counts as online, cash from ₹0', () => {
+    expect(widgetData(setup({ cashStartDate: null }), now).balances).toEqual({ cash: 170000, online: -200000 });
   });
 });
