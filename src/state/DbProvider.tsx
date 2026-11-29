@@ -110,6 +110,12 @@ export function useLiveCategoriesWithDeleted() {
   return useLive(db.select().from(categories), 'categoriesWithDeleted');
 }
 
+/** Including soft-deleted modes: old entries still belong to a pot (#19). */
+export function useLivePaymentModesWithDeleted() {
+  const { db } = useDb();
+  return useLive(db.select().from(paymentModes), 'paymentModesWithDeleted');
+}
+
 export function useLivePaymentModes() {
   const { db } = useDb();
   return useLive(

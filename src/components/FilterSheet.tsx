@@ -11,7 +11,9 @@ import type { EntryType } from '../db/schema';
 import { presetName } from '../i18n';
 import { formatISTDate, istDateTime, toISTDate } from '../lib/dates';
 import { paiseToInput, parseRupeesToPaise } from '../lib/money';
-import { useLiveCategories, useLivePaymentModes } from '../state/DbProvider';
+import { modeIdsForPot } from '../domain/pots';
+import { useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../state/DbProvider';
+import { PotFilter } from './PotFilter';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { ActionButton } from '../ui/ActionButton';
@@ -61,6 +63,8 @@ function Draft({ filter, onApply }: Props) {
   const { colors, font } = useT();
   const cats = useLiveCategories();
   const modes = useLivePaymentModes();
+  const allModes = useLivePaymentModesWithDeleted();
+  const potsOn = !!useLiveSettings().potsEnabled;
   const [type, setType] = useState<EntryType | 'all'>(filter.type ?? 'all');
   const [catIds, setCatIds] = useState(filter.categoryIds ?? []);
   const [modeIds, setModeIds] = useState(filter.paymentModeIds ?? []);
@@ -126,6 +130,13 @@ function Draft({ filter, onApply }: Props) {
         ))}
       </View>
       <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.paymentMode')}</Text>
+      {/* Cash vs Online (#19): a shortcut that selects every mode in the pot, deleted ones included. */}
+      {potsOn && (
+        <PotFilter
+          value={!modeIds.length ? 'all' : (['cash', 'online'] as const).find((p) => sameSet(modeIds, modeIdsForPot(allModes, p))) ?? ''}
+          onChange={(p) => setModeIds(p === 'all' ? [] : modeIdsForPot(allModes, p))}
+        />
+      )}
       <View style={styles.wrap}>
         {modes.map((m) => (
           <Pill key={m.id} icon={m.icon} label={presetName('paymentMode', m)} selected={modeIds.includes(m.id)} onPress={() => setModeIds((s) => toggle(s, m.id))} />
@@ -164,3 +175,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
 });
+
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));

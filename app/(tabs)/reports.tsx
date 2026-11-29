@@ -11,11 +11,15 @@ import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
 import { budgetProgress } from '../../src/domain/budgets';
 import { filterToParams } from '../../src/domain/filterParams';
+import { modeIdsForPot } from '../../src/domain/pots';
+import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { categoryBreakdown, dailyTotals, filterTotal, monthlyTrend, monthVsMonth } from '../../src/domain/reports';
 import { dayMonth, monthShort, presetName } from '../../src/i18n';
 import { istMonthRange, lastNMonths, prevMonth } from '../../src/lib/dates';
 import { formatINR, formatINRWhole } from '../../src/lib/money';
-import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries } from '../../src/state/DbProvider';
+import {
+  byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
+} from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
@@ -33,6 +37,10 @@ export default function ReportsScreen() {
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [range, setRange] = useState<Range>('daily');
+  const potsOn = !!useLiveSettings().potsEnabled;
+  const [potChoice, setPotChoice] = useState<PotChoice>('all');
+  const pot = potsOn ? potChoice : 'all';
+  const allModes = useLivePaymentModesWithDeleted();
 
   // One query covers the 12-month trend, this month and last month.
   const months12 = lastNMonths(month, 12);
@@ -42,16 +50,20 @@ export default function ReportsScreen() {
   const skeleton = useShowSkeleton();
 
   const { breakdown, mvm, trend, budgetRows, total, peak, avgPaise, catById } = useMemo(() => {
-    const curr = entries.filter((e) => e.occurredDate.startsWith(month));
-    const prev = entries.filter((e) => e.occurredDate.startsWith(prevMonth(month)));
+    // Cash vs Online (#19) narrows totals, donut, trend and month-vs-month; budgets stay on every entry.
+    const ids = pot === 'all' ? null : new Set(modeIdsForPot(allModes, pot));
+    const shown = ids ? entries.filter((e) => ids.has(e.paymentModeId)) : entries;
+    const monthAll = entries.filter((e) => e.occurredDate.startsWith(month));
+    const curr = ids ? monthAll.filter((e) => ids.has(e.paymentModeId)) : monthAll;
+    const prev = shown.filter((e) => e.occurredDate.startsWith(prevMonth(month)));
     const days = dailyTotals(curr, month);
     const points: TrendPoint[] = range === 'daily'
       ? Object.entries(days).map(([d, m]) => ({ ...m, label: Number(d.slice(-2)) % 5 === 1 ? String(Number(d.slice(-2))) : '' }))
-      : monthlyTrend(entries, lastNMonths(month, Number(range))).map((m) => ({ ...m, label: monthShort(m.month) }));
+      : monthlyTrend(shown, lastNMonths(month, Number(range))).map((m) => ({ ...m, label: monthShort(m.month) }));
     const catById = byId(cats);
     const budgetRows = budgets.flatMap((b) => {
       const c = b.categoryId ? catById.get(b.categoryId) : undefined;
-      return c && !c.deletedAt ? [{ id: b.id, label: presetName('category', c), limitPaise: b.limitPaise, ...budgetProgress(b, curr) }] : [];
+      return c && !c.deletedAt ? [{ id: b.id, label: presetName('category', c), limitPaise: b.limitPaise, ...budgetProgress(b, monthAll) }] : [];
     });
     const total = filterTotal(curr);
     const peak = Object.entries(days).reduce<[string, number] | null>((best, [d, m]) => (m.outPaise > (best?.[1] ?? 0) ? [d, m.outPaise] : best), null);
@@ -61,7 +73,7 @@ export default function ReportsScreen() {
       breakdown: categoryBreakdown(curr, cats), mvm: monthVsMonth(curr, prev, cats), trend: points, budgetRows, total, peak,
       avgPaise: month > today.slice(0, 7) ? 0 : Math.round(total.outPaise / elapsed), catById,
     };
-  }, [entries, cats, budgets, month, range, today, t]); // t: labels are translated (language switch)
+  }, [entries, cats, budgets, month, range, today, t, pot, allModes]); // t: labels are translated (language switch)
 
   const accessory = (text: string, onPress?: () => void) => (
     <Text onPress={onPress} accessibilityRole={onPress ? 'link' : undefined} style={{ color: onPress ? colors.primary : colors.muted, fontFamily: onPress ? font.bold : font.medium, fontSize: 13 }}>
@@ -81,6 +93,7 @@ export default function ReportsScreen() {
       {skeleton ? <Skeleton rows={5} /> : (
         <ScrollView contentContainerStyle={styles.body}>
           <MonthPicker month={month} onChange={setMonth} />
+          {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
           <MonthSummary money={total} />
 
           <Section title={t('reports.byCategory')} right={breakdown.length > 0 && accessory(t('reports.tapToSee'))}>
