@@ -5,8 +5,8 @@ module.exports = {
   preset: 'jest-expo',
   roots: ['<rootDir>/tests'],
   setupFiles: ['<rootDir>/tests/setup.ts'],
-  // server/ is NodeNext ESM: relative imports end in .js but the sources are .ts.
-  moduleNameMapper: { '^(\.{1,2}/.*)\.js$': '$1' },
+  // server/lib is NodeNext ESM: its sibling imports end in .js but the sources are .ts.
+  moduleNameMapper: { '^\\./(sync|google|account|http)\\.js$': './$1' },
   testPathIgnorePatterns: ['/node_modules/', '/tests/setup.ts', '/tests/db/testDb.ts', '/tests/export/fixtures.ts'],
   // jest-expo's default list + ESM-only packages we use (uuid).
   transformIgnorePatterns: [

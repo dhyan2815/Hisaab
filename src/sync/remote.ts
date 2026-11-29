@@ -38,5 +38,8 @@ export function httpRemote(baseUrl: string, identity: Identity, fetchFn: typeof 
         if (page.rows.length < PULL_PAGE) return { rows, cursor };
       }
     },
+    async pushProfile(p) {
+      await call('/api/profile', { method: 'PATCH', body: JSON.stringify(p) });
+    },
   };
 }

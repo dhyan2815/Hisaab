@@ -45,3 +45,7 @@ yarn-error.*
 .superpowers/
 
 .vercel/
+
+# Google sign-in config stays out of git (#16)
+google-services.json
+GoogleService-Info.plist

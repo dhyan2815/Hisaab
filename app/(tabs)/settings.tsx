@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Dialog, Portal, Text } from 'react-native-paper';
+import { AccountSection } from '../../src/components/AccountSection';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
@@ -103,6 +104,7 @@ export default function SettingsScreen() {
       <Group title={t('settings.manage')}>
         {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
       </Group>
+      <AccountSection />
       <BackupStatus />
       <Group title={t('settings.theme')}>
         <View style={styles.pad}>

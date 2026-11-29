@@ -1,5 +1,6 @@
 import { count } from 'drizzle-orm';
-import { deleteAllMyData, wipeLocal } from '../../src/auth/accountActions';
+import { deleteAllMyData, signOut, wipeLocal } from '../../src/auth/accountActions';
+import { getProfile, saveProfile } from '../../src/db/repo/profile';
 import { createEntry } from '../../src/db/repo/entries';
 import { getSettings } from '../../src/db/repo/settings';
 import { syncState } from '../../src/db/schema';
@@ -19,10 +20,12 @@ describe('wipeLocal', () => {
       type: 'expense', amountPaise: 100, occurredAt: new Date(), categoryId: presetId(U, 'cat:food'), paymentModeId: presetId(U, 'mode:upi'),
     });
     db.insert(syncState).values({ tableName: 'entries', lastPulledAt: '5' }).run();
+    saveProfile(db, U, { name: 'Asha' });
     const cancel = jest.fn(async () => {});
     await wipeLocal(db, cancel);
     for (const name of SYNCED_TABLES) expect(db.select({ c: count() }).from(TABLES[name]).get()!.c).toBe(0);
     expect(db.select().from(syncState).all()).toEqual([]);
+    expect(getProfile(db, U)).toBeUndefined();
     expect(cancel).toHaveBeenCalled();
   });
 });
@@ -57,5 +60,24 @@ describe('deleteAllMyData', () => {
     const { d, calls } = deps();
     expect(await deleteAllMyData(d)).toEqual({ ok: true });
     expect(calls).toEqual(['remote', 'wipe']);
+  });
+});
+
+describe('signOut', () => {
+  const run = async (over: { isOnline?: boolean; flushFails?: boolean } = {}) => {
+    const calls: string[] = [];
+    const res = await signOut({
+      isOnline: async () => over.isOnline ?? true,
+      flush: async () => { if (over.flushFails) throw new Error('500'); calls.push('flush'); },
+      wipeAndForget: async () => void calls.push('wipe'),
+    });
+    return { res, calls };
+  };
+  it('backs up first, then wipes', async () => {
+    expect(await run()).toEqual({ res: { ok: true }, calls: ['flush', 'wipe'] });
+  });
+  it('offline or a failed backup: nothing is wiped', async () => {
+    expect(await run({ isOnline: false })).toEqual({ res: { ok: false, reason: 'offline' }, calls: [] });
+    expect(await run({ flushFails: true })).toEqual({ res: { ok: false, reason: 'failed' }, calls: [] });
   });
 });

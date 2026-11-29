@@ -1,4 +1,4 @@
-import { createPublicKey, verify, type JsonWebKey, type KeyObject } from 'node:crypto';
+import { createPublicKey, verify, type KeyObject } from 'node:crypto';
 
 export type GoogleClaims = { sub: string; email: string; name: string };
 /** Google's public signing key for a `kid`, or null when Google doesn't publish one. */
@@ -14,8 +14,8 @@ export const googleKeys: KeyLookup = async (kid) => {
   if (!keys.has(kid) && Date.now() - fetchedAt > 60_000) {
     const res = await fetch(JWKS_URL);
     if (!res.ok) throw new Error(`google jwks ${res.status}`);
-    const { keys: jwks } = (await res.json()) as { keys: (JsonWebKey & { kid: string })[] };
-    keys = new Map(jwks.map((k) => [k.kid, createPublicKey({ key: k, format: 'jwk' })]));
+    const { keys: jwks } = (await res.json()) as { keys: { kid: string }[] };
+    keys = new Map(jwks.map((k) => [k.kid, createPublicKey({ key: k, format: 'jwk' } as Parameters<typeof createPublicKey>[0])]));
     fetchedAt = Date.now();
   }
   return keys.get(kid) ?? null;

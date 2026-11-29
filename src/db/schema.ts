@@ -110,6 +110,19 @@ export const settings = sqliteTable('settings', {
   onboarded: integer().notNull().default(0),
 });
 
+/**
+ * The signed-in user's profile (#16). Not a synced table: the server keeps it on app_users, so a dirty
+ * row goes up via PATCH /api/profile and sign-in brings it back down. Saved values only; null = not yet.
+ */
+export const profile = sqliteTable('profile', {
+  userId: text().primaryKey(),
+  name: text(),
+  email: text(),
+  phone: text(), // E.164 +91XXXXXXXXXX
+  updatedAt: text().notNull(),
+  dirty: integer().notNull().default(1),
+});
+
 /** Local only: pull cursor per synced table. */
 export const syncState = sqliteTable('sync_state', {
   tableName: text().primaryKey(),
@@ -117,6 +130,7 @@ export const syncState = sqliteTable('sync_state', {
 });
 
 export type Entry = typeof entries.$inferSelect;
+export type Profile = typeof profile.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type PaymentMode = typeof paymentModes.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;

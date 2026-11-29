@@ -1,10 +1,11 @@
 import { newId } from '../lib/ids';
 
 /**
- * This install's cloud identity. No sign-in yet (Dhyan, 2026-11-28): the app makes one on first
- * launch, offline, and the server claims it on the first sync. Reinstalling makes a new one.
+ * This install's cloud identity. The app makes one on first launch, offline, and the server claims it
+ * on the first sync. Google sign-in (#16) replaces it with the account's user id + a fresh token and
+ * sets `linked`. `draft` is Google's name/email, shown prefilled until onboarding saves the profile.
  */
-export type Identity = { userId: string; token: string };
+export type Identity = { userId: string; token: string; linked?: boolean; draft?: { name: string; email: string } };
 export type KeyStore = {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
@@ -34,5 +35,7 @@ export async function loadIdentity(store: KeyStore): Promise<Identity> {
 }
 
 export const resetIdentity = (store: KeyStore) => store.del(KEY);
+
+export const saveIdentity = (store: KeyStore, id: Identity) => store.set(KEY, JSON.stringify(id));
 
 export const authHeader = (id: Identity) => `Bearer ${id.userId}.${id.token}`;

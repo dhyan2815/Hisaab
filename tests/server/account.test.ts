@@ -97,7 +97,7 @@ describe('sign-in against Postgres', () => {
 
   it('first sign-in creates an account; the same Google account returns the same user with a new token', async () => {
     const a = await signInWithGoogle(tx, google, null);
-    expect(a.profile).toEqual({ name: 'Asha Patel', email: 'asha@example.com', phone: null });
+    expect(a.profile).toEqual({ name: 'Asha Patel', email: 'asha@example.com', phone: null, confirmed: false });
     expect(await authenticate(tx, bearer(a))).toBe(a.userId);
     const b = await signInWithGoogle(tx, google, null);
     expect(b.userId).toBe(a.userId);
@@ -137,6 +137,7 @@ describe('sign-in against Postgres', () => {
     expect(await updateProfile(tx, a.userId, { name: 'Asha P', phone: '+919876543210' }))
       .toEqual({ name: 'Asha P', email: 'asha@example.com', phone: '+919876543210' });
     expect(await updateProfile(tx, a.userId, { phone: null })).toMatchObject({ phone: null });
+    expect((await signInWithGoogle(tx, google, null)).profile).toEqual({ name: 'Asha P', email: 'asha@example.com', phone: null, confirmed: true });
     // B's session can't read or touch A's row.
     const rows = await tx([
       { sql: "select set_config('app.user_id', $1, true)", params: [b.userId] },

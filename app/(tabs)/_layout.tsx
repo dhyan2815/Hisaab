@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, StyleSheet, ToastAndroid, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
-import { useLiveSettings } from '../../src/state/DbProvider';
+import { useNeedsOnboarding } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { headerOptions } from '../../src/ui/header';
 import { MOTION } from '../../src/ui/motion';
@@ -25,7 +25,7 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
-  const { onboarded } = useLiveSettings();
+  const needsOnboarding = useNeedsOnboarding();
   const owner = ownerTab(usePathname());
 
   // At the root of history, Back shows a toast first and only exits on a second press within 2 s.
@@ -43,7 +43,7 @@ export default function TabLayout() {
     return () => sub.remove();
   }, [t]);
 
-  if (!onboarded) return <Redirect href="/onboarding" />;
+  if (needsOnboarding) return <Redirect href="/onboarding" />;
 
   const tab = (key: string, name: IconName, title: string) => ({
     title,

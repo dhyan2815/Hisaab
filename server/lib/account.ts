@@ -3,9 +3,11 @@ import type { GoogleClaims } from './google.js';
 import { authenticate, BadRequest, run, sha256, type Tx } from './sync.js';
 
 export type Profile = { name: string | null; email: string | null; phone: string | null };
-export type SignIn = { userId: string; token: string; profile: Profile };
+/** confirmed: the user has saved their profile before (onboarding done), so a reinstall can skip those steps. */
+export type SignIn = { userId: string; token: string; profile: Profile & { confirmed: boolean } };
 
 const PROFILE = 'name, email, phone';
+const SIGNED_IN = `${PROFILE}, profile_updated_at is not null as confirmed`;
 
 /**
  * A verified Google account → a Hisaab user, with a fresh token (only its sha256 is stored, so the
@@ -26,25 +28,25 @@ export async function signInWithGoogle(tx: Tx, claims: GoogleClaims, deviceAuth:
   const existing = found[0]?.id as string | undefined;
   if (existing) {
     const [rows] = await run(tx, existing, [
-      { sql: `update app_users set token_hash = $2 where id = $1 returning ${PROFILE}`, params: [existing, hash] },
+      { sql: `update app_users set token_hash = $2 where id = $1 returning ${SIGNED_IN}`, params: [existing, hash] },
     ]);
-    return { userId: existing, token, profile: rows[0] as Profile };
+    return { userId: existing, token, profile: rows[0] as SignIn['profile'] };
   }
   const device = await authenticate(tx, deviceAuth);
   if (device) {
     const [rows] = await run(tx, device, [{
       sql: `update app_users set google_sub = $2, email = coalesce(email, $3), name = coalesce(name, nullif($4, '')), token_hash = $5
-        where id = $1 and google_sub is null returning ${PROFILE}`,
+        where id = $1 and google_sub is null returning ${SIGNED_IN}`,
       params: [device, claims.sub, claims.email, claims.name, hash],
     }]);
-    if (rows[0]) return { userId: device, token, profile: rows[0] as Profile };
+    if (rows[0]) return { userId: device, token, profile: rows[0] as SignIn['profile'] };
   }
   const uid = randomUUID();
   const [rows] = await run(tx, uid, [{
-    sql: `insert into app_users (id, token_hash, google_sub, email, name) values ($1, $2, $3, $4, nullif($5, '')) returning ${PROFILE}`,
+    sql: `insert into app_users (id, token_hash, google_sub, email, name) values ($1, $2, $3, $4, nullif($5, '')) returning ${SIGNED_IN}`,
     params: [uid, hash, claims.sub, claims.email, claims.name],
   }]);
-  return { userId: uid, token, profile: rows[0] as Profile };
+  return { userId: uid, token, profile: rows[0] as SignIn['profile'] };
 }
 
 const NAME_MAX = 60;
