@@ -19,7 +19,8 @@ import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute }
 import { formatINR, groupInput, paiseToInput, parseRupeesToPaise } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
 import { addDays } from '../lib/dates';
-import { useDb, useLiveCategories, useLiveEntries, useLiveFavorites, useLivePaymentModes } from '../state/DbProvider';
+import { defaultModeId, pickableIds, usableFavorites } from '../domain/presets';
+import { useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLiveFavorites, useLivePaymentModesWithDeleted } from '../state/DbProvider';
 import { useISTToday } from '../state/useISTToday';
 import { Pill } from '../ui/Pill';
 import { useT } from '../theme/theme';
@@ -102,9 +103,10 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const { colors, font } = useT();
   const { bottom } = useSafeAreaInsets();
   const { db, userId } = useDb();
-  const allCats = useLiveCategories();
-  const modes = useLivePaymentModes();
-  const favs = useLiveFavorites();
+  // With deleted rows, so editing an old entry keeps its (deleted) category and mode selected (#19).
+  const allCats = useLiveCategoriesWithDeleted();
+  const modes = useLivePaymentModesWithDeleted();
+  const allFavs = useLiveFavorites();
   const { deleteWithUndo } = useUndoDelete();
   const editing = !!initial.id;
   const [last] = useState(() => (editing ? null : lastEntry(db)));
@@ -131,11 +133,15 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     haptic('selection');
   };
 
-  // Hidden rows stay selectable only if already chosen (editing an old entry).
-  const cats = allCats.filter((c) => c.type === type && (!c.hidden || c.id === categoryId));
-  const visibleModes = modes.filter((m) => !m.hidden || m.id === modeId);
+  // Deleted rows stay selectable only for the entry being edited, so saving never silently re-files it.
+  const cats = pickableIds(allCats, initial.categoryId).filter((c) => c.type === type);
+  const visibleModes = pickableIds(modes, initial.paymentModeId);
   const selectedCat = cats.some((c) => c.id === categoryId) ? categoryId : cats[0]?.id;
-  const selectedMode = visibleModes.some((m) => m.id === modeId) ? modeId : visibleModes[0]?.id;
+  const selectedMode = defaultModeId(modeId, visibleModes);
+  const liveCatIds = new Set(allCats.filter((c) => !c.deletedAt).map((c) => c.id));
+  const liveModeIds = new Set(modes.filter((m) => !m.deletedAt).map((m) => m.id));
+  const favs = usableFavorites(allFavs, liveCatIds, liveModeIds);
+  const repeatable = !!last && liveCatIds.has(last.categoryId) && liveModeIds.has(last.paymentModeId);
   // Top 7 most-used of this type in the last 90 days (ties/no history: sort_order), + "More".
   const today = useISTToday();
   const recent = useLiveEntries({ from: addDays(today, -(RANK_DAYS - 1)), type });
@@ -219,12 +225,12 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       </Text>
 
       {/* Rows wrap instead of scrolling sideways: the sheet's pan gesture would take the swipe. */}
-      {!editing && (favs.length > 0 || last) && (
+      {!editing && (favs.length > 0 || repeatable) && (
         <View style={styles.chips}>
           {favs.map((f) => (
             <Pill key={f.id} icon="star-outline" label={`${f.label} ${formatINR(f.amountPaise)}`} onPress={() => prefill(entryFromFavorite(f, new Date()))} />
           ))}
-          {last && <Pill icon="repeat" label={t('add.repeatLast')} onPress={() => prefill({ ...last, occurredAt: new Date() })} />}
+          {repeatable && last && <Pill icon="repeat" label={t('add.repeatLast')} onPress={() => prefill({ ...last, occurredAt: new Date() })} />}
         </View>
       )}
 
