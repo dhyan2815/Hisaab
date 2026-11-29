@@ -1,4 +1,4 @@
-import { computeBalance } from '../../src/domain/balance';
+import { computeBalance, computePotBalances } from '../../src/domain/balance';
 
 const e = (type: 'expense' | 'income', amountPaise: number, occurredDate: string) => ({ type, amountPaise, occurredDate });
 
@@ -12,4 +12,40 @@ test('entries before startDate are ignored; startDate itself counts', () => {
 
 test('negative result allowed', () => {
   expect(computeBalance(1000, '2026-11-01', [e('expense', 5000, '2026-11-01')])).toBe(-4000);
+});
+
+describe('computePotBalances (#19)', () => {
+  const modes = [
+    { id: 'cash', pot: null, presetKey: 'cash' }, { id: 'upi', pot: null, presetKey: 'upi' },
+    { id: 'purse', pot: 'cash' as const, presetKey: null }, { id: 'gone', pot: 'cash' as const, presetKey: null }, // 'gone' stands for a deleted mode
+  ];
+  const open = (cashOpeningPaise: number, cashStartDate: string, onlineOpeningPaise: number, onlineStartDate: string) =>
+    ({ cashOpeningPaise, cashStartDate, onlineOpeningPaise, onlineStartDate });
+  const e = (type: 'expense' | 'income', amountPaise: number, occurredDate: string, paymentModeId: string) => ({ type, amountPaise, occurredDate, paymentModeId });
+  const tr = (fromPot: 'cash' | 'online', toPot: 'cash' | 'online', amountPaise: number, occurredDate: string) => ({ fromPot, toPot, amountPaise, occurredDate });
+
+  it('ATM withdrawal moves money, total unchanged', () => {
+    expect(computePotBalances(open(0, '2026-11-01', 5000000, '2026-11-01'), modes, [], [tr('online', 'cash', 200000, '2026-11-10')]))
+      .toEqual({ cash: 200000, online: 4800000, total: 5000000 });
+  });
+
+  it('entries land in their mode pot; deleted mode still counts; credit card is online', () => {
+    const r = computePotBalances(open(100000, '2026-11-01', 0, '2026-11-01'),
+      [...modes, { id: 'cc', pot: null, presetKey: 'credit_card' }],
+      [e('expense', 5000, '2026-11-02', 'cash'), e('expense', 7000, '2026-11-02', 'gone'), e('income', 900000, '2026-11-02', 'upi'),
+        e('expense', 3000, '2026-11-03', 'purse'), e('expense', 40000, '2026-11-04', 'cc')], []);
+    expect(r).toEqual({ cash: 85000, online: 860000, total: 945000 });
+  });
+
+  it('each transfer leg checks its own pot start date', () => {
+    // online from 1 Nov, cash from 15 Nov; a 10 Nov withdrawal only lowers online (cash opening already includes it)
+    expect(computePotBalances(open(300000, '2026-11-15', 5000000, '2026-11-01'), modes, [], [tr('online', 'cash', 200000, '2026-11-10')]))
+      .toEqual({ cash: 300000, online: 4800000, total: 5100000 });
+  });
+
+  it('entries before a pot start date are ignored', () => {
+    const r = computePotBalances(open(0, '2026-11-15', 0, '2026-11-01'), modes,
+      [e('expense', 5000, '2026-11-14', 'cash'), e('expense', 6000, '2026-11-15', 'cash'), e('expense', 100, '2026-10-31', 'upi')], []);
+    expect(r).toEqual({ cash: -6000, online: 0, total: -6000 });
+  });
 });
