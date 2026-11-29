@@ -14,16 +14,17 @@ const ROWS: KeypadKey[][] = [
 ];
 
 /** Flat Midnight keys: Inter Tight 24, press dims to .6 on a container wash. */
-export const Keypad = memo(function Keypad({ onKey }: { onKey: (k: KeypadKey) => void }) {
+/** `fill`: rows stretch to fill the parent's height (Add sheet) instead of fixed 54 dp keys. */
+export const Keypad = memo(function Keypad({ onKey, fill = false }: { onKey: (k: KeypadKey) => void; fill?: boolean }) {
   const { colors, font } = useT();
   return (
-    <View style={styles.grid}>
+    <View style={[styles.grid, fill && styles.flex]}>
       {ROWS.map((row) => (
-        <View key={row.join('')} style={styles.row}>
+        <View key={row.join('')} style={[styles.row, fill && styles.flex]}>
           {row.map((k) => (
             <Pressable
               key={k}
-              style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.container, opacity: 0.6 }]}
+              style={({ pressed }) => [styles.key, fill && styles.keyFill, pressed && { backgroundColor: colors.container, opacity: 0.6 }]}
               accessibilityRole="button"
               accessibilityLabel={k === 'back' ? 'Backspace' : k}
               onPress={() => {
@@ -49,4 +50,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   key: { flex: 1, height: 54, borderRadius: RADIUS.key, alignItems: 'center', justifyContent: 'center' },
   digit: { fontSize: 24 },
+  flex: { flex: 1 },
+  keyFill: { height: undefined, minHeight: 40 },
 });

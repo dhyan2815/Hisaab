@@ -1,24 +1,24 @@
 import {
-  BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput,
+  BottomSheetBackdrop, BottomSheetModal, BottomSheetTextInput, BottomSheetView,
   useBottomSheetModal, useBottomSheetSpringConfigs, useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { IconButton, Text } from 'react-native-paper';
+import { IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
-import { presetName } from '../i18n';
-import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
+import { dayMonth, presetName } from '../i18n';
+import { addDays, formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
 import { formatINR, groupInput, paiseToInput, parseRupeesToPaise } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
-import { addDays } from '../lib/dates';
+import { recentNotes } from '../domain/notes';
 import { defaultModeId, pickableIds, usableFavorites } from '../domain/presets';
 import { useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLiveFavorites, useLivePaymentModesWithDeleted } from '../state/DbProvider';
 import { useISTToday } from '../state/useISTToday';
@@ -26,7 +26,7 @@ import { Pill } from '../ui/Pill';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { ActionButton } from '../ui/ActionButton';
-import { Segmented } from '../ui/Segmented';
+import { avatarColors } from '../ui/avatar';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 import { DateTimeButton } from './DateTimeButton';
@@ -35,6 +35,14 @@ import { CategoryPicker } from './CategoryPicker';
 import { IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
+
+type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
+
+/** Share of the screen the sheet takes while entering the amount. */
+const SHEET_SHARE = 0.76;
+/** Quick-fill chips under the note (repeat last, favorites, recent notes): one tidy row, never cut off. */
+const QUICK_CHIPS = 4;
+const NOTE_LIST = 4;
 
 export type AddSheetInitial = Partial<EntryInput> & { id?: string; createdAt?: string };
 
@@ -72,7 +80,9 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
     ref.current?.present();
   }, []);
   const close = useCallback(() => ref.current?.dismiss(), []);
-  // Android Back closes the top-most sheet (the "More" picker first, then this one) instead of navigating.
+  const ctx = useMemo(() => ({ openAddSheet }), [openAddSheet]);
+
+  // Android Back closes the top-most sheet (a picker first, then this one) instead of navigating.
   const [open, setOpen] = useState(false);
   const { dismiss } = useBottomSheetModal();
   useEffect(() => {
@@ -80,7 +90,6 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => dismiss());
     return () => sub.remove();
   }, [open, dismiss]);
-  const ctx = useMemo(() => ({ openAddSheet }), [openAddSheet]);
 
   const backdrop = useCallback(
     (p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} />,
@@ -92,9 +101,12 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
       {children}
       <BottomSheetModal
         ref={ref}
-        // Hugs its content, never taller than the screen below the status bar; extra content scrolls.
+        // Hugs its content (a fixed share of the screen for the amount, shorter while writing a note).
         maxDynamicContentSize={height - insets.top}
         enablePanDownToClose
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        android_keyboardInputMode="adjustResize"
         onChange={(i) => setOpen(i >= 0)}
         onDismiss={() => setOpen(false)}
         animationConfigs={animationConfigs}
@@ -108,10 +120,18 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Two modes (S07 v2, "P2"):
+ * - amount: type radios | amount, a card of labelled rows (Category, Paid with, When), the note box with
+ *   quick-fill chips, the number pad and Save. Fills SHEET_SHARE of the screen.
+ * - note (note box focused): the phone's own keyboard replaces the number pad; the amount card and rows
+ *   fold into one summary line with Done, and recent notes fill the space above the keyboard.
+ */
 function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => void }) {
   const { t } = useTranslation();
-  const { colors, font } = useT();
+  const { colors, font, dark } = useT();
   const { bottom } = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { db, userId } = useDb();
   // With deleted rows, so editing an old entry keeps its (deleted) category and mode selected (#19).
   const allCats = useLiveCategoriesWithDeleted();
@@ -124,13 +144,12 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const [type, setType] = useState<EntryType>(initial.type ?? 'expense');
   const [amount, setAmount] = useState(initial.amountPaise ? paiseToInput(initial.amountPaise) : '');
   const [categoryId, setCategoryId] = useState(initial.categoryId);
-  const [modeId, setModeId] = useState(
-    () => initial.paymentModeId ?? last?.paymentModeId,
-  );
+  const [modeId, setModeId] = useState(() => initial.paymentModeId ?? last?.paymentModeId);
   const [note, setNote] = useState(initial.note ?? '');
   const [occurredAt, setOccurredAt] = useState(initial.occurredAt ?? new Date());
   const [picker, setPicker] = useState<'time' | null>(null);
   const [favSaved, setFavSaved] = useState(false);
+  const [writing, setWriting] = useState(false);
 
   /** Favorite / Repeat last only pre-fill the form; the user still taps Save. */
   const prefill = (p: EntryInput) => {
@@ -152,13 +171,18 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const liveModeIds = new Set(modes.filter((m) => !m.deletedAt).map((m) => m.id));
   const favs = usableFavorites(allFavs, liveCatIds, liveModeIds);
   const repeatable = !!last && liveCatIds.has(last.categoryId) && liveModeIds.has(last.paymentModeId);
-  // Top 7 most-used of this type in the last 90 days (ties/no history: sort_order), + "More".
+  // The category picker lists the 7 most-used of this type (last 90 days) first, then the rest.
   const today = useISTToday();
   const recent = useLiveEntries({ from: addDays(today, -(RANK_DAYS - 1)), type });
   const usage = useMemo(() => usageCounts(recent), [recent]);
   const topCats = useMemo(() => topCategories(cats, usage, selectedCat), [cats, usage, selectedCat]);
-  const moreRef = useRef<BottomSheetModal>(null);
+  const pickerCats = useMemo(() => [...topCats, ...cats.filter((c) => !topCats.includes(c))], [topCats, cats]);
+  const notes = useMemo(() => recentNotes(recent, NOTE_LIST), [recent]);
+  const catRef = useRef<BottomSheetModal>(null);
+  const modeRef = useRef<BottomSheetModal>(null);
 
+  const cat = cats.find((c) => c.id === selectedCat);
+  const mode = visibleModes.find((m) => m.id === selectedMode);
   const paise = parseRupeesToPaise(amount);
   const canSave = !!paise && !!selectedCat && !!selectedMode;
 
@@ -188,13 +212,11 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     if (!initial.id || saved.current) return;
     saved.current = true;
     onDone();
-    const cat = cats.find((c) => c.id === selectedCat);
     deleteWithUndo(initial.id, [cat && presetName('category', cat), paise && formatINR(paise)].filter(Boolean).join(' '));
   };
 
   const saveFavorite = () => {
     if (!canSave || favSaved) return;
-    const cat = cats.find((c) => c.id === selectedCat);
     createFavorite(db, userId, {
       label: note.trim() || (cat ? presetName('category', cat) : t('add.favorite')),
       type, amountPaise: paise, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
@@ -203,11 +225,85 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     haptic('success');
   };
 
+  const pickType = (v: EntryType) => {
+    if (v === type) return;
+    haptic('selection');
+    setType(v);
+  };
+
   const amountColor = type === 'expense' ? colors.expense : colors.income;
   const added = initial.createdAt ? new Date(initial.createdAt) : null;
+  const when = `${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`;
+  const catAv = cat ? avatarColors(cat.color, dark) : null;
+  const caps = [styles.caps, { color: colors.muted, fontFamily: font.semibold }];
+  const card = { backgroundColor: colors.container, borderColor: colors.hairline };
+
+  // Quick fill: Repeat last and favorites pre-fill the whole entry; recent notes fill only the note.
+  const quick: { key: string; icon: string; label: string; onPress: () => void }[] = [];
+  if (!editing && repeatable && last) quick.push({ key: 'last', icon: 'repeat', label: t('add.repeatLast'), onPress: () => prefill({ ...last, occurredAt: new Date() }) });
+  if (!editing) for (const f of favs) quick.push({ key: f.id, icon: 'star-outline', label: `${f.label} ${formatINR(f.amountPaise)}`, onPress: () => prefill(entryFromFavorite(f, new Date())) });
+  for (const n of notes) if (n.note !== note.trim()) quick.push({ key: `n${n.note}`, icon: 'history', label: n.note, onPress: () => setNote(n.note) });
+
+  const row = (icon: Icon, avatar: { bg: string; fg: string }, label: string, value: string, onPress: () => void, last = false) => (
+    <TouchableRipple accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
+      style={[styles.row, !last && { borderBottomColor: colors.outline, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+      <View style={styles.rowIn}>
+        <View style={[styles.avatar, { backgroundColor: avatar.bg }]}>
+          <MaterialCommunityIcons name={icon} size={18} color={avatar.fg} />
+        </View>
+        <Text style={[styles.rowLabel, { color: colors.muted, fontFamily: font.medium }]}>{label}</Text>
+        <Text numberOfLines={1} style={[styles.rowValue, { color: colors.ink, fontFamily: font.semibold }]}>{value}</Text>
+        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+      </View>
+    </TouchableRipple>
+  );
+
+  const noteBox = (
+    <View style={[styles.note, { borderColor: writing ? colors.primary : colors.outline, backgroundColor: colors.background }]}>
+      <MaterialCommunityIcons name="pencil-outline" size={18} color={writing ? colors.primary : colors.muted} />
+      <BottomSheetTextInput
+        value={note}
+        onChangeText={setNote}
+        onFocus={() => setWriting(true)}
+        onBlur={() => setWriting(false)}
+        maxLength={NOTE_MAX}
+        multiline
+        placeholder={t('add.notePrompt')}
+        accessibilityLabel={t('add.note')}
+        placeholderTextColor={colors.muted}
+        style={[styles.noteInput, writing && styles.noteInputOpen, { color: colors.ink, fontFamily: font.medium }]}
+      />
+      {note.length >= NOTE_MAX - 20 && (
+        <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 12 }}>{`${note.length}/${NOTE_MAX}`}</Text>
+      )}
+    </View>
+  );
+
+  const pickers = (
+    <>
+      <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat}
+        onPick={(id) => { setCategoryId(id); catRef.current?.dismiss(); }} />
+      <CategoryPicker ref={modeRef} kind="paymentMode" cats={visibleModes} selectedId={selectedMode}
+        onPick={(id) => { setModeId(id); modeRef.current?.dismiss(); }} />
+      <IstTimePicker visible={picker === 'time'} value={toISTHourMinute(occurredAt)} onDismiss={() => setPicker(null)} onConfirm={pickedTime} />
+    </>
+  );
+
+  // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
-    <BottomSheetScrollView contentContainerStyle={[styles.body, { paddingBottom: 16 + bottom }]} keyboardShouldPersistTaps="handled">
-      {editing && (
+    <BottomSheetView style={[styles.body, writing ? { paddingBottom: 12 } : { height: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }]}>
+      {writing && (
+        <View style={[styles.summary, card]}>
+          <Text numberOfLines={1} style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 14 }]}>
+            <Text style={{ color: amountColor, fontFamily: font.num.semibold }}>{`${type === 'expense' ? '−' : '+'}₹${groupInput(amount) || '0'}`}</Text>
+            {[cat && presetName('category', cat), mode && presetName('paymentMode', mode)].filter(Boolean).map((v) => ` · ${v}`).join('')}
+          </Text>
+          <TouchableRipple borderless accessibilityRole="button" onPress={() => Keyboard.dismiss()} style={styles.done}>
+            <Text style={{ color: colors.primary, fontFamily: font.bold, fontSize: 15 }}>{t('add.done')}</Text>
+          </TouchableRipple>
+        </View>
+      )}
+      {!writing && editing && (
         <View style={styles.editHead}>
           <Text style={[styles.editTitle, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.editTitle')}</Text>
           {added && (
@@ -217,134 +313,137 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           )}
         </View>
       )}
-      <Segmented
-        value={type}
-        onValueChange={(v) => setType(v as EntryType)}
-        buttons={[
-          { value: 'expense', label: t('add.expense'), icon: 'arrow-top-right' },
-          { value: 'income', label: t('add.income'), icon: 'arrow-bottom-left' },
-        ]}
-      />
-      <Text
-        style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
-        accessibilityLiveRegion="polite"
-        adjustsFontSizeToFit
-        numberOfLines={1}
-      >
-        ₹ {groupInput(amount)}
-      </Text>
 
-      {/* Rows wrap instead of scrolling sideways: the sheet's pan gesture would take the swipe. */}
-      {!editing && (favs.length > 0 || repeatable) && (
-        <View style={styles.chips}>
-          {favs.map((f) => (
-            <Pill key={f.id} icon="star-outline" label={`${f.label} ${formatINR(f.amountPaise)}`} onPress={() => prefill(entryFromFavorite(f, new Date()))} />
-          ))}
-          {repeatable && last && <Pill icon="repeat" label={t('add.repeatLast')} onPress={() => prefill({ ...last, occurredAt: new Date() })} />}
+      {/* Type (stacked radios) | amount, one card split down the middle. */}
+      {!writing && (
+        <View style={[styles.head, card]}>
+          <View accessibilityRole="radiogroup" style={[styles.half, styles.types, { borderRightColor: colors.outline }]}>
+            {(['expense', 'income'] as const).map((v) => {
+              const on = v === type;
+              const c = v === 'expense' ? colors.expense : colors.income;
+              return (
+                <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => pickType(v)} style={styles.radio}>
+                  <View style={[styles.dot, { borderColor: on ? c : colors.outline, borderWidth: on ? 5 : 1.5 }]} />
+                  <Text style={{ color: on ? colors.ink : colors.muted, fontFamily: on ? font.bold : font.medium, fontSize: 15 }}>
+                    {t(`add.${v}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={[styles.half, styles.amountCol]}>
+            <Text style={caps}>{t('add.amount')}</Text>
+            <Text
+              style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
+              accessibilityLiveRegion="polite"
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              ₹{groupInput(amount) || '0'}
+            </Text>
+          </View>
         </View>
       )}
 
-      <View style={styles.chips}>
-        {topCats.map((c) => (
-          <Pill key={c.id} icon={c.icon} label={presetName('category', c)} selected={c.id === selectedCat} onPress={() => setCategoryId(c.id)} />
-        ))}
-        {cats.length > topCats.length && (
-          <Pill icon="dots-horizontal" label={t('add.more')} onPress={() => moreRef.current?.present()} />
-        )}
-      </View>
-      <CategoryPicker
-        ref={moreRef}
-        cats={cats}
-        selectedId={selectedCat}
-        onPick={(id) => {
-          setCategoryId(id);
-          moreRef.current?.dismiss();
-        }}
-      />
-      <View style={styles.chips}>
-        {visibleModes.map((m) => (
-          <Pill key={m.id} icon={m.icon} label={presetName('paymentMode', m)} selected={m.id === selectedMode} onPress={() => setModeId(m.id)} />
-        ))}
-      </View>
-
-      <View style={[styles.note, { borderColor: colors.outline, backgroundColor: colors.background }]}>
-        <MaterialCommunityIcons name="note-text-outline" size={20} color={colors.muted} />
-        <BottomSheetTextInput
-          value={note}
-          onChangeText={setNote}
-          maxLength={NOTE_MAX}
-          placeholder={t('add.note')}
-          accessibilityLabel={t('add.note')}
-          placeholderTextColor={colors.muted}
-          style={[styles.noteInput, { color: colors.ink, fontFamily: font.medium }]}
-        />
-        {/* Counter only near the limit; the row's space goes to the date instead. */}
-        {note.length >= NOTE_MAX - 20 && (
-          <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 12 }}>{`${note.length}/${NOTE_MAX}`}</Text>
-        )}
-        {/* Date, then time. Shares the note row to keep Save on screen. */}
-        <View style={styles.when}>
+      {!writing && (
+        <View style={[styles.group, card]}>
+          {row((cat?.icon ?? 'shape-outline') as Icon, catAv ?? { bg: colors.container2, fg: colors.ink }, t('add.category'),
+            cat ? presetName('category', cat) : '—', () => catRef.current?.present())}
+          {row((mode?.icon ?? 'wallet-outline') as Icon, { bg: colors.primaryContainer, fg: colors.onPrimaryContainer }, t('add.paidWith'),
+            mode ? presetName('paymentMode', mode) : '—', () => modeRef.current?.present())}
           <DateTimeButton
             mode="date"
-            variant="link"
             value={occurredAt}
-            onChange={(d) => {
-              setOccurredAt(d);
-              setPicker('time');
-            }}
-            display={`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
+            onChange={(d) => { setOccurredAt(d); setPicker('time'); }}
+            renderTrigger={(_, open) => row('calendar-blank-outline', { bg: colors.container2, fg: colors.ink }, t('add.when'), when, open, true)}
           />
         </View>
-      </View>
-      <IstTimePicker
-        visible={picker === 'time'}
-        value={toISTHourMinute(occurredAt)}
-        onDismiss={() => setPicker(null)}
-        onConfirm={pickedTime}
-      />
+      )}
 
-      <Keypad onKey={onKey} />
-      <View style={styles.actions}>
-        {editing ? (
-          <IconButton
-            icon="trash-can-outline"
-            mode="outlined"
-            size={22}
-            iconColor={colors.expense}
-            style={[styles.side, { borderColor: colors.outline }]}
-            accessibilityLabel={t('add.delete')}
-            onPress={remove}
-          />
-        ) : (
-          <IconButton
-            icon={favSaved ? 'star' : 'star-outline'}
-            mode="outlined"
-            size={22}
-            iconColor={colors.ink}
-            style={[styles.side, { borderColor: colors.outline }]}
-            accessibilityLabel={t('add.saveFavorite')}
-            disabled={!canSave}
-            onPress={saveFavorite}
-          />
+      <View style={styles.noteBlock}>
+        <Text style={caps}>{writing ? t('add.note') : t('add.noteRecent')}</Text>
+        {noteBox}
+        {!writing && quick.length > 0 && (
+          <View style={styles.chips}>
+            {quick.slice(0, QUICK_CHIPS).map((q) => (
+              <Pill key={q.key} icon={q.icon} label={q.label} onPress={q.onPress} style={styles.chip} />
+            ))}
+          </View>
         )}
-        <ActionButton onPress={save} disabled={!canSave} style={styles.save} labelStyle={{ fontSize: 17 }}>
-          {t('add.save')}
-        </ActionButton>
       </View>
-    </BottomSheetScrollView>
+
+      {/* Note mode: recent notes fill the space above the phone keyboard. */}
+      {writing && notes.length > 0 && (
+        <View>
+          <Text style={[caps, styles.listHead]}>{t('add.recentNotes')}</Text>
+          {notes.map((n) => (
+            <TouchableRipple key={n.note} accessibilityRole="button" onPress={() => { haptic('selection'); setNote(n.note); }}
+              style={[styles.noteRow, { borderBottomColor: colors.hairline }]}>
+              <View style={styles.rowIn}>
+                <MaterialCommunityIcons name="history" size={18} color={colors.muted} />
+                <Text numberOfLines={1} style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 15 }]}>{n.note}</Text>
+                <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 12 }}>
+                  {n.date === today ? t('home.today') : n.date === addDays(today, -1) ? t('home.yesterday') : dayMonth(n.date, t)}
+                </Text>
+              </View>
+            </TouchableRipple>
+          ))}
+        </View>
+      )}
+
+      {!writing && (
+        <View style={styles.flex}>
+          <Keypad onKey={onKey} fill />
+        </View>
+      )}
+      {!writing && (
+        <View style={styles.actions}>
+          {editing ? (
+            <IconButton icon="trash-can-outline" mode="outlined" size={22} iconColor={colors.expense}
+              style={[styles.side, { borderColor: colors.outline }]} accessibilityLabel={t('add.delete')} onPress={remove} />
+          ) : (
+            <IconButton icon={favSaved ? 'star' : 'star-outline'} mode="outlined" size={22} iconColor={colors.ink}
+              style={[styles.side, { borderColor: colors.outline }]} accessibilityLabel={t('add.saveFavorite')} disabled={!canSave} onPress={saveFavorite} />
+          )}
+          <ActionButton onPress={save} disabled={!canSave} style={styles.flex} labelStyle={{ fontSize: 17 }}>
+            {t('add.save')}
+          </ActionButton>
+        </View>
+      )}
+      {pickers}
+    </BottomSheetView>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 16, paddingTop: 4, gap: 8 },
+  body: { paddingHorizontal: 16, paddingTop: 4, gap: 10 },
+  flex: { flex: 1 },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   editTitle: { fontSize: 20 },
-  amount: { textAlign: 'center', fontSize: 52, lineHeight: 60, letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.button, borderWidth: 1 },
-  noteInput: { flex: 1, fontSize: 15, padding: 0 },
-  when: { marginRight: -12 },
+  caps: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  head: { flexDirection: 'row', borderRadius: RADIUS.card, borderWidth: 1, paddingVertical: 8 },
+  half: { flex: 1, minWidth: 0 },
+  types: { borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, justifyContent: 'center' },
+  radio: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 6 },
+  dot: { width: 18, height: 18, borderRadius: 9 },
+  amountCol: { alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 14, gap: 2 },
+  amount: { fontSize: 36, lineHeight: 44, letterSpacing: -1, fontVariant: ['tabular-nums'], alignSelf: 'stretch', textAlign: 'right' },
+  group: { borderRadius: RADIUS.card, borderWidth: 1, overflow: 'hidden' },
+  row: { paddingHorizontal: 12, paddingVertical: 9 },
+  rowIn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { fontSize: 14 },
+  rowValue: { flex: 1, fontSize: 15, textAlign: 'right' },
+  noteBlock: { gap: 6 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: RADIUS.button, borderWidth: 1 },
+  noteInput: { flex: 1, fontSize: 15, padding: 0, maxHeight: 96 },
+  noteInputOpen: { minHeight: 64, paddingVertical: 10, textAlignVertical: 'top' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { maxWidth: '100%' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   side: { width: 52, height: 52, borderRadius: RADIUS.button, margin: 0 },
-  save: { flex: 1 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: RADIUS.button, borderWidth: 1, paddingLeft: 14, paddingRight: 4, minHeight: 48 },
+  done: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.button },
+  listHead: { marginTop: 4, marginBottom: 2 },
+  noteRow: { paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
 });
