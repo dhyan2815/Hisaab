@@ -40,3 +40,20 @@ export function computePotBalances(
   }
   return { cash: bal.cash, online: bal.online, total: bal.cash + bal.online };
 }
+
+/** First "Set up cash & online": online starts from today's single total (keypad can't enter < 0), cash from ₹0. */
+export const potSetupDefaults = (currentTotalPaise: number | null, today: string): PotOpenings => ({
+  onlineOpeningPaise: Math.max(0, currentTotalPaise ?? 0), onlineStartDate: today, cashOpeningPaise: 0, cashStartDate: today,
+});
+
+type PotSettings = {
+  potsEnabled: number | null; balanceEnabled: number;
+  cashOpeningPaise: number | null; cashStartDate: string | null; onlineOpeningPaise: number | null; onlineStartDate: string | null;
+};
+
+/** The pot openings to show balances from, or null when tracking is off or the pots aren't set up yet. */
+export function potOpenings(s: PotSettings): PotOpenings | null {
+  const { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od } = s;
+  if (!s.potsEnabled || !s.balanceEnabled || c == null || !cd || o == null || !od) return null;
+  return { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od };
+}

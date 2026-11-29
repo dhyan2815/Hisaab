@@ -1,4 +1,4 @@
-import { computeBalance, computePotBalances } from '../../src/domain/balance';
+import { computeBalance, computePotBalances, potOpenings, potSetupDefaults } from '../../src/domain/balance';
 
 const e = (type: 'expense' | 'income', amountPaise: number, occurredDate: string) => ({ type, amountPaise, occurredDate });
 
@@ -47,5 +47,24 @@ describe('computePotBalances (#19)', () => {
     const r = computePotBalances(open(0, '2026-11-15', 0, '2026-11-01'), modes,
       [e('expense', 5000, '2026-11-14', 'cash'), e('expense', 6000, '2026-11-15', 'cash'), e('expense', 100, '2026-10-31', 'upi')], []);
     expect(r).toEqual({ cash: -6000, online: 0, total: -6000 });
+  });
+});
+
+describe('pot setup (#19)', () => {
+  const base = { potsEnabled: 1, balanceEnabled: 1, cashOpeningPaise: 0, cashStartDate: '2026-11-29', onlineOpeningPaise: 4500000, onlineStartDate: '2026-11-29' };
+
+  it('defaults: online = current total (never below 0), cash = 0, both from today', () => {
+    expect(potSetupDefaults(4825000, '2026-11-29')).toEqual({ onlineOpeningPaise: 4825000, onlineStartDate: '2026-11-29', cashOpeningPaise: 0, cashStartDate: '2026-11-29' });
+    expect(potSetupDefaults(null, '2026-11-29').onlineOpeningPaise).toBe(0);
+    expect(potSetupDefaults(-5000, '2026-11-29').onlineOpeningPaise).toBe(0);
+  });
+
+  it('potOpenings: only when pots and balance are on and all four are set', () => {
+    expect(potOpenings(base)).toEqual({ cashOpeningPaise: 0, cashStartDate: '2026-11-29', onlineOpeningPaise: 4500000, onlineStartDate: '2026-11-29' });
+    expect(potOpenings({ ...base, potsEnabled: 0 })).toBeNull();
+    expect(potOpenings({ ...base, potsEnabled: null })).toBeNull();
+    expect(potOpenings({ ...base, balanceEnabled: 0 })).toBeNull();
+    expect(potOpenings({ ...base, cashStartDate: null })).toBeNull();
+    expect(potOpenings({ ...base, onlineOpeningPaise: null })).toBeNull();
   });
 });

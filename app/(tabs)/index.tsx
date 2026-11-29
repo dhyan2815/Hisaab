@@ -4,7 +4,8 @@ import { router, Tabs } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { formatINR } from '../../src/lib/money';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { BudgetBar } from '../../src/components/BudgetBar';
@@ -12,7 +13,7 @@ import { Sparkline } from '../../src/components/charts/Sparkline';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
-import { computeBalance } from '../../src/domain/balance';
+import { computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { useMoveMoney } from '../../src/components/MoveMoneySheet';
@@ -55,11 +56,19 @@ export default function HomeScreen() {
   const recent = useLiveEntries(applyPot({}, pot, allModes), RECENT);
   const { status } = useSync();
   const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
+  // Cash vs Online set up (#19): per-pot balances, each from its own start date; else the single total.
+  const pots = useMemo(() => potOpenings(settings), [settings]);
+  const balanceFrom = pots ? [pots.cashStartDate, pots.onlineStartDate].sort()[0] : balanceOn ? settings.balanceStartDate! : null;
   // Off → a filter that matches nothing, so no rows are loaded for the balance.
-  const balanceEntries = useLiveEntries(balanceOn ? { from: settings.balanceStartDate! } : { from: '9999-12-31' });
+  const balanceEntries = useLiveEntries(balanceFrom ? { from: balanceFrom } : { from: '9999-12-31' });
+  const balanceTransfers = useLiveTransfers(pots ? { from: balanceFrom! } : { from: '9999-12-31' });
+  const potBalances = useMemo(
+    () => (pots ? computePotBalances(pots, allModes, balanceEntries, balanceTransfers) : null),
+    [pots, allModes, balanceEntries, balanceTransfers],
+  );
   const balance = useMemo(
-    () => (balanceOn ? computeBalance(settings.openingBalancePaise, settings.balanceStartDate!, balanceEntries) : 0),
-    [balanceOn, settings.openingBalancePaise, settings.balanceStartDate, balanceEntries],
+    () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalancePaise, settings.balanceStartDate!, balanceEntries) : 0),
+    [potBalances, balanceOn, settings.openingBalancePaise, settings.balanceStartDate, balanceEntries],
   );
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);
@@ -106,6 +115,14 @@ export default function HomeScreen() {
             type={balance < 0 ? 'expense' : undefined}
             style={styles.balance}
           />
+          {potBalances && (
+            <View style={styles.potRow}>
+              <Text style={[styles.flex, { color: colors.muted, fontFamily: font.num.medium, fontSize: 14 }]}>
+                {t('home.potSplit', { cash: formatSignedPot(potBalances.cash), online: formatSignedPot(potBalances.online) })}
+              </Text>
+              <Button compact mode="text" icon="swap-horizontal" textColor={colors.primary} onPress={() => openMoveMoney()}>{t('move.title')}</Button>
+            </View>
+          )}
           <Sparkline values={trend} color={colors.primary} label={t('home.spendTrend')} />
         </View>
       )}
@@ -207,6 +224,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', marginRight: 4 },
   header: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   caps: { fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
+  potRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -2, marginBottom: 4 },
   balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
   cards: { flexDirection: 'row', gap: 8 },
   card: { flex: 1, borderWidth: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 8 },
@@ -216,3 +234,6 @@ const styles = StyleSheet.create({
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
   listPad: { paddingBottom: 96 },
 });
+
+/** A pot can go below zero (more cash spent than recorded): show it with a minus sign. */
+const formatSignedPot = (p: number) => (p < 0 ? '−' : '') + formatINR(Math.abs(p));

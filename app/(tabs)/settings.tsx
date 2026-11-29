@@ -6,6 +6,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Dialog, Portal, Text } from 'react-native-paper';
 import { AccountSection } from '../../src/components/AccountSection';
 import { BalanceForm } from '../../src/components/BalanceForm';
+import { PotSetupDialog } from '../../src/components/PotSetupDialog';
+import { computeBalance, potOpenings, potSetupDefaults } from '../../src/domain/balance';
+import { listEntries } from '../../src/db/repo/entries';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { ThemedSwitch } from '../../src/components/ThemedSwitch';
@@ -32,8 +35,19 @@ export default function SettingsScreen() {
   const budgets = useLiveBudgets();
   const favs = useLiveFavorites();
   const [editBalance, setEditBalance] = useState(false);
+  const [editPots, setEditPots] = useState(false);
   const save = (patch: SettingsPatch) => { updateSettings(db, userId, patch); };
   const today = toISTDate(new Date());
+
+  const pots = potOpenings(s);
+  // Today's single total, to prefill Online the first time pots are set up (#19).
+  const singleTotal = () => (s.balanceEnabled && s.balanceStartDate
+    ? computeBalance(s.openingBalancePaise, s.balanceStartDate, listEntries(db, { from: s.balanceStartDate }))
+    : null);
+  const togglePots = (on: boolean) => {
+    save({ potsEnabled: on ? 1 : 0 });
+    if (on && s.balanceEnabled && s.cashStartDate == null) setEditPots(true); // first time with balance on: ask for both
+  };
 
   const toggleBalance = (on: boolean) => {
     if (on && !s.balanceStartDate) setEditBalance(true); // first time: ask for opening balance
@@ -82,8 +96,19 @@ export default function SettingsScreen() {
           icon="wallet-outline"
           title={t('settings.trackPots')}
           subtitle={t('settings.trackPotsHint')}
-          right={<ThemedSwitch accessibilityLabel={t('settings.trackPots')} value={!!s.potsEnabled} onValueChange={(on) => save({ potsEnabled: on ? 1 : 0 })} />}
+          right={<ThemedSwitch accessibilityLabel={t('settings.trackPots')} value={!!s.potsEnabled} onValueChange={togglePots} />}
         />
+        {!!s.potsEnabled && !!s.balanceEnabled && (
+          <Row
+            icon="pencil-outline"
+            title={t('settings.potBalances')}
+            subtitle={pots ? t('settings.potBalancesSub', {
+              cash: formatINR(pots.cashOpeningPaise), cashDate: formatISTDate(istDateTime(pots.cashStartDate, '12:00')),
+              online: formatINR(pots.onlineOpeningPaise), onlineDate: formatISTDate(istDateTime(pots.onlineStartDate, '12:00')),
+            }) : t('settings.potBalancesNotSet')}
+            onPress={() => setEditPots(true)}
+          />
+        )}
       </Group>
       <Group title={t('settings.notifications')}>
         <Row
@@ -137,6 +162,15 @@ export default function SettingsScreen() {
       <DeleteDataSection />
       <Text style={[styles.version, { color: colors.muted, fontFamily: font.medium }]}>{`Hisaab ${Constants.expoConfig?.version ?? ''}`}</Text>
 
+      <PotSetupDialog
+        visible={editPots}
+        initial={pots ?? potSetupDefaults(singleTotal(), today)}
+        onDismiss={() => setEditPots(false)}
+        onSave={(o) => {
+          save({ potsEnabled: 1, ...o });
+          setEditPots(false);
+        }}
+      />
       <Portal>
         <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)} style={[styles.dialog, { borderColor: colors.hairline }]}>
           <Dialog.Title>{t('settings.editBalance')}</Dialog.Title>

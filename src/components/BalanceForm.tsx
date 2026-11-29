@@ -14,8 +14,10 @@ import { keypadReducer, type KeypadKey } from './keypad';
  * Opening balance (keypad, ₹0 allowed) + start date. Onboarding (S05): big amount, full-width
  * Next. Settings dialog (S22): `onCancel` given → compact amount, Cancel + Save on the right.
  */
-export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel, onCancel }: {
+export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel, onCancel, label }: {
   initialPaise: number; initialDate: string; onSave: (paise: number, startDate: string) => void; saveLabel: string; onCancel?: () => void;
+  /** Overrides the amount caption, e.g. "Cash in hand" (#19). */
+  label?: string;
 }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
@@ -29,7 +31,7 @@ export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel, onCa
     <View style={styles.gap}>
       <View style={[styles.center, compact ? styles.centerCompact : null]}>
         <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>
-          {compact ? t('balance.opening') : t('balance.today')}
+          {label ?? (compact ? t('balance.opening') : t('balance.today'))}
         </Text>
         <Text
           accessibilityLiveRegion="polite"

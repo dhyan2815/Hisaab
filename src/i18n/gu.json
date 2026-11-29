@@ -21,7 +21,8 @@
     "budgetNudgeHint": "હિસાબ તમને 80% અને ફરી 100% પર ચેતવશે.",
     "restoring": "બેકઅપમાંથી તમારી એન્ટ્રીઓ પાછી લાવી રહ્યા છીએ. ત્યાં સુધી નવી ઉમેરી શકો છો.",
     "spendTrend": "છેલ્લા 14 દિવસનો ખર્ચ",
-    "backupStatus": "{{status}} · સેટિંગ્સ ખોલો"
+    "backupStatus": "{{status}} · સેટિંગ્સ ખોલો",
+    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}}"
   },
   "add": {
     "expense": "ખર્ચ",
@@ -217,7 +218,10 @@
     "favCount": "{{count}} સેવ કરેલા",
     "backupNow": "હમણાં બેકઅપ લેવા દબાવો",
     "trackPots": "રોકડ અને ઓનલાઇન અલગ ગણો",
-    "trackPotsHint": "દરેક ચુકવણી રીત રોકડ અથવા ઓનલાઇનમાં ગણાય"
+    "trackPotsHint": "દરેક ચુકવણી રીત રોકડ અથવા ઓનલાઇનમાં ગણાય",
+    "potBalances": "રોકડ અને ઓનલાઇન બેલેન્સ",
+    "potBalancesSub": "રોકડ {{cash}} {{cashDate}} થી · ઓનલાઇન {{online}} {{onlineDate}} થી",
+    "potBalancesNotSet": "સેટ કરવા ટેપ કરો"
   },
   "budgets": {
     "title": "બજેટ",
@@ -404,7 +408,11 @@
   "pots": {
     "cash": "રોકડ",
     "online": "ઓનલાઇન",
-    "all": "બધું"
+    "all": "બધું",
+    "setupTitle": "રોકડ અને ઓનલાઇન સેટ કરો",
+    "onlineToday": "બેંક / ઓનલાઇન બેલેન્સ",
+    "cashToday": "હાથમાં રોકડ",
+    "next": "આગળ"
   },
   "move": {
     "title": "પૈસા ખસેડો",
