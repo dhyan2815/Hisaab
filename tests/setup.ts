@@ -3,4 +3,5 @@
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   useReducedMotion: () => false,
+  Easing: { bezier: () => (t: number) => t },
 }));

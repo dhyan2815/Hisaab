@@ -2,7 +2,8 @@ import 'react-native-get-random-values'; // must be first: uuid needs crypto.get
 import i18n from '../src/i18n';
 
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { BalooBhai2_600SemiBold, BalooBhai2_800ExtraBold } from '@expo-google-fonts/baloo-bhai-2';
+import { InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold } from '@expo-google-fonts/inter-tight';
+import { MuktaVaani_400Regular, MuktaVaani_500Medium, MuktaVaani_600SemiBold, MuktaVaani_700Bold } from '@expo-google-fonts/mukta-vaani';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -39,7 +40,11 @@ if (__DEV__) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ ...MaterialCommunityIcons.font, BalooBhai2_600SemiBold, BalooBhai2_800ExtraBold });
+  const [fontsLoaded, fontError] = useFonts({
+    ...MaterialCommunityIcons.font,
+    InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold,
+    MuktaVaani_400Regular, MuktaVaani_500Medium, MuktaVaani_600SemiBold, MuktaVaani_700Bold,
+  });
   const [dbReady, setDbReady] = useState(false);
   const onDbReady = useCallback(() => setDbReady(true), []);
 
@@ -100,7 +105,7 @@ function ThemedApp() {
     })().catch((e) => console.warn('scheduling notifications failed', e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboarded, reminderEnabled, reminderTime, summaryEnabled, language, db, userId]);
-  const theme = useAppTheme(themePref);
+  const theme = useAppTheme(themePref, language);
   // Synchronous (resources are bundled), so a gu user's first frame is already gu.
   if (i18n.language !== language) i18n.changeLanguage(language);
 
@@ -112,10 +117,16 @@ function ThemedApp() {
         ...base.colors,
         primary: theme.colors.primary,
         background: theme.colors.background,
-        card: theme.colors.surface,
+        card: theme.colors.background,
         text: theme.colors.onSurface,
         border: theme.colors.outlineVariant,
         notification: theme.colors.error,
+      },
+      fonts: {
+        regular: { fontFamily: theme.font.regular, fontWeight: 'normal' as const },
+        medium: { fontFamily: theme.font.medium, fontWeight: 'normal' as const },
+        bold: { fontFamily: theme.font.semibold, fontWeight: 'normal' as const },
+        heavy: { fontFamily: theme.font.bold, fontWeight: 'normal' as const },
       },
     };
   }, [theme]);

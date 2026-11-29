@@ -1,29 +1,107 @@
-import { useMaterial3Theme } from '@pchmn/expo-material3-theme';
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
-import { MD3DarkTheme, MD3LightTheme, useTheme, type MD3Theme } from 'react-native-paper';
+import { configureFonts, MD3DarkTheme, MD3LightTheme, useTheme, type MD3Theme } from 'react-native-paper';
+import { FONTS, PALETTE, RADIUS, type FontSet, type Palette } from './tokens';
 
 export type ThemePref = 'system' | 'light' | 'dark';
+export type Lang = 'en' | 'gu';
 
-const MONEY = {
-  light: { expense: '#C62828', income: '#2E7D32' },
-  dark: { expense: '#EF9A9A', income: '#A5D6A7' },
+type ExtraColors = Palette & { expense: string; income: string };
+export type AppTheme = MD3Theme & {
+  colors: MD3Theme['colors'] & ExtraColors;
+  /** Text fonts for the app language; `num` is always Inter Tight (amounts, tabular figures). */
+  font: FontSet & { num: FontSet };
 };
 
-export type AppTheme = MD3Theme & { colors: MD3Theme['colors'] & { expense: string; income: string } };
+function fontsFor(f: FontSet) {
+  // Android needs one family per weight; fontWeight stays 'normal' or the custom family is dropped.
+  const v = (fontFamily: string, fontSize: number, lineHeight: number, letterSpacing = 0) => ({
+    fontFamily, fontSize, lineHeight, letterSpacing, fontWeight: 'normal' as const,
+  });
+  return configureFonts({
+    config: {
+      displayLarge: v(f.semibold, 57, 64, -1),
+      displayMedium: v(f.semibold, 45, 52, -0.8),
+      displaySmall: v(f.semibold, 36, 44, -0.6),
+      headlineLarge: v(f.semibold, 32, 40, -0.6),
+      headlineMedium: v(f.semibold, 26, 32, -0.5),
+      headlineSmall: v(f.semibold, 22, 28, -0.3),
+      titleLarge: v(f.semibold, 22, 28, -0.2),
+      titleMedium: v(f.semibold, 17, 24),
+      titleSmall: v(f.semibold, 14, 20),
+      labelLarge: v(f.semibold, 14, 20),
+      labelMedium: v(f.semibold, 12, 16, 0.2),
+      labelSmall: v(f.semibold, 11, 16, 0.4),
+      bodyLarge: v(f.regular, 16, 24),
+      bodyMedium: v(f.regular, 14, 20),
+      bodySmall: v(f.regular, 13, 18),
+      default: v(f.regular, 14, 20),
+    },
+  });
+}
 
-/** MD3 theme: Material You colors on Android 12+, fallback seed elsewhere. */
-export function useAppTheme(pref: ThemePref = 'system'): AppTheme {
+/** Midnight Ledger palette mapped onto Paper MD3. Pure, so it can be tested. */
+export function buildTheme(dark: boolean, lang: Lang = 'en'): AppTheme {
+  const p = dark ? PALETTE.dark : PALETTE.light;
+  const base = dark ? MD3DarkTheme : MD3LightTheme;
+  return {
+    ...base,
+    dark,
+    roundness: RADIUS.button / 5, // MD3 buttons are 5 × roundness = 14
+    fonts: fontsFor(FONTS[lang]),
+    font: { ...FONTS[lang], num: FONTS.en },
+    colors: {
+      ...base.colors,
+      ...p,
+      primary: p.primary,
+      onPrimary: p.onPrimary,
+      primaryContainer: p.primaryContainer,
+      onPrimaryContainer: p.onPrimaryContainer,
+      secondary: p.primary,
+      onSecondary: p.onPrimary,
+      secondaryContainer: p.primaryContainer,
+      onSecondaryContainer: p.onPrimaryContainer,
+      tertiary: p.accent,
+      onTertiary: p.onAccent,
+      tertiaryContainer: p.container2,
+      onTertiaryContainer: p.accent,
+      error: p.expense,
+      onError: dark ? p.ground : '#FFFFFF',
+      errorContainer: p.container2,
+      onErrorContainer: p.expense,
+      background: p.ground,
+      onBackground: p.ink,
+      surface: p.surface,
+      onSurface: p.ink,
+      surfaceVariant: p.container,
+      onSurfaceVariant: p.muted,
+      outline: p.outline,
+      outlineVariant: p.hairline,
+      inverseSurface: p.snackbar,
+      inverseOnSurface: p.onSnackbar,
+      inversePrimary: p.snackbarAction,
+      backdrop: p.scrim,
+      elevation: {
+        level0: 'transparent',
+        level1: p.surface,
+        level2: p.container,
+        level3: p.surface,
+        level4: p.container,
+        level5: p.container2,
+      },
+      expense: p.expense,
+      income: p.income,
+    },
+  };
+}
+
+/** Light/dark follows the system unless overridden in Settings. */
+export function useAppTheme(pref: ThemePref = 'system', lang: Lang = 'en'): AppTheme {
   const system = useColorScheme();
-  const { theme } = useMaterial3Theme({ fallbackSourceColor: '#4F46E5' });
   const dark = pref === 'system' ? system === 'dark' : pref === 'dark';
-  return useMemo(() => {
-    const base = dark ? MD3DarkTheme : MD3LightTheme;
-    return {
-      ...base,
-      colors: { ...base.colors, ...(dark ? theme.dark : theme.light), ...(dark ? MONEY.dark : MONEY.light) },
-    } as AppTheme;
-  }, [dark, theme]);
+  return useMemo(() => buildTheme(dark, lang), [dark, lang]);
 }
 
 export const useAppColors = () => (useTheme() as AppTheme).colors;
+/** The whole app theme (colors + fonts) inside PaperProvider. */
+export const useT = () => useTheme() as AppTheme;

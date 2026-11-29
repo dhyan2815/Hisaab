@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@expo-google-fonts/baloo-bhai-2": "^0.4.2",
+    "@expo-google-fonts/inter-tight": "^0.4.2",
+    "@expo-google-fonts/mukta-vaani": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
     "@gorhom/bottom-sheet": "^5.2.14",
-    "@pchmn/expo-material3-theme": "^1.4.0",
     "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/netinfo": "12.0.1",
     "@shopify/flash-list": "~2.3.2",

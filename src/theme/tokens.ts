@@ -1,0 +1,77 @@
+/**
+ * Midnight Ledger design tokens (S00 Design system). Fixed palette on every phone: no Material You.
+ * Also hardcoded in src/widget/TodayWidget.tsx, which can't read the Paper theme.
+ */
+
+export const PALETTE = {
+  dark: {
+    ground: '#07080B',
+    surface: '#111318',
+    container: '#171A21',
+    container2: '#222631',
+    hairline: '#1C1F27',
+    outline: '#2C313D',
+    ink: '#F2F4F8',
+    muted: '#959CAC',
+    primary: '#8C9BFF',
+    onPrimary: '#0A0D2E',
+    primaryContainer: '#1B2050',
+    onPrimaryContainer: '#C9D0FF',
+    accent: '#FFB547',
+    onAccent: '#1A1200',
+    expense: '#FF5C7A',
+    income: '#3EE6A0',
+    warn: '#FFB547',
+    warnBar: '#FFB547',
+    scrim: 'rgba(0,0,0,0.62)',
+    tabBar: '#0C0E13',
+    fab: '#F2F4F8',
+    onFab: '#07080B',
+    snackbar: '#F2F4F8',
+    onSnackbar: '#07080B',
+    snackbarAction: '#3446E6',
+  },
+  light: {
+    ground: '#F4F5F7',
+    surface: '#FFFFFF',
+    container: '#ECEEF2',
+    container2: '#E2E5EB',
+    hairline: '#E6E8EE',
+    outline: '#D3D7DF',
+    ink: '#0B0D12',
+    muted: '#545B6A',
+    primary: '#3446E6',
+    onPrimary: '#FFFFFF',
+    primaryContainer: '#E3E7FF',
+    onPrimaryContainer: '#101C8C',
+    accent: '#B26A00',
+    onAccent: '#FFFFFF',
+    expense: '#D21C45',
+    income: '#00774B',
+    warn: '#8F5400',
+    warnBar: '#E39A1C',
+    scrim: 'rgba(11,13,18,0.4)',
+    tabBar: '#FFFFFF',
+    fab: '#0B0D12',
+    onFab: '#FFFFFF',
+    snackbar: '#0B0D12',
+    onSnackbar: '#F2F4F8',
+    snackbarAction: '#8C9BFF',
+  },
+} as const;
+
+export type Palette = { [K in keyof (typeof PALETTE)['dark']]: string };
+
+/** Corner radii (dp). Chips and the FAB are pills. */
+export const RADIUS = { card: 20, sheet: 28, button: 14, key: 14, chip: 999, fab: 999, dialog: 28, avatar: 999 } as const;
+
+/** Inter Tight for Latin and every amount; Mukta Vaani for text when the app language is Gujarati. */
+export const FONTS = {
+  en: { regular: 'InterTight_400Regular', medium: 'InterTight_500Medium', semibold: 'InterTight_600SemiBold', bold: 'InterTight_700Bold' },
+  gu: { regular: 'MuktaVaani_400Regular', medium: 'MuktaVaani_500Medium', semibold: 'MuktaVaani_600SemiBold', bold: 'MuktaVaani_700Bold' },
+} as const;
+
+export type FontSet = { regular: string; medium: string; semibold: string; bold: string };
+
+/** Type scale: amount 52/600 tabular, headline 26, title 22/17, body 16, supporting 13. */
+export const TYPE = { amount: 52, headline: 26, title: 22, titleSmall: 17, body: 16, supporting: 13, label: 11 } as const;
