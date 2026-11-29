@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Dialog, Portal, Text, TouchableRipple } from 'react-native-paper';
 import type { Pot } from '../domain/pots';
+import type { DeleteState } from '../domain/presets';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { avatarColors } from '../ui/avatar';
@@ -33,6 +34,9 @@ type Props = {
   withColor: boolean;
   /** Payment modes with Cash vs Online on (#19): pick the pot. */
   showPot?: boolean;
+  /** Editing an existing row (#19): Delete is offered per `deleteState` (hidden for Other, disabled for the last mode). */
+  onDelete?: () => void;
+  deleteState?: DeleteState;
   onSave: (d: ItemDraft) => void;
   onDismiss: () => void;
 };
@@ -49,7 +53,7 @@ export function EditItemDialog(props: Props) {
   );
 }
 
-function Body({ title, initial, withColor, showPot, onSave, onDismiss }: Props & { initial: ItemDraft }) {
+function Body({ title, initial, withColor, showPot, onDelete, deleteState = 'allowed', onSave, onDismiss }: Props & { initial: ItemDraft }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const [name, setName] = useState(initial.name);
@@ -133,7 +137,23 @@ function Body({ title, initial, withColor, showPot, onSave, onDismiss }: Props &
           </View>
         </ScrollView>
       </Dialog.ScrollArea>
+      {onDelete && deleteState !== 'allowed' && (
+        <Text style={[styles.hint, { color: colors.muted, fontFamily: font.regular }]}>
+          {deleteState === 'other' ? t('manage.otherPermanent') : t('manage.lastMode')}
+        </Text>
+      )}
       <Dialog.Actions>
+        {onDelete && deleteState !== 'other' && (
+          <Button
+            icon="trash-can-outline"
+            textColor={colors.expense}
+            disabled={deleteState === 'lastMode'}
+            onPress={onDelete}
+            style={styles.delete}
+          >
+            {t('manage.delete')}
+          </Button>
+        )}
         <Button onPress={onDismiss}>{t('common.cancel')}</Button>
         <Button
           mode="contained"
@@ -157,6 +177,8 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingLeft: 8, paddingRight: 12, borderRadius: 999 },
   label: { fontSize: 14 },
+  hint: { fontSize: 13, paddingHorizontal: 24, paddingTop: 8 },
+  delete: { marginRight: 'auto' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },
   ring: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 36, height: 36, borderRadius: 18 },

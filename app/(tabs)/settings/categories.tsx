@@ -3,11 +3,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Snackbar } from 'react-native-paper';
+import { ConfirmDeleteDialog } from '../../../src/components/ConfirmDeleteDialog';
 import { DragList } from '../../../src/components/DragList';
+import { useUndoDelete } from '../../../src/components/UndoSnackbar';
+import { deletePlan } from '../../../src/domain/presets';
 import { EditItemDialog, type ItemDraft } from '../../../src/components/EditItemDialog';
 import { ManageRow } from '../../../src/components/ManageRow';
 import {
-  createCategory, moveCategory, reorderCategories, restoreDefaultCategories, updateCategory, type Category,
+  countUsage, createCategory, moveCategory, reorderCategories, restoreDefaultCategories, updateCategory, type Category,
 } from '../../../src/db/repo/categories';
 import type { EntryType } from '../../../src/db/schema';
 import { presetName } from '../../../src/i18n';
@@ -25,6 +28,14 @@ export default function CategoriesScreen() {
   const rows = useLiveCategories().filter((c) => c.type === type);
   const [editing, setEditing] = useState<{ cat: Category | null; draft: ItemDraft } | null>(null);
   const [restored, setRestored] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState<{ cat: Category; name: string; entries: number; budgets: number } | null>(null);
+  const { deleteWithUndo } = useUndoDelete();
+  const askDelete = () => {
+    const cat = editing?.cat;
+    if (!cat) return;
+    setEditing(null);
+    setConfirm({ cat, name: presetName('category', cat), ...countUsage(db, { categoryId: cat.id }) });
+  };
 
   const save = (d: ItemDraft) => {
     if (!editing) return;
@@ -78,8 +89,18 @@ export default function CategoriesScreen() {
         title={editing?.cat ? t('manage.editCategory') : t('manage.addCategory')}
         initial={editing?.draft ?? null}
         withColor
+        onDelete={editing?.cat ? askDelete : undefined}
+        deleteState={editing?.cat ? deletePlan(editing.cat, 'category', 0) : undefined}
         onSave={save}
         onDismiss={() => setEditing(null)}
+      />
+      <ConfirmDeleteDialog
+        target={confirm}
+        onDismiss={() => setConfirm(null)}
+        onConfirm={() => {
+          if (confirm) deleteWithUndo(confirm.cat.id, confirm.name, 'category');
+          setConfirm(null);
+        }}
       />
       <Snackbar visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
         {t('manage.restored', { count: restored ?? 0 })}

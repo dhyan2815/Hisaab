@@ -28,6 +28,12 @@ test('Other can never be deleted', () => {
   expect(getCat(presetId(U, 'cat:other_expense'))!.deletedAt).toBeNull();
 });
 
+test('a renamed Other (presetKey dropped) still cannot be deleted', () => {
+  const other = presetId(U, 'cat:other_expense');
+  expect(updateCategory(db, other, { name: 'Misc' }).presetKey).toBeNull();
+  expect(() => deleteCategory(db, other)).toThrow("Other can't be deleted");
+});
+
 test('deleting a category soft-deletes it and its budget; undo restores both', () => {
   const b = upsertBudget(db, U, fuel, 500000);
   const { budgetIds } = deleteCategory(db, fuel);

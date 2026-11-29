@@ -56,6 +56,15 @@ test('hidden categories and modes become deleted; Other is un-hidden; their budg
   expect(cat(presetId(U, 'cat:food')).deletedAt).toBeNull();
 });
 
+test('a renamed hidden preset (could be Other) is shown again, not deleted', () => {
+  const { db, finish } = beforeHiddenMigration();
+  seedPresets(db, U);
+  const other = presetId(U, 'cat:other_income');
+  db.update(categories).set({ hidden: 1, presetKey: null, name: 'Misc' }).where(eq(categories.id, other)).run();
+  finish();
+  expect(db.select().from(categories).where(eq(categories.id, other)).get()).toMatchObject({ hidden: 0, deletedAt: null, name: 'Misc' });
+});
+
 test('with every payment mode hidden, none is deleted (at least one always remains)', () => {
   const { db, finish } = beforeHiddenMigration();
   seedPresets(db, U);

@@ -4,6 +4,7 @@ import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { newId } from '../../lib/ids';
 import { moveTo, reorder } from './order';
+import { isOther } from '../../domain/presets';
 
 export type { Category };
 
@@ -57,9 +58,6 @@ export function moveCategory(db: AppDb, id: string, dir: -1 | 1): void {
   });
 }
 
-/** Presets that are permanent fallbacks: every type always has a category (#19). */
-export const OTHER_KEYS = ['other_expense', 'other_income'] as const;
-
 /**
  * Soft-deletes a category and, in the same transaction, its budget: nothing new can be logged against it,
  * so no alert may fire. Old entries keep it (and its name/icon) through reads that include deleted rows.
@@ -68,7 +66,7 @@ export const OTHER_KEYS = ['other_expense', 'other_income'] as const;
 export function deleteCategory(db: AppDb, id: string): { budgetIds: string[] } {
   const c = db.select().from(categories).where(eq(categories.id, id)).get();
   if (!c) throw new Error(`category ${id} not found`);
-  if ((OTHER_KEYS as readonly string[]).includes(c.presetKey ?? '')) throw new Error("Other can't be deleted");
+  if (isOther(c)) throw new Error("Other can't be deleted");
   const now = nowIso();
   return db.transaction((tx) => {
     const ids = tx.select({ id: budgets.id }).from(budgets)

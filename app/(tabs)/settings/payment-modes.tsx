@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Snackbar } from 'react-native-paper';
+import { ConfirmDeleteDialog } from '../../../src/components/ConfirmDeleteDialog';
 import { DragList } from '../../../src/components/DragList';
+import { useUndoDelete } from '../../../src/components/UndoSnackbar';
+import { deletePlan } from '../../../src/domain/presets';
+import { countUsage } from '../../../src/db/repo/categories';
 import { EditItemDialog, type ItemDraft } from '../../../src/components/EditItemDialog';
 import { ManageRow } from '../../../src/components/ManageRow';
 import {
@@ -24,6 +28,14 @@ export default function PaymentModesScreen() {
   const showPot = !!useLiveSettings().potsEnabled;
   const [editing, setEditing] = useState<{ mode: PaymentMode | null; draft: ItemDraft } | null>(null);
   const [restored, setRestored] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState<{ mode: PaymentMode; name: string; entries: number; budgets: number } | null>(null);
+  const { deleteWithUndo } = useUndoDelete();
+  const askDelete = () => {
+    const mode = editing?.mode;
+    if (!mode) return;
+    setEditing(null);
+    setConfirm({ mode, name: presetName('paymentMode', mode), ...countUsage(db, { paymentModeId: mode.id }) });
+  };
 
   const save = (d: ItemDraft) => {
     if (!editing) return;
@@ -68,8 +80,18 @@ export default function PaymentModesScreen() {
         initial={editing?.draft ?? null}
         withColor={false}
         showPot={showPot}
+        onDelete={editing?.mode ? askDelete : undefined}
+        deleteState={editing?.mode ? deletePlan(editing.mode, 'paymentMode', rows.length) : undefined}
         onSave={save}
         onDismiss={() => setEditing(null)}
+      />
+      <ConfirmDeleteDialog
+        target={confirm}
+        onDismiss={() => setConfirm(null)}
+        onConfirm={() => {
+          if (confirm) deleteWithUndo(confirm.mode.id, confirm.name, 'paymentMode');
+          setConfirm(null);
+        }}
       />
       <Snackbar visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
         {t('manage.restored', { count: restored ?? 0 })}

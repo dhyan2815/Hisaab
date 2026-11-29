@@ -167,7 +167,13 @@
     "restoreModes": "Restore default payment modes",
     "restored_one": "{{count}} default restored",
     "restored_other": "{{count}} defaults restored",
-    "dragHandle": "Drag to reorder"
+    "dragHandle": "Drag to reorder",
+    "delete": "Delete",
+    "deleted": "Deleted",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "deleteBody": "{{entries}} entries and {{budgets}} budgets use it. Old entries keep its name.",
+    "otherPermanent": "\"Other\" is always kept, so there's a place for anything. You can still rename, recolour or reorder it.",
+    "lastMode": "Keep at least one payment mode."
   },
   "balance": {
     "opening": "Opening balance",

@@ -7,6 +7,8 @@ import Animated, { cancelAnimation, FadeIn, FadeOut, Easing, useAnimatedStyle, u
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { restoreEntry, softDeleteEntry } from '../db/repo/entries';
 import { restoreTransfer, softDeleteTransfer } from '../db/repo/transfers';
+import { deleteCategory, restoreCategory } from '../db/repo/categories';
+import { deletePaymentMode, restorePaymentMode } from '../db/repo/paymentModes';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { useDb } from '../state/DbProvider';
 import { useT } from '../theme/theme';
@@ -19,7 +21,7 @@ const UNDO_MS = 5000;
 const ABOVE_TABS = 100;
 
 /** What a soft delete hit: an entry, or a transfer between pots (#19). */
-export type Deletable = 'entry' | 'transfer';
+export type Deletable = 'entry' | 'transfer' | 'category' | 'paymentMode';
 
 const UndoContext = createContext<{ deleteWithUndo: (id: string, what?: string, kind?: Deletable) => void } | null>(null);
 
@@ -32,18 +34,23 @@ export function useUndoDelete() {
 /** Soft-deletes at once and offers Undo for 5 s. Lives above the Add sheet so it outlives it. */
 export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   const { db } = useDb();
-  const [deleted, setDeleted] = useState<{ id: string; what?: string; kind: Deletable } | null>(null);
+  const [deleted, setDeleted] = useState<{ id: string; what?: string; kind: Deletable; budgetIds?: string[] } | null>(null);
 
   const deleteWithUndo = useCallback((id: string, what?: string, kind: Deletable = 'entry') => {
-    (kind === 'transfer' ? softDeleteTransfer : softDeleteEntry)(db, id);
+    let budgetIds: string[] | undefined;
+    if (kind === 'category') budgetIds = deleteCategory(db, id).budgetIds; // its budget goes too; Undo restores both
+    else if (kind === 'paymentMode') deletePaymentMode(db, id);
+    else (kind === 'transfer' ? softDeleteTransfer : softDeleteEntry)(db, id);
     haptic('medium');
-    setDeleted({ id, what, kind });
+    setDeleted({ id, what, kind, budgetIds });
     void afterEntryWrite(db);
   }, [db]);
 
   const undo = useCallback(() => {
     if (!deleted) return;
-    (deleted.kind === 'transfer' ? restoreTransfer : restoreEntry)(db, deleted.id);
+    if (deleted.kind === 'category') restoreCategory(db, deleted.id, deleted.budgetIds);
+    else if (deleted.kind === 'paymentMode') restorePaymentMode(db, deleted.id);
+    else (deleted.kind === 'transfer' ? restoreTransfer : restoreEntry)(db, deleted.id);
     setDeleted(null);
     void afterEntryWrite(db);
   }, [db, deleted]);
@@ -76,7 +83,7 @@ function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletabl
     };
   }, [reduce, left, onDone]);
   const drain = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
-  const head = kind === 'transfer' ? t('move.deleted') : t('common.entryDeleted');
+  const head = kind === 'transfer' ? t('move.deleted') : kind === 'entry' ? t('common.entryDeleted') : t('manage.deleted');
   const label = what ? `${head} · ${what}` : head;
   return (
     <Animated.View
