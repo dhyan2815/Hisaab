@@ -154,9 +154,6 @@
     "name": "નામ",
     "icon": "આઇકન",
     "color": "રંગ",
-    "hidden": "છુપાવેલ",
-    "hide": "છુપાવો",
-    "show": "બતાવો",
     "moveUp": "ઉપર ખસેડો",
     "moveDown": "નીચે ખસેડો",
     "addCategory": "કેટેગરી ઉમેરો",
@@ -164,9 +161,13 @@
     "addPaymentMode": "ચુકવણીની રીત ઉમેરો",
     "editPaymentMode": "ચુકવણીની રીત બદલો",
     "new": "નવું",
-    "hiddenHint": "છુપાવેલું · જૂની એન્ટ્રીઓ પર રહે છે",
     "preview": "યાદી અને ચિપમાં પૂર્વાવલોકન",
-    "pot": "આમાં ગણાય"
+    "pot": "આમાં ગણાય",
+    "restoreCategories": "મૂળ કેટેગરી પાછી લાવો",
+    "restoreModes": "મૂળ ચુકવણી રીતો પાછી લાવો",
+    "restored_one": "{{count}} મૂળ પાછી આવી",
+    "restored_other": "{{count}} મૂળ પાછી આવી",
+    "dragHandle": "ક્રમ બદલવા ખેંચો"
   },
   "balance": {
     "opening": "શરૂઆતનું બેલેન્સ",
@@ -212,7 +213,6 @@
     "monthlySummaryHint": "દર મહિનાની 1 તારીખે, 9:00 AM",
     "catCount": "{{expense}} ખર્ચ · {{income}} આવક",
     "modeCount": "{{count}} રીતો",
-    "modeCountHidden": "{{count}} રીતો, {{hidden}} છુપાવેલી",
     "budgetOverallPlus": "કુલ + {{count}} કેટેગરી",
     "budgetCount": "{{count}} કેટેગરી",
     "favCount": "{{count}} સેવ કરેલા",

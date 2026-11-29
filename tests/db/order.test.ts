@@ -26,24 +26,24 @@ describe('moveTo', () => {
 test('reorderCategories moves within one type, over live rows only', () => {
   const db = createTestDb();
   seedPresets(db, 'u1');
-  const before = listCategories(db, { type: 'expense', includeHidden: true });
+  const before = listCategories(db, { type: 'expense' });
   deleteCategory(db, before[1].id);
   const gone = db.select().from(categories).where(eq(categories.id, before[1].id)).get()!;
-  const incomeBefore = listCategories(db, { type: 'income', includeHidden: true });
+  const incomeBefore = listCategories(db, { type: 'income' });
   reorderCategories(db, 'expense', 0, 2); // live: [b0, b2, b3, …] → b0 moves after b3
-  const after = listCategories(db, { type: 'expense', includeHidden: true });
+  const after = listCategories(db, { type: 'expense' });
   expect(after.map((c) => c.id).slice(0, 3)).toEqual([before[2].id, before[3].id, before[0].id]);
   expect(after.map((c) => c.sortOrder)).toEqual(after.map((_, i) => i));
   const goneAfter = db.select().from(categories).where(eq(categories.id, before[1].id)).get()!;
   expect(goneAfter.sortOrder).toBe(gone.sortOrder);
   expect(goneAfter.updatedAt).toBe(gone.updatedAt);
-  expect(listCategories(db, { type: 'income', includeHidden: true })).toEqual(incomeBefore);
+  expect(listCategories(db, { type: 'income' })).toEqual(incomeBefore);
 });
 
 test('reorderPaymentModes', () => {
   const db = createTestDb();
   seedPresets(db, 'u1');
-  const before = listPaymentModes(db, { includeHidden: true }).map((m) => m.id);
+  const before = listPaymentModes(db).map((m) => m.id);
   reorderPaymentModes(db, 4, 0);
-  expect(listPaymentModes(db, { includeHidden: true }).map((m) => m.id)).toEqual([before[4], ...before.slice(0, 4)]);
+  expect(listPaymentModes(db).map((m) => m.id)).toEqual([before[4], ...before.slice(0, 4)]);
 });

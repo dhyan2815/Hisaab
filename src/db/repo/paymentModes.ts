@@ -10,9 +10,9 @@ export type { PaymentMode };
 
 export type PaymentModeInput = { name: string; icon: string; pot?: Pot | null };
 
-export function listPaymentModes(db: AppDb, opts: { includeHidden?: boolean } = {}): PaymentMode[] {
+export function listPaymentModes(db: AppDb): PaymentMode[] {
   return db.select().from(paymentModes)
-    .where(and(isNull(paymentModes.deletedAt), opts.includeHidden ? undefined : eq(paymentModes.hidden, 0)))
+    .where(isNull(paymentModes.deletedAt))
     .orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name))
     .all();
 }
@@ -43,12 +43,9 @@ export function updatePaymentMode(db: AppDb, id: string, patch: Partial<PaymentM
   return row;
 }
 
-export function setPaymentModeHidden(db: AppDb, id: string, hidden: boolean): void {
-  db.update(paymentModes).set({ hidden: hidden ? 1 : 0, updatedAt: nowIso(), dirty: 1 }).where(eq(paymentModes.id, id)).run();
-}
 
 export function movePaymentMode(db: AppDb, id: string, dir: -1 | 1): void {
-  const changes = reorder(listPaymentModes(db, { includeHidden: true }), id, dir);
+  const changes = reorder(listPaymentModes(db), id, dir);
   const now = nowIso();
   db.transaction((tx) => {
     for (const r of changes) tx.update(paymentModes).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(paymentModes.id, r.id)).run();
@@ -76,7 +73,7 @@ export function restoreDefaultPaymentModes(db: AppDb): number {
 
 /** Drag-and-drop over live payment modes (sorted as shown). One transaction; only moved rows get dirty. */
 export function reorderPaymentModes(db: AppDb, from: number, to: number): void {
-  const changes = moveTo(listPaymentModes(db, { includeHidden: true }), from, to);
+  const changes = moveTo(listPaymentModes(db), from, to);
   const now = nowIso();
   db.transaction((tx) => {
     for (const r of changes) tx.update(paymentModes).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(paymentModes.id, r.id)).run();

@@ -47,13 +47,20 @@ export const potSetupDefaults = (currentTotalPaise: number | null, today: string
 });
 
 type PotSettings = {
-  potsEnabled: number | null; balanceEnabled: number;
+  potsEnabled: number | null; balanceEnabled: number; openingBalancePaise: number; balanceStartDate: string | null;
   cashOpeningPaise: number | null; cashStartDate: string | null; onlineOpeningPaise: number | null; onlineStartDate: string | null;
 };
 
-/** The pot openings to show balances from, or null when tracking is off or the pots aren't set up yet. */
+/**
+ * The pot openings to show balances from, or null when pot or balance tracking is off.
+ * Pots switched on but never set up (e.g. balance turned on after pots, so the setup dialog never showed):
+ * the single opening counts as Online and Cash starts at ₹0, both from the balance start date, so the split
+ * and the per-pot numbers still show and the total equals the single balance.
+ */
 export function potOpenings(s: PotSettings): PotOpenings | null {
+  if (!s.potsEnabled || !s.balanceEnabled) return null;
   const { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od } = s;
-  if (!s.potsEnabled || !s.balanceEnabled || c == null || !cd || o == null || !od) return null;
-  return { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od };
+  if (c != null && cd && o != null && od) return { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od };
+  if (!s.balanceStartDate) return null;
+  return { cashOpeningPaise: 0, cashStartDate: s.balanceStartDate, onlineOpeningPaise: s.openingBalancePaise, onlineStartDate: s.balanceStartDate };
 }

@@ -9,12 +9,11 @@ export type { Category };
 
 export type CategoryInput = { name: string; type: EntryType; icon: string; color: string };
 
-export function listCategories(db: AppDb, opts: { type?: EntryType; includeHidden?: boolean } = {}): Category[] {
+export function listCategories(db: AppDb, opts: { type?: EntryType } = {}): Category[] {
   return db.select().from(categories)
     .where(and(
       isNull(categories.deletedAt),
       opts.type ? eq(categories.type, opts.type) : undefined,
-      opts.includeHidden ? undefined : eq(categories.hidden, 0),
     ))
     .orderBy(asc(categories.sortOrder), asc(categories.name))
     .all();
@@ -46,15 +45,12 @@ export function updateCategory(db: AppDb, id: string, patch: Partial<Omit<Catego
   return row;
 }
 
-export function setCategoryHidden(db: AppDb, id: string, hidden: boolean): void {
-  db.update(categories).set({ hidden: hidden ? 1 : 0, updatedAt: nowIso(), dirty: 1 }).where(eq(categories.id, id)).run();
-}
 
 /** Up (-1) / down (+1) within the category's own type. */
 export function moveCategory(db: AppDb, id: string, dir: -1 | 1): void {
   const c = db.select().from(categories).where(eq(categories.id, id)).get();
   if (!c) return;
-  const changes = reorder(listCategories(db, { type: c.type, includeHidden: true }), id, dir);
+  const changes = reorder(listCategories(db, { type: c.type }), id, dir);
   const now = nowIso();
   db.transaction((tx) => {
     for (const r of changes) tx.update(categories).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(categories.id, r.id)).run();
@@ -109,7 +105,7 @@ export function countUsage(db: AppDb, ref: { categoryId: string } | { paymentMod
 
 /** Drag-and-drop within one type's live categories (sorted as shown). One transaction; only moved rows get dirty. */
 export function reorderCategories(db: AppDb, type: EntryType, from: number, to: number): void {
-  const changes = moveTo(listCategories(db, { type, includeHidden: true }), from, to);
+  const changes = moveTo(listCategories(db, { type }), from, to);
   const now = nowIso();
   db.transaction((tx) => {
     for (const r of changes) tx.update(categories).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(categories.id, r.id)).run();

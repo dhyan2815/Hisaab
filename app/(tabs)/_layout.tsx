@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, StyleSheet, ToastAndroid, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNeedsOnboarding } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { headerOptions } from '../../src/ui/header';
@@ -27,6 +28,8 @@ export default function TabLayout() {
   const { colors, font } = theme;
   const needsOnboarding = useNeedsOnboarding();
   const owner = ownerTab(usePathname());
+  // A fixed height ignores the system nav bar: 3-button nav (~48dp) squeezed the tabs into it. Grow by the inset.
+  const { bottom } = useSafeAreaInsets();
 
   // At the root of history, Back shows a toast first and only exits on a second press within 2 s.
   useEffect(() => {
@@ -81,7 +84,7 @@ export default function TabLayout() {
         ...headerOptions(theme),
         animation: 'fade',
         transitionSpec: { animation: 'timing', config: { duration: MOTION.fast } },
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 86, paddingTop: 10, elevation: 0 },
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 66 + bottom, paddingTop: 10, paddingBottom: bottom, elevation: 0 },
       }}
     >
       <Tabs.Screen name="index" options={tab('index', 'home-outline', t('tabs.home'))} />
