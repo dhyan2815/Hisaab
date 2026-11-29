@@ -99,37 +99,36 @@ function DragRow({ index, shared, scrollRef, onLift, onDrop, onLayoutHeight, ren
   const { colors } = useT();
   const { active, target, dragY, rowH, startScroll, scroll, count, reduce } = shared;
 
-  const callbacks = {
-    onActivate: () => {
-      'worklet';
-      active.value = index;
-      target.value = index;
-      dragY.value = 0;
-      startScroll.value = scroll.value;
-      scheduleOnRN(onLift);
-    },
-    onUpdate: (e: { translationY: number; absoluteY: number }) => {
-      'worklet';
-      dragY.value = e.translationY + (scroll.value - startScroll.value);
-      target.value = dragTarget(index, dragY.value, rowH.value, count);
-      const box = measure(scrollRef);
-      if (!box) return;
-      if (e.absoluteY < box.pageY + EDGE) scrollTo(scrollRef, 0, Math.max(0, scroll.value - SCROLL_STEP), false);
-      else if (e.absoluteY > box.pageY + box.height - EDGE) scrollTo(scrollRef, 0, scroll.value + SCROLL_STEP, false);
-    },
-    onDeactivate: () => {
-      'worklet';
-      const from = active.value;
-      const to = target.value;
-      if (from === to) {
-        active.value = -1;
-        dragY.value = 0;
-      }
-      scheduleOnRN(onDrop, from, to);
-    },
+  const onActivate = () => {
+    'worklet';
+    active.value = index;
+    target.value = index;
+    dragY.value = 0;
+    startScroll.value = scroll.value;
+    scheduleOnRN(onLift);
   };
-  const handlePan = usePanGesture(callbacks);
-  const rowPan = usePanGesture({ ...callbacks, activateAfterLongPress: LONG_PRESS_MS });
+  const onUpdate = (e: { translationY: number; absoluteY: number }) => {
+    'worklet';
+    dragY.value = e.translationY + (scroll.value - startScroll.value);
+    target.value = dragTarget(index, dragY.value, rowH.value, count);
+    const box = measure(scrollRef);
+    if (!box) return;
+    if (e.absoluteY < box.pageY + EDGE) scrollTo(scrollRef, 0, Math.max(0, scroll.value - SCROLL_STEP), false);
+    else if (e.absoluteY > box.pageY + box.height - EDGE) scrollTo(scrollRef, 0, scroll.value + SCROLL_STEP, false);
+  };
+  const onDeactivate = () => {
+    'worklet';
+    const from = active.value;
+    const to = target.value;
+    if (from === to) {
+      active.value = -1;
+      dragY.value = 0;
+    }
+    scheduleOnRN(onDrop, from, to);
+  };
+  // Worklets Babel plugin rejects object spread in gesture hook args: list props explicitly.
+  const handlePan = usePanGesture({ onActivate, onUpdate, onDeactivate });
+  const rowPan = usePanGesture({ onActivate, onUpdate, onDeactivate, activateAfterLongPress: LONG_PRESS_MS });
 
   const style = useAnimatedStyle(() => {
     const lifted = active.value === index;
