@@ -405,5 +405,15 @@
     "cash": "Cash",
     "online": "Online",
     "all": "All"
+  },
+  "move": {
+    "title": "Move money",
+    "editTitle": "Edit transfer",
+    "swap": "Swap direction",
+    "save": "Save",
+    "delete": "Delete transfer",
+    "deleted": "Transfer deleted",
+    "label": "{{from}} → {{to}}",
+    "hint": "Not income or spending"
   }
 }

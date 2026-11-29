@@ -2,7 +2,7 @@ import en from '../../src/i18n/en.json';
 import gu from '../../src/i18n/gu.json';
 
 /** Same in both languages: brand-like words, and the confirm word (typed on any keyboard). */
-const ALLOW_SAME = new Set(['paymentMode.upi', 'account.confirmWord']);
+const ALLOW_SAME = new Set(['paymentMode.upi', 'account.confirmWord', 'move.label']);
 
 type Tree = { [k: string]: string | Tree };
 const flat = (o: Tree, p = ''): [string, string][] =>

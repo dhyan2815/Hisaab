@@ -12,6 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
+import { MoveMoneyProvider } from '../src/components/MoveMoneySheet';
 import { LaunchOverlay } from '../src/components/LaunchOverlay';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { formatINR } from '../src/lib/money';
@@ -142,10 +143,12 @@ function ThemedApp() {
         <UndoDeleteProvider>
           <BottomSheetModalProvider>
             <AddSheetProvider>
+              <MoveMoneyProvider>
               <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               </Stack>
+              </MoveMoneyProvider>
             </AddSheetProvider>
           </BottomSheetModalProvider>
         </UndoDeleteProvider>

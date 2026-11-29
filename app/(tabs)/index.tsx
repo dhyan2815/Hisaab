@@ -15,11 +15,13 @@ import type { Entry } from '../../src/db/schema';
 import { computeBalance } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import { useMoveMoney } from '../../src/components/MoveMoneySheet';
+import { TransferRow } from '../../src/components/TransferRow';
 import { budgetProgress } from '../../src/domain/budgets';
-import { dailySpend, groupByDay } from '../../src/domain/home';
+import { dailySpend, dayRows, type DayRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
-import { byId, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
+import { byId, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT, type AppTheme } from '../../src/theme/theme';
@@ -35,7 +37,7 @@ const RECENT = 30;
 const TREND_DAYS = 14;
 const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
-type Row = { kind: 'day'; date: string; net: number } | { kind: 'entry'; entry: Entry };
+type Row = DayRow<Entry>;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -76,10 +78,11 @@ export default function HomeScreen() {
   }, [trendEntries, today]);
   const trend = useMemo(() => dailySpend(trendEntries, today, TREND_DAYS), [trendEntries, today]);
 
-  const rows = useMemo<Row[]>(
-    () => groupByDay(recent).flatMap((g) => [{ kind: 'day' as const, date: g.date, net: g.netPaise }, ...g.entries.map((entry) => ({ kind: 'entry' as const, entry }))]),
-    [recent],
-  );
+  // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking is off.
+  const oldest = recent.length === RECENT ? recent[recent.length - 1].occurredDate : undefined;
+  const transfers = useLiveTransfers(settings.potsEnabled ? { from: oldest } : { from: '9999-12-31' });
+  const rows = useMemo<Row[]>(() => dayRows(recent, transfers), [recent, transfers]);
+  const { openMoveMoney } = useMoveMoney();
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
@@ -163,7 +166,7 @@ export default function HomeScreen() {
       ) : (
         <FlashList
           data={rows}
-          keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.entry.id)}
+          keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.kind === 'entry' ? r.entry.id : `t${r.transfer.id}`)}
           getItemType={(r) => r.kind}
           contentContainerStyle={styles.listPad}
           ListHeaderComponent={header}
@@ -171,6 +174,10 @@ export default function HomeScreen() {
           renderItem={({ item }) =>
             item.kind === 'day' ? (
               <DayHeader label={dayLabel(item.date)} net={item.net} />
+            ) : item.kind === 'transfer' ? (
+              <Animated.View entering={entering}>
+                <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
+              </Animated.View>
             ) : (
               <Animated.View entering={entering}>
                 <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
