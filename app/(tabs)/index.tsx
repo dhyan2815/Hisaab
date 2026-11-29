@@ -1,35 +1,51 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FlashList } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Card, IconButton, Text, useTheme } from 'react-native-paper';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { IconButton, Text, TouchableRipple } from 'react-native-paper';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
+import { BudgetBar } from '../../src/components/BudgetBar';
+import { Sparkline } from '../../src/components/charts/Sparkline';
+import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
 import type { Entry } from '../../src/db/schema';
-import { BudgetBar } from '../../src/components/BudgetBar';
 import { computeBalance } from '../../src/domain/balance';
 import { budgetProgress } from '../../src/domain/budgets';
-import { istMonthRange } from '../../src/lib/dates';
-import { byId, useLiveCategories, useLiveEntries, useLiveBudgets, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
+import { dailySpend, groupByDay } from '../../src/domain/home';
+import { dayLong, dayShort } from '../../src/i18n';
+import { addDays, istMonthRange } from '../../src/lib/dates';
+import { byId, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
+import { useShowSkeleton, useSync } from '../../src/sync/useSync';
+import { useT, type AppTheme } from '../../src/theme/theme';
+import { RADIUS } from '../../src/theme/tokens';
+import { AddFab } from '../../src/ui/AddFab';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
+import { HeaderTitle } from '../../src/ui/header';
+import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
-import { useShowSkeleton } from '../../src/sync/useSync';
 import { Skeleton } from '../../src/ui/Skeleton';
 
-const RECENT = 20;
+const RECENT = 30;
+const TREND_DAYS = 14;
+const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
+
+type Row = { kind: 'day'; date: string; net: number } | { kind: 'entry'; entry: Entry };
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const theme = useT();
+  const { colors, font } = theme;
   const { duration } = useMotion();
   const { openAddSheet } = useAddSheet();
   const today = useISTToday();
-  const todayEntries = useLiveEntries({ from: today, to: today });
+  const trendEntries = useLiveEntries({ from: addDays(today, -(TREND_DAYS - 1)), to: today });
   const recent = useLiveEntries(undefined, RECENT);
   const settings = useLiveSettings();
+  const { status } = useSync();
   const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
   // Off → a filter that matches nothing, so no rows are loaded for the balance.
   const balanceEntries = useLiveEntries(balanceOn ? { from: settings.balanceStartDate! } : { from: '9999-12-31' });
@@ -37,7 +53,8 @@ export default function HomeScreen() {
     () => (balanceOn ? computeBalance(settings.openingBalancePaise, settings.balanceStartDate!, balanceEntries) : 0),
     [balanceOn, settings.openingBalancePaise, settings.balanceStartDate, balanceEntries],
   );
-  const overall = useLiveBudgets().find((b) => b.categoryId === null);
+  const budgets = useLiveBudgets();
+  const overall = budgets.find((b) => b.categoryId === null);
   const month = istMonthRange(today.slice(0, 7));
   // No overall budget → a filter that matches nothing.
   const monthEntries = useLiveEntries(overall ? { from: month.startDate, to: month.endDate } : { from: '9999-12-31' });
@@ -48,80 +65,140 @@ export default function HomeScreen() {
   const totals = useMemo(() => {
     let inP = 0;
     let outP = 0;
-    for (const e of todayEntries) e.type === 'income' ? (inP += e.amountPaise) : (outP += e.amountPaise);
+    for (const e of trendEntries) if (e.occurredDate === today) e.type === 'income' ? (inP += e.amountPaise) : (outP += e.amountPaise);
     return { inP, outP };
-  }, [todayEntries]);
+  }, [trendEntries, today]);
+  const trend = useMemo(() => dailySpend(trendEntries, today, TREND_DAYS), [trendEntries, today]);
+
+  const rows = useMemo<Row[]>(
+    () => groupByDay(recent).flatMap((g) => [{ kind: 'day' as const, date: g.date, net: g.netPaise }, ...g.entries.map((entry) => ({ kind: 'entry' as const, entry }))]),
+    [recent],
+  );
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
+  const dayLabel = useCallback((date: string) => {
+    const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
+    return prefix ? `${prefix} · ${dayShort(date, t)}` : dayShort(date, t);
+  }, [today, t]);
 
-  const entering = FadeInDown.duration(duration(MOTION.base));
   const skeleton = useShowSkeleton();
+  const entering = FadeIn.duration(duration(MOTION.base));
+  const syncLabel = status === 'idle' ? t('sync.title') : t(`sync.${status}`);
 
-  if (skeleton) return <Skeleton rows={6} />;
+  const header = (
+    <View style={styles.header}>
+      {balanceOn && (
+        <View>
+          <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
+          {/* Overdraft shows in the expense colour with a minus sign. */}
+          <AnimatedAmount
+            paise={Math.abs(balance)}
+            prefix={balance < 0 ? '−' : ''}
+            type={balance < 0 ? 'expense' : undefined}
+            style={styles.balance}
+          />
+          <Sparkline values={trend} color={colors.primary} label={t('home.spendTrend')} />
+        </View>
+      )}
+      <View style={styles.cards}>
+        <TodayCard label={`${t('home.today')} · ${t('home.in')}`} paise={totals.inP} type="income" theme={theme} />
+        <TodayCard label={`${t('home.today')} · ${t('home.out')}`} paise={totals.outP} type="expense" theme={theme} />
+      </View>
+      {overall && (
+        <BudgetBar compact label={t('budgets.month')} spentPaise={overallSpent} limitPaise={overall.limitPaise} />
+      )}
+      {budgets.length === 0 && (
+        <TouchableRipple
+          accessibilityRole="link"
+          borderless
+          onPress={() => router.push('/settings/budgets')}
+          style={[styles.nudge, { backgroundColor: colors.primaryContainer }]}
+        >
+          <View style={styles.nudgeRow}>
+            <MaterialCommunityIcons name="target" size={24} color={colors.onPrimaryContainer} />
+            <View style={styles.flex}>
+              <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.bold, fontSize: 15 }}>{t('home.budgetNudge')}</Text>
+              <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.regular, fontSize: 13 }}>{t('home.budgetNudgeHint')}</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={20} color={colors.onPrimaryContainer} />
+          </View>
+        </TouchableRipple>
+      )}
+    </View>
+  );
+
   return (
-    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Tabs.Screen
         options={{
+          headerTitle: () => <HeaderTitle title={t('tabs.home')} subtitle={dayLong(today, t)} theme={theme} />,
           headerRight: () => (
-            <IconButton icon="magnify" accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+            <View style={styles.actions}>
+              <IconButton
+                icon={SYNC_ICON[status]}
+                iconColor={status === 'error' ? colors.expense : colors.ink}
+                accessibilityLabel={t('home.backupStatus', { status: syncLabel })}
+                onPress={() => router.navigate('/settings')}
+              />
+              <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+            </View>
           ),
         }}
       />
-      <FlashList
-        data={recent}
-        keyExtractor={(e) => e.id}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            {balanceOn && (
-              <Card mode="contained">
-                <Card.Content>
-                  <Text variant="labelLarge">{t('home.balance')}</Text>
-                  {/* Overdraft shows red (expense colour), otherwise green. */}
-                  <AnimatedAmount paise={Math.abs(balance)} type={balance < 0 ? 'expense' : 'income'} style={styles.balance} />
-                </Card.Content>
-              </Card>
-            )}
-            <Card mode="contained">
-              <Card.Content style={styles.todayRow}>
-                <Text variant="titleMedium">{t('home.today')}</Text>
-                <View style={styles.total}>
-                  <Text variant="labelMedium">{t('home.in')}</Text>
-                  <AnimatedAmount paise={totals.inP} type="income" style={styles.amount} />
-                </View>
-                <View style={styles.total}>
-                  <Text variant="labelMedium">{t('home.out')}</Text>
-                  <AnimatedAmount paise={totals.outP} type="expense" style={styles.amount} />
-                </View>
-              </Card.Content>
-            </Card>
-            {overall && (
-              <Card mode="contained">
-                <Card.Content>
-                  <BudgetBar label={t('budgets.month')} spentPaise={overallSpent} limitPaise={overall.limitPaise} />
-                </Card.Content>
-              </Card>
-            )}
-            <Text variant="titleSmall" style={styles.section}>{t('home.recent')}</Text>
+      {skeleton ? (
+        <View>
+          <View accessibilityRole="alert" style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
+            <MaterialCommunityIcons name="cloud-download-outline" size={20} color={colors.ink} />
+            <Text style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 14 }]}>{t('home.restoring')}</Text>
           </View>
-        }
-        ListEmptyComponent={<Text style={styles.empty}>{t('home.empty')}</Text>}
-        renderItem={({ item }) => (
-          <Animated.View entering={entering}>
-            <EntryRow entry={item} category={cats.get(item.categoryId)} mode={modes.get(item.paymentModeId)} onPress={onPress} />
-          </Animated.View>
-        )}
-      />
+          <Skeleton rows={5} />
+        </View>
+      ) : (
+        <FlashList
+          data={rows}
+          keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.entry.id)}
+          getItemType={(r) => r.kind}
+          contentContainerStyle={styles.listPad}
+          ListHeaderComponent={header}
+          ListEmptyComponent={<LedgerEmpty title={t('home.empty')} hint={t('home.emptyHint')} />}
+          renderItem={({ item }) =>
+            item.kind === 'day' ? (
+              <DayHeader label={dayLabel(item.date)} net={item.net} />
+            ) : (
+              <Animated.View entering={entering}>
+                <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+              </Animated.View>
+            )
+          }
+        />
+      )}
+      <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
+    </View>
+  );
+}
+
+function TodayCard({ label, paise, type, theme }: { label: string; paise: number; type: 'income' | 'expense'; theme: AppTheme }) {
+  const { colors, font } = theme;
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
+      <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
+      <AnimatedAmount paise={paise} type={type} prefix={type === 'expense' ? '−' : ''} style={styles.cardAmount} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { padding: 16, gap: 12 },
-  todayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  total: { alignItems: 'flex-end' },
-  amount: { fontSize: 18, fontWeight: '600' },
-  balance: { fontSize: 28, fontWeight: '700' },
-  section: { marginTop: 4 },
-  empty: { textAlign: 'center', padding: 32 },
+  flex: { flex: 1 },
+  actions: { flexDirection: 'row', marginRight: 4 },
+  header: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
+  caps: { fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
+  balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
+  cards: { flexDirection: 'row', gap: 8 },
+  card: { flex: 1, borderWidth: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 8 },
+  cardAmount: { fontSize: 19 },
+  nudge: { borderRadius: RADIUS.card, paddingVertical: 14, paddingHorizontal: 16 },
+  nudgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
+  listPad: { paddingBottom: 96 },
 });

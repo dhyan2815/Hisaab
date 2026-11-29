@@ -1,11 +1,15 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Avatar, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 import type { Category, Entry, PaymentMode } from '../db/schema';
 import { presetName } from '../i18n';
 import { formatISTTime } from '../lib/dates';
 import { formatSignedINR } from '../lib/money';
-import { useAppColors } from '../theme/theme';
+import { useT } from '../theme/theme';
+import { avatarColors } from '../ui/avatar';
+
+type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 type Props = {
   entry: Entry;
@@ -14,26 +18,24 @@ type Props = {
   onPress?: (e: Entry) => void;
 };
 
+/** Ledger row: tinted category avatar, name, "note · mode · time", signed amount. Hairline below. */
 export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress }: Props) {
-  const theme = useTheme();
-  const colors = useAppColors();
-  const sub = [mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
+  const { colors, font, dark } = useT();
+  const av = avatarColors(category?.color ?? colors.muted, dark);
+  const sub = [entry.note, mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
   return (
-    <TouchableRipple onPress={onPress && (() => onPress(entry))} style={styles.row}>
+    <TouchableRipple onPress={onPress && (() => onPress(entry))} style={[styles.row, { borderBottomColor: colors.hairline }]}>
       <View style={styles.inner}>
-        <Avatar.Icon
-          size={40}
-          icon={category?.icon ?? 'help'}
-          color="#fff"
-          style={{ backgroundColor: category?.color ?? theme.colors.outline }}
-        />
-        <View style={styles.mid}>
-          <Text variant="titleMedium" numberOfLines={1}>{category ? presetName('category', category) : '—'}</Text>
-          <Text variant="bodySmall" numberOfLines={1} style={{ color: theme.colors.onSurfaceVariant }}>
-            {entry.note ? `${entry.note} · ${sub}` : sub}
-          </Text>
+        <View style={[styles.avatar, { backgroundColor: av.bg }]}>
+          <MaterialCommunityIcons name={(category?.icon ?? 'help') as Icon} size={20} color={av.fg} />
         </View>
-        <Text variant="titleMedium" style={{ color: entry.type === 'expense' ? colors.expense : colors.income }}>
+        <View style={styles.mid}>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>
+            {category ? presetName('category', category) : '—'}
+          </Text>
+          <Text numberOfLines={1} style={[styles.sub, { color: colors.muted, fontFamily: font.regular }]}>{sub}</Text>
+        </View>
+        <Text style={[styles.amount, { color: entry.type === 'expense' ? colors.expense : colors.income, fontFamily: font.num.semibold }]}>
           {formatSignedINR(entry.amountPaise, entry.type)}
         </Text>
       </View>
@@ -42,7 +44,11 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
 });
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: 16, paddingVertical: 10 },
+  row: { paddingHorizontal: 20, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth },
   inner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mid: { flex: 1 },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  mid: { flex: 1, gap: 2 },
+  title: { fontSize: 16, lineHeight: 20 },
+  sub: { fontSize: 13, lineHeight: 17 },
+  amount: { fontSize: 16, fontVariant: ['tabular-nums'] },
 });

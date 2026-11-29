@@ -1,33 +1,59 @@
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { ProgressBar, Text, useTheme } from 'react-native-paper';
+import { Text } from 'react-native-paper';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { formatINR } from '../lib/money';
-import { useAppColors } from '../theme/theme';
+import { useT } from '../theme/theme';
+import { EASE, MOTION, useMotion } from '../ui/motion';
 
-/** Label, "₹spent of ₹limit", and a bar: primary < 80%, tertiary ≥ 80%, expense red ≥ 100%. */
-export const BudgetBar = memo(function BudgetBar({ label, spentPaise, limitPaise }: { label: string; spentPaise: number; limitPaise: number }) {
+/**
+ * Label + "N% used" badge, a bar, "₹spent of ₹limit". Bar is primary below 80%, warning amber
+ * from 80%, expense red from 100%. `compact` (Home): label and amount on one line, 6 dp bar.
+ */
+export const BudgetBar = memo(function BudgetBar({ label, spentPaise, limitPaise, compact = false }: {
+  label: string; spentPaise: number; limitPaise: number; compact?: boolean;
+}) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const colors = useAppColors();
+  const { colors, font } = useT();
+  const { duration } = useMotion();
   const ratio = spentPaise / limitPaise;
-  const color = ratio >= 1 ? colors.expense : ratio >= 0.8 ? theme.colors.tertiary : theme.colors.primary;
+  const pct = Math.round(ratio * 100);
+  const bar = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warnBar : colors.primary;
+  const tone = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warn : colors.muted;
+  const fill = useSharedValue(0);
+  useEffect(() => {
+    fill.value = withTiming(Math.min(ratio, 1), { duration: duration(MOTION.base), easing: EASE });
+  }, [ratio, duration, fill]);
+  // ponytail: animates width (layout) on the UI thread; switch to scaleX if long budget lists jank.
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+  const amounts = t('budgets.of', { spent: formatINR(spentPaise), limit: formatINR(limitPaise) });
   return (
-    <View style={styles.wrap} accessible accessibilityLabel={`${label}: ${Math.round(ratio * 100)}%`}>
+    <View style={styles.wrap} accessible accessibilityLabel={`${label}: ${pct}%`}>
       <View style={styles.row}>
-        <Text variant="labelLarge" style={styles.flex} numberOfLines={1}>{label}</Text>
-        <Text variant="bodySmall" style={{ color: ratio >= 1 ? colors.expense : theme.colors.onSurfaceVariant }}>
-          {t('budgets.of', { spent: formatINR(spentPaise), limit: formatINR(limitPaise) })}
+        <Text style={[styles.flex, { color: compact ? colors.muted : colors.ink, fontFamily: compact ? font.medium : font.semibold, fontSize: compact ? 13 : 15 }]} numberOfLines={1}>
+          {label}
         </Text>
+        {compact ? (
+          <Text style={[styles.num, { color: colors.muted, fontFamily: font.num.medium }]}>{amounts}</Text>
+        ) : ratio >= 0.8 && (
+          <Text style={[styles.badge, { color: tone, backgroundColor: `${bar}38`, fontFamily: font.bold }]}>{t('budgets.used', { pct })}</Text>
+        )}
       </View>
-      <ProgressBar progress={Math.min(ratio, 1)} color={color} style={styles.bar} />
+      <View style={[styles.track, { height: compact ? 6 : 8, backgroundColor: colors.container2 }]}>
+        <Animated.View style={[styles.fill, { backgroundColor: bar }, fillStyle]} />
+      </View>
+      {!compact && <Text style={[styles.num, { color: tone, fontFamily: font.num.medium }]}>{amounts}</Text>}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
+  wrap: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
-  bar: { height: 8, borderRadius: 4 },
+  num: { fontSize: 13, fontVariant: ['tabular-nums'] },
+  badge: { fontSize: 11, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
+  track: { borderRadius: 999, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 999 },
 });

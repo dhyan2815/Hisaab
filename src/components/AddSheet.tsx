@@ -1,40 +1,45 @@
 import {
   BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput,
-  useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
+  useBottomSheetSpringConfigs, useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import {
   createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Button, IconButton, SegmentedButtons, Text, useTheme } from 'react-native-paper';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { IconButton, Text } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { presetName } from '../i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
-import { formatINR, paiseToInput, parseRupeesToPaise } from '../lib/money';
+import { formatINR, groupInput, paiseToInput, parseRupeesToPaise } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
 import { addDays } from '../lib/dates';
 import { useDb, useLiveCategories, useLiveEntries, useLiveFavorites, useLivePaymentModes } from '../state/DbProvider';
 import { useISTToday } from '../state/useISTToday';
 import { Pill } from '../ui/Pill';
-import { useAppColors } from '../theme/theme';
+import { useT } from '../theme/theme';
+import { RADIUS } from '../theme/tokens';
+import { ActionButton } from '../ui/ActionButton';
+import { Segmented } from '../ui/Segmented';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
+import { DateTimeButton } from './DateTimeButton';
 import { Keypad } from './AmountKeypad';
 import { CategoryPicker } from './CategoryPicker';
-import { IstDatePicker, IstTimePicker } from './IstPickers';
+import { IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
 
-export type AddSheetInitial = Partial<EntryInput> & { id?: string };
+export type AddSheetInitial = Partial<EntryInput> & { id?: string; createdAt?: string };
 
 /** Opens an existing entry in edit mode. */
 export const editInitial = (e: Entry): AddSheetInitial => ({
   id: e.id, type: e.type, amountPaise: e.amountPaise, occurredAt: new Date(e.occurredAt),
-  categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note,
+  categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note, createdAt: e.createdAt,
 });
 
 const AddSheetContext = createContext<{ openAddSheet: (initial?: AddSheetInitial) => void } | null>(null);
@@ -50,9 +55,12 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
   const ref = useRef<BottomSheetModal>(null);
   const [initial, setInitial] = useState<AddSheetInitial>({});
   const [openCount, setOpenCount] = useState(0);
-  const theme = useTheme();
-  const { duration } = useMotion();
-  const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base) });
+  const { colors } = useT();
+  const { reduce } = useMotion();
+  // M01: critically damped spring (700 / 1.0); reduce motion → no animation.
+  const spring = useBottomSheetSpringConfigs(MOTION.spring);
+  const instant = useBottomSheetTimingConfigs({ duration: 0 });
+  const animationConfigs = reduce ? instant : spring;
 
   const openAddSheet = useCallback((init: AddSheetInitial = {}) => {
     setInitial(init);
@@ -77,8 +85,8 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
         enablePanDownToClose
         animationConfigs={animationConfigs}
         backdropComponent={backdrop}
-        backgroundStyle={{ backgroundColor: theme.colors.surface }}
-        handleIndicatorStyle={{ backgroundColor: theme.colors.outline }}
+        backgroundStyle={{ backgroundColor: colors.surface, borderRadius: RADIUS.sheet }}
+        handleIndicatorStyle={{ backgroundColor: colors.outline, width: 36 }}
       >
         <AddForm key={openCount} initial={initial} onDone={close} />
       </BottomSheetModal>
@@ -88,8 +96,7 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
 
 function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const colors = useAppColors();
+  const { colors, font } = useT();
   const { db, userId } = useDb();
   const allCats = useLiveCategories();
   const modes = useLivePaymentModes();
@@ -106,7 +113,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   );
   const [note, setNote] = useState(initial.note ?? '');
   const [occurredAt, setOccurredAt] = useState(initial.occurredAt ?? new Date());
-  const [picker, setPicker] = useState<'date' | 'time' | null>(null);
+  const [picker, setPicker] = useState<'time' | null>(null);
   const [favSaved, setFavSaved] = useState(false);
 
   /** Favorite / Repeat last only pre-fill the form; the user still taps Save. */
@@ -137,10 +144,6 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
 
-  const pickedDate = (ymd: string) => {
-    setOccurredAt(istDateTime(ymd, toISTHourMinute(occurredAt)));
-    setPicker('time'); // date, then time
-  };
   const pickedTime = (hhmm: string) => {
     setOccurredAt(istDateTime(toISTDate(occurredAt), hhmm));
     setPicker(null);
@@ -165,7 +168,8 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     if (!initial.id || saved.current) return;
     saved.current = true;
     onDone();
-    deleteWithUndo(initial.id);
+    const cat = cats.find((c) => c.id === selectedCat);
+    deleteWithUndo(initial.id, [cat && presetName('category', cat), paise && formatINR(paise)].filter(Boolean).join(' '));
   };
 
   const saveFavorite = () => {
@@ -179,22 +183,35 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     haptic('success');
   };
 
+  const amountColor = type === 'expense' ? colors.expense : colors.income;
+  const added = initial.createdAt ? new Date(initial.createdAt) : null;
   return (
     <BottomSheetScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <SegmentedButtons
+      {editing && (
+        <View style={styles.editHead}>
+          <Text style={[styles.editTitle, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.editTitle')}</Text>
+          {added && (
+            <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>
+              {t('add.addedAt', { when: `${formatISTDate(added)}, ${formatISTTime(added)}` })}
+            </Text>
+          )}
+        </View>
+      )}
+      <Segmented
         value={type}
         onValueChange={(v) => setType(v as EntryType)}
         buttons={[
-          { value: 'expense', label: t('add.expense') },
-          { value: 'income', label: t('add.income') },
+          { value: 'expense', label: t('add.expense'), icon: 'arrow-top-right' },
+          { value: 'income', label: t('add.income'), icon: 'arrow-bottom-left' },
         ]}
       />
       <Text
-        variant="displaySmall"
-        style={[styles.amount, { color: type === 'expense' ? colors.expense : colors.income }]}
+        style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
         accessibilityLiveRegion="polite"
+        adjustsFontSizeToFit
+        numberOfLines={1}
       >
-        ₹ {amount || '0'}
+        ₹ {groupInput(amount)}
       </Text>
 
       {/* Rows wrap instead of scrolling sideways: the sheet's pan gesture would take the swipe. */}
@@ -230,22 +247,29 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         ))}
       </View>
 
-      <BottomSheetTextInput
-        value={note}
-        onChangeText={setNote}
-        maxLength={NOTE_MAX}
-        placeholder={t('add.note')}
-        placeholderTextColor={theme.colors.onSurfaceVariant}
-        style={[styles.note, { color: theme.colors.onSurface, borderColor: theme.colors.outline }]}
-      />
-      <Button icon="calendar" mode="text" onPress={() => setPicker('date')} style={styles.date}>
-        {`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
-      </Button>
-      <IstDatePicker
-        visible={picker === 'date'}
-        value={toISTDate(occurredAt)}
-        onDismiss={() => setPicker(null)}
-        onConfirm={pickedDate}
+      <View style={[styles.note, { borderColor: colors.outline, backgroundColor: colors.background }]}>
+        <MaterialCommunityIcons name="note-text-outline" size={20} color={colors.muted} />
+        <BottomSheetTextInput
+          value={note}
+          onChangeText={setNote}
+          maxLength={NOTE_MAX}
+          placeholder={t('add.note')}
+          accessibilityLabel={t('add.note')}
+          placeholderTextColor={colors.muted}
+          style={[styles.noteInput, { color: colors.ink, fontFamily: font.medium }]}
+        />
+        <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 12 }}>{`${note.length}/${NOTE_MAX}`}</Text>
+      </View>
+      {/* Date, then time. */}
+      <DateTimeButton
+        mode="date"
+        variant="link"
+        value={occurredAt}
+        onChange={(d) => {
+          setOccurredAt(d);
+          setPicker('time');
+        }}
+        display={`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
       />
       <IstTimePicker
         visible={picker === 'time'}
@@ -257,31 +281,44 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       <Keypad onKey={onKey} />
       <View style={styles.actions}>
         {editing ? (
-          <IconButton icon="delete-outline" mode="outlined" accessibilityLabel={t('add.delete')} onPress={remove} />
+          <IconButton
+            icon="trash-can-outline"
+            mode="outlined"
+            size={22}
+            iconColor={colors.expense}
+            style={[styles.side, { borderColor: colors.outline }]}
+            accessibilityLabel={t('add.delete')}
+            onPress={remove}
+          />
         ) : (
           <IconButton
             icon={favSaved ? 'star' : 'star-outline'}
             mode="outlined"
+            size={22}
+            iconColor={colors.ink}
+            style={[styles.side, { borderColor: colors.outline }]}
             accessibilityLabel={t('add.saveFavorite')}
             disabled={!canSave}
             onPress={saveFavorite}
           />
         )}
-        <Button mode="contained" onPress={save} disabled={!canSave} style={styles.save} contentStyle={styles.saveContent}>
+        <ActionButton onPress={save} disabled={!canSave} style={styles.save} labelStyle={{ fontSize: 17 }}>
           {t('add.save')}
-        </Button>
+        </ActionButton>
       </View>
     </BottomSheetScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { padding: 16, gap: 10 },
-  amount: { textAlign: 'center', marginVertical: 4 },
+  body: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 },
+  editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  editTitle: { fontSize: 20 },
+  amount: { textAlign: 'center', fontSize: 52, lineHeight: 60, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
-  date: { alignSelf: 'flex-start' },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 14, borderRadius: RADIUS.button, borderWidth: 1 },
+  noteInput: { flex: 1, fontSize: 15, padding: 0 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  save: { flex: 1, borderRadius: 16 },
-  saveContent: { height: 52 },
+  side: { width: 52, height: 52, borderRadius: RADIUS.button, margin: 0 },
+  save: { flex: 1 },
 });

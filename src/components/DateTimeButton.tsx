@@ -13,9 +13,9 @@ type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
  * chevron, `link` = primary text. `prefix` goes before the value ("Counting from 1 Nov 2026").
  * `renderTrigger` replaces the trigger entirely (e.g. the big reminder time tile).
  */
-export function DateTimeButton({ mode, value, onChange, icon, variant = 'pill', prefix, renderTrigger }: {
+export function DateTimeButton({ mode, value, onChange, icon, variant = 'pill', prefix, display, renderTrigger }: {
   mode: 'date' | 'time'; value: Date; onChange: (d: Date) => void; icon?: string;
-  variant?: 'pill' | 'link'; prefix?: string; renderTrigger?: (label: string, open: () => void) => ReactNode;
+  variant?: 'pill' | 'link'; prefix?: string; display?: string; renderTrigger?: (label: string, open: () => void) => ReactNode;
 }) {
   const { colors, font } = useT();
   const [open, setOpen] = useState(false);
@@ -23,7 +23,7 @@ export function DateTimeButton({ mode, value, onChange, icon, variant = 'pill', 
   const hhmm = toISTHourMinute(value);
   const close = () => setOpen(false);
   const label = mode === 'date' ? formatISTDate(value) : formatISTTime(value);
-  const text = prefix ? `${prefix} ${label}` : label;
+  const text = display ?? (prefix ? `${prefix} ${label}` : label);
   const ic = (icon ?? (mode === 'date' ? 'calendar-blank-outline' : 'clock-outline')) as Icon;
   const fg = variant === 'link' ? colors.primary : colors.ink;
   return (

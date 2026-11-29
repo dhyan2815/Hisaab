@@ -7,10 +7,10 @@ import { EASE, MOTION, useMotion } from './motion';
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
-type Props = { paise: number; type?: 'expense' | 'income'; style?: TextStyle };
+type Props = { paise: number; type?: 'expense' | 'income'; style?: TextStyle; prefix?: string };
 
 /** Tweens from the previous value on the UI thread; always lands on exactly formatINR(paise). */
-export function AnimatedAmount({ paise, type, style }: Props) {
+export function AnimatedAmount({ paise, type, style, prefix = '' }: Props) {
   const { colors, font } = useT();
   const { duration } = useMotion();
   const value = useSharedValue(paise);
@@ -20,7 +20,7 @@ export function AnimatedAmount({ paise, type, style }: Props) {
   }, [paise, duration, value]);
 
   const animatedProps = useAnimatedProps(() => {
-    const text = formatINRWorklet(Math.round(value.value));
+    const text = prefix + formatINRWorklet(Math.round(value.value));
     return { text, defaultValue: text } as object;
   });
 
@@ -29,10 +29,10 @@ export function AnimatedAmount({ paise, type, style }: Props) {
     <AnimatedTextInput
       editable={false}
       underlineColorAndroid="transparent"
-      defaultValue={formatINR(paise)}
+      defaultValue={prefix + formatINR(paise)}
       animatedProps={animatedProps}
       style={[styles.text, { color, fontFamily: font.num.semibold }, style]}
-      accessibilityLabel={formatINR(paise)}
+      accessibilityLabel={prefix + formatINR(paise)}
     />
   );
 }

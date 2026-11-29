@@ -27,6 +27,7 @@ import { httpRemote } from '../src/sync/remote';
 import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
+import { headerOptions } from '../src/ui/header';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -138,7 +139,7 @@ function ThemedApp() {
         <UndoDeleteProvider>
           <BottomSheetModalProvider>
             <AddSheetProvider>
-              <Stack screenOptions={{ animation: 'default', gestureEnabled: true }}>
+              <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               </Stack>

@@ -11,8 +11,15 @@
     "in": "In",
     "out": "Out",
     "recent": "Recent entries",
-    "empty": "No entries yet. Tap + to add your first one.",
-    "balance": "Balance"
+    "empty": "No entries yet.",
+    "balance": "Balance",
+    "yesterday": "Yesterday",
+    "emptyHint": "Tap + to add your first one. It takes about 10 seconds.",
+    "budgetNudge": "Set a monthly budget",
+    "budgetNudgeHint": "Hisaab warns you at 80% and again at 100%.",
+    "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
+    "spendTrend": "Spending over the last 14 days",
+    "backupStatus": "{{status}} · open Settings"
   },
   "add": {
     "expense": "Expense",
@@ -30,7 +37,9 @@
     "favorite": "Favorite",
     "more": "More",
     "allCategories": "All categories",
-    "searchCategories": "Search categories"
+    "searchCategories": "Search categories",
+    "addedAt": "Added {{when}}",
+    "addEntry": "Add entry"
   },
   "common": {
     "comingSoon": "Coming soon",
@@ -191,7 +200,8 @@
     "alertBody": "Spent {{spent}} of {{limit}} this month.",
     "month": "This month",
     "of": "{{spent}} of {{limit}}",
-    "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%."
+    "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%.",
+    "used": "{{pct}}% used"
   },
   "months": {
     "1": "January",
@@ -298,5 +308,14 @@
   },
   "widget": {
     "add": "Add"
+  },
+  "weekdays": {
+    "sun": "Sunday",
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday"
   }
 }
