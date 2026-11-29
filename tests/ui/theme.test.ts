@@ -17,3 +17,9 @@ test('avatar tint', () => {
   expect(avatarColors('#E53935', false)).toEqual({ bg: 'rgba(229,57,53,0.12)', fg: '#E53935' });
   expect(avatarColors('#E53935', true).bg).toBe('rgba(229,57,53,0.16)');
 });
+
+import { mixHex } from '../../src/ui/avatar';
+test('mixHex', () => {
+  expect(mixHex('#FF0000', '#000000', 0.5)).toBe('#800000');
+  expect(mixHex('#FF5C7A', '#111318', 0)).toBe('#111318');
+});

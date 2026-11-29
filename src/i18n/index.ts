@@ -34,3 +34,5 @@ export const dayShort = (ymd: string, t: T = tt) =>
 /** "2026-11-29" → "Sunday, 29 Nov 2026" (Home subtitle, Day detail). */
 export const dayLong = (ymd: string, t: T = tt) =>
   `${t(`weekdays.${weekdayKey(ymd)}`)}, ${Number(ymd.slice(8))} ${monthShort(ymd.slice(0, 7), t)} ${ymd.slice(0, 4)}`;
+/** "2026-11-01" → "1 Nov". */
+export const dayMonth = (ymd: string, t: T = tt) => `${Number(ymd.slice(8))} ${monthShort(ymd.slice(0, 7), t)}`;

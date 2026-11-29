@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { formatINR } from '../lib/money';
+import { formatINR, formatINRWhole } from '../lib/money';
 import { useT } from '../theme/theme';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 
@@ -37,7 +37,9 @@ export const BudgetBar = memo(function BudgetBar({ label, spentPaise, limitPaise
         {compact ? (
           <Text style={[styles.num, { color: colors.muted, fontFamily: font.num.medium }]}>{amounts}</Text>
         ) : ratio >= 0.8 && (
-          <Text style={[styles.badge, { color: tone, backgroundColor: `${bar}38`, fontFamily: font.bold }]}>{t('budgets.used', { pct })}</Text>
+          <Text style={[styles.badge, { color: tone, backgroundColor: `${bar}38`, fontFamily: font.bold }]}>
+            {ratio >= 1 ? t('budgets.overBy', { amount: formatINRWhole(spentPaise - limitPaise) }) : `${pct}%`}
+          </Text>
         )}
       </View>
       <View style={[styles.track, { height: compact ? 6 : 8, backgroundColor: colors.container2 }]}>

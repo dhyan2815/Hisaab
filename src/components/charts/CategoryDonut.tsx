@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
-import { Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 import type { categoryBreakdown } from '../../domain/reports';
-import { formatINR } from '../../lib/money';
+import { formatINR, formatINRWhole } from '../../lib/money';
+import { useT } from '../../theme/theme';
 import { MOTION, useMotion } from '../../ui/motion';
 
 type Slice = ReturnType<typeof categoryBreakdown>[number];
@@ -11,37 +12,37 @@ type Slice = ReturnType<typeof categoryBreakdown>[number];
 /** Expense donut + legend. Slices and legend rows both call onSelect. */
 export function CategoryDonut({ rows, onSelect }: { rows: Slice[]; onSelect?: (categoryId: string) => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors, font } = useT();
   const { duration, reduce } = useMotion();
   const total = rows.reduce((s, r) => s + r.paise, 0);
 
-  if (!rows.length) return <Text style={styles.empty}>{t('reports.noExpenses')}</Text>;
+  if (!rows.length) return <Text style={[styles.empty, { color: colors.muted }]}>{t('reports.noExpenses')}</Text>;
 
   return (
     <View style={styles.wrap}>
       <PieChart
         donut
-        radius={96}
-        innerRadius={64}
-        innerCircleColor={theme.colors.surface}
+        radius={90}
+        innerRadius={66}
+        innerCircleColor={colors.surface}
         isAnimated={!reduce}
         animationDuration={duration(MOTION.slow)}
         data={rows.map((r) => ({ value: r.paise, color: r.color, onPress: () => onSelect?.(r.categoryId) }))}
         centerLabelComponent={() => (
           <View style={styles.center}>
-            <Text variant="labelSmall">{t('reports.spent')}</Text>
-            <Text variant="titleSmall">{formatINR(total)}</Text>
+            <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t('reports.spent')}</Text>
+            <Text style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: 20, fontVariant: ['tabular-nums'] }}>{formatINRWhole(total)}</Text>
           </View>
         )}
       />
       <View style={styles.legend}>
         {rows.map((r) => (
-          <TouchableRipple key={r.categoryId} onPress={() => onSelect?.(r.categoryId)} style={styles.row}>
+          <TouchableRipple key={r.categoryId} onPress={() => onSelect?.(r.categoryId)} style={[styles.row, { borderBottomColor: colors.hairline }]}>
             <View style={styles.rowInner}>
               <View style={[styles.dot, { backgroundColor: r.color }]} />
-              <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
-              <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{`${Math.round(r.share * 100)}%`}</Text>
-              <Text style={styles.amt}>{formatINR(r.paise)}</Text>
+              <Text style={[styles.name, { color: colors.ink, fontFamily: font.medium }]} numberOfLines={1}>{r.name}</Text>
+              <Text style={[styles.pct, { color: colors.muted, fontFamily: font.num.semibold }]}>{`${Math.round(r.share * 100)}%`}</Text>
+              <Text style={[styles.amt, { color: colors.ink, fontFamily: font.num.semibold }]}>{formatINR(r.paise)}</Text>
             </View>
           </TouchableRipple>
         ))}
@@ -54,10 +55,11 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
   center: { alignItems: 'center' },
   legend: { alignSelf: 'stretch' },
-  row: { paddingVertical: 6 },
+  row: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
   rowInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  name: { flex: 1 },
-  amt: { minWidth: 96, textAlign: 'right' },
+  dot: { width: 12, height: 12, borderRadius: 4 },
+  name: { flex: 1, fontSize: 15 },
+  pct: { width: 40, textAlign: 'right', fontSize: 13 },
+  amt: { minWidth: 96, textAlign: 'right', fontSize: 15, fontVariant: ['tabular-nums'] },
   empty: { textAlign: 'center', padding: 24 },
 });

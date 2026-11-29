@@ -7,3 +7,10 @@ export function avatarColors(hex: string, dark: boolean): { bg: string; fg: stri
     ? { bg: `rgba(${r},${g},${b},0.16)`, fg: `rgb(${mix(r)},${mix(g)},${mix(b)})` }
     : { bg: `rgba(${r},${g},${b},0.12)`, fg: hex };
 }
+
+/** CSS color-mix(in srgb, a p, b): blend hex `a` into hex `b` by `p` (0..1). Opaque result. */
+export function mixHex(a: string, b: string, p: number): string {
+  const rgb = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const [x, y] = [rgb(a), rgb(b)];
+  return `#${x.map((c, i) => Math.round(c * p + y[i] * (1 - p)).toString(16).padStart(2, '0')).join('')}`;
+}

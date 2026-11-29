@@ -97,7 +97,10 @@
       "fri": "Fri",
       "sat": "Sat",
       "sun": "Sun"
-    }
+    },
+    "less": "Less",
+    "more": "More",
+    "todayLabel": "{{date}}, today"
   },
   "day": {
     "empty": "No entries on this day.",
@@ -112,7 +115,13 @@
     "vsLastMonth": "This month vs last month",
     "noExpenses": "No expenses this month.",
     "spent": "Spent",
-    "new": "New"
+    "new": "New",
+    "earned": "Earned",
+    "saved": "Saved",
+    "tapToSee": "Tap to see entries",
+    "peak": "Peak {{amount}} · {{day}}",
+    "avg": "Avg {{amount}}/day",
+    "edit": "Edit"
   },
   "search": {
     "title": "Search",
@@ -130,7 +139,10 @@
     "apply": "Apply",
     "empty": "No matching entries.",
     "count_one": "{{count}} entry",
-    "count_other": "{{count}} entries"
+    "count_other": "{{count}} entries",
+    "filtersActive": "Filters, {{count}} active",
+    "removeFilter": "Remove filter {{name}}",
+    "draftHint": "Nothing changes until Apply"
   },
   "manage": {
     "categories": "Categories",
@@ -201,7 +213,7 @@
     "month": "This month",
     "of": "{{spent}} of {{limit}}",
     "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%.",
-    "used": "{{pct}}% used"
+    "overBy": "Over by {{amount}}"
   },
   "months": {
     "1": "January",
