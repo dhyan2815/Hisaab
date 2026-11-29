@@ -158,3 +158,38 @@ describe('columns added after v1 (#19)', () => {
     expect(row).toMatchObject({ theme: 'dark', pots_enabled: 1 });
   });
 });
+
+describe('transfers and pot openings (#19)', () => {
+  const T1 = '99999999-9999-4999-8999-999999999999';
+  const transfer = (userId: string, updatedAt: string, extra: Record<string, unknown> = {}) => ({
+    id: T1, user_id: userId, created_at: '2026-11-28T08:00:00.000Z', updated_at: updatedAt, deleted_at: null,
+    from_pot: 'online', to_pot: 'cash', amount_paise: 200000, occurred_at: '2026-11-28T18:20:00.000Z', occurred_date: '2026-11-28',
+    note: 'ATM, "MG Road"', ...extra,
+  });
+  const SET = '66666666-6666-4666-8666-666666666667';
+  const settings = (updatedAt: string, extra: Record<string, unknown> = {}) => ({
+    id: SET, user_id: A, created_at: '2026-11-28T08:00:00.000Z', updated_at: updatedAt, deleted_at: null,
+    language: 'en', theme: 'system', balance_enabled: 1, opening_balance_paise: 0, balance_start_date: null,
+    reminder_enabled: 1, reminder_time: '21:30', summary_enabled: 1, onboarded: 1, ...extra,
+  });
+
+  it('round-trips a transfer', async () => {
+    await pushRows(tx, A, 'transfers', [transfer(A, '2026-11-28T08:00:00.000Z')]);
+    expect((await pullRows(tx, A, 'transfers', null)).rows).toEqual([transfer(A, '2026-11-28T08:00:00.000Z')]);
+  });
+  it('enforces transfer checks (same pot, amount > 0)', async () => {
+    await expect(pushRows(tx, A, 'transfers', [transfer(A, '2026-11-28T08:00:00.000Z', { to_pot: 'online' })])).rejects.toThrow();
+    await expect(pushRows(tx, A, 'transfers', [transfer(A, '2026-11-28T08:00:00.000Z', { amount_paise: 0 })])).rejects.toThrow();
+  });
+  it("RLS: B cannot insert or read A's transfer", async () => {
+    await expect(pushRows(tx, B, 'transfers', [transfer(A, '2026-11-28T08:00:00.000Z')])).rejects.toThrow();
+    await pushRows(tx, A, 'transfers', [transfer(A, '2026-11-28T08:00:00.000Z')]);
+    expect((await pullRows(tx, B, 'transfers', null)).rows).toEqual([]);
+  });
+  it('an old-client settings push without pot openings keeps them', async () => {
+    const open = { pots_enabled: 1, cash_opening_paise: 325000, cash_start_date: '2026-11-15', online_opening_paise: 4500000, online_start_date: '2026-11-01' };
+    await pushRows(tx, A, 'settings', [settings('2026-11-28T08:00:00.000Z', open)]);
+    await pushRows(tx, A, 'settings', [settings('2026-11-28T09:00:00.000Z', { theme: 'dark' })]);
+    expect((await pullRows(tx, A, 'settings', null)).rows[0]).toMatchObject({ theme: 'dark', ...open });
+  });
+});

@@ -130,6 +130,11 @@ export const settings = sqliteTable('settings', {
   summaryEnabled: integer().notNull().default(1),
   onboarded: integer().notNull().default(0),
   potsEnabled: integer(), // #19 "Track cash and online separately"; null = off (synced from older app versions)
+  // #19 per-pot opening balances, each from its own IST start date; null until set up.
+  cashOpeningPaise: integer(),
+  cashStartDate: text(),
+  onlineOpeningPaise: integer(),
+  onlineStartDate: text(),
 });
 
 /**

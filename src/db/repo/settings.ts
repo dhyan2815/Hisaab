@@ -20,6 +20,12 @@ function check(p: SettingsPatch): void {
   if (p.reminderTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(p.reminderTime)) throw new Error('reminderTime must be HH:mm');
   if (p.openingBalancePaise !== undefined && !Number.isInteger(p.openingBalancePaise)) throw new Error('openingBalancePaise must be integer');
   if (p.balanceStartDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(p.balanceStartDate)) throw new Error('balanceStartDate must be YYYY-MM-DD');
+  for (const k of ['cashOpeningPaise', 'onlineOpeningPaise'] as const) {
+    if (p[k] != null && !Number.isInteger(p[k])) throw new Error(`${k} must be integer`);
+  }
+  for (const k of ['cashStartDate', 'onlineStartDate'] as const) {
+    if (p[k] != null && !/^\d{4}-\d{2}-\d{2}$/.test(p[k]!)) throw new Error(`${k} must be YYYY-MM-DD`);
+  }
 }
 
 export function updateSettings(db: AppDb, userId: string, patch: SettingsPatch): Settings {

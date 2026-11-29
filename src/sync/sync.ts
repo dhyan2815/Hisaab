@@ -1,9 +1,9 @@
 import { and, count, eq, isNotNull, lt } from 'drizzle-orm';
-import { budgetAlertsSent, budgets, categories, entries, favorites, paymentModes, profile, settings, syncState } from '../db/schema';
+import { budgetAlertsSent, budgets, categories, entries, favorites, paymentModes, profile, settings, syncState, transfers } from '../db/schema';
 import type { AppDb } from '../db/types';
 
 /** Push/pull order: parents first. */
-export const TABLES = { categories, paymentModes, entries, budgets, budgetAlertsSent, favorites, settings } as const;
+export const TABLES = { categories, paymentModes, entries, transfers, budgets, budgetAlertsSent, favorites, settings } as const;
 export type SyncedTable = keyof typeof TABLES;
 export const SYNCED_TABLES = Object.keys(TABLES) as SyncedTable[];
 
@@ -19,7 +19,7 @@ export type Remote = {
 /** Soft-deleted rows stay this long before purge, so the 5 s Undo always finds its row. */
 export const PURGE_AFTER_MS = 10 * 60 * 1000;
 /** Categories/modes are never purged: old entries still need their names. */
-const PURGEABLE = [entries, budgets, budgetAlertsSent, favorites];
+const PURGEABLE = [entries, transfers, budgets, budgetAlertsSent, favorites];
 const PUSH_CHUNK = 500; // server's per-request limit
 
 // Every synced table shares these columns; drizzle can't type a union of tables, so view each as `entries`.
