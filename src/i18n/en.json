@@ -270,7 +270,8 @@
     "title": "{{month}} summary",
     "bodySaved": "{{month}}: spent {{spent}}, earned {{earned}}, saved {{net}}.",
     "bodyOverspent": "{{month}}: spent {{spent}}, earned {{earned}}, overspent {{net}}.",
-    "top": "Top: {{name}}"
+    "top": "Top: {{name}}",
+    "potSplit": "Cash {{cash}} · Online {{online}} spent"
   },
   "reminder": {
     "title": "Hisaab",
@@ -356,7 +357,8 @@
     "online": "Online"
   },
   "widget": {
-    "add": "Add"
+    "add": "Add",
+    "potSplit": "Cash {{cash}} · Online {{online}}"
   },
   "weekdays": {
     "sun": "Sunday",

@@ -1,19 +1,28 @@
-import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
-import { entries } from '../db/schema';
+import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { entries, paymentModes, settings } from '../db/schema';
+import { modeIdsForPot } from '../domain/pots';
 import type { AppDb } from '../db/types';
 import i18n, { monthShort, type Language } from '../i18n';
 import { istMonthRange, toISTDate, toISTMonth } from '../lib/dates';
 
-const sumExpenses = (db: AppDb, from: string, to: string) =>
+const sumExpenses = (db: AppDb, from: string, to: string, modeIds?: string[]) =>
   db.select({ s: sql<number>`coalesce(sum(${entries.amountPaise}), 0)` }).from(entries)
-    .where(and(isNull(entries.deletedAt), eq(entries.type, 'expense'), gte(entries.occurredDate, from), lte(entries.occurredDate, to)))
+    .where(and(isNull(entries.deletedAt), eq(entries.type, 'expense'), gte(entries.occurredDate, from), lte(entries.occurredDate, to),
+      modeIds ? inArray(entries.paymentModeId, modeIds) : undefined))
     .get()?.s ?? 0;
 
 /** Today's and this month's spend (expenses only), IST. */
-export function widgetData(db: AppDb, now: Date): { todayOutPaise: number; monthOutPaise: number } {
+export function widgetData(db: AppDb, now: Date): {
+  todayOutPaise: number; monthOutPaise: number; monthByPot?: { cash: number; online: number };
+} {
   const today = toISTDate(now);
   const { startDate, endDate } = istMonthRange(toISTMonth(now));
-  return { todayOutPaise: sumExpenses(db, today, today), monthOutPaise: sumExpenses(db, startDate, endDate) };
+  const monthOutPaise = sumExpenses(db, startDate, endDate);
+  const out = { todayOutPaise: sumExpenses(db, today, today), monthOutPaise };
+  // Cash vs Online on (#19): this month's spend by pot. Deleted modes still count toward their pot.
+  if (!db.select({ on: settings.potsEnabled }).from(settings).get()?.on) return out;
+  const cash = sumExpenses(db, startDate, endDate, modeIdsForPot(db.select().from(paymentModes).all(), 'cash'));
+  return { ...out, monthByPot: { cash, online: monthOutPaise - cash } };
 }
 
 /**

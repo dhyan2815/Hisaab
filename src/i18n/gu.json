@@ -270,7 +270,8 @@
     "title": "{{month}} સારાંશ",
     "bodySaved": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, બચત {{net}}.",
     "bodyOverspent": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, વધારાનો ખર્ચ {{net}}.",
-    "top": "સૌથી વધુ: {{name}}"
+    "top": "સૌથી વધુ: {{name}}",
+    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}} ખર્ચ"
   },
   "reminder": {
     "title": "હિસાબ",
@@ -356,7 +357,8 @@
     "online": "ઓનલાઇન"
   },
   "widget": {
-    "add": "ઉમેરો"
+    "add": "ઉમેરો",
+    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}}"
   },
   "weekdays": {
     "sun": "રવિવાર",
