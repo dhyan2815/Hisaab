@@ -42,7 +42,14 @@
     "allCategories": "All categories",
     "searchCategories": "Search categories",
     "addedAt": "Added {{when}}",
-    "addEntry": "Add entry"
+    "addEntry": "Add entry",
+    "amount": "Amount",
+    "paidWith": "Paid with",
+    "when": "When",
+    "done": "Done",
+    "notePrompt": "Add a note: what was it for?",
+    "noteRecent": "Note · recent",
+    "recentNotes": "Recent notes"
   },
   "common": {
     "comingSoon": "Coming soon",

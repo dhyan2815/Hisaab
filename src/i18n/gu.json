@@ -42,7 +42,14 @@
     "allCategories": "બધી કેટેગરી",
     "searchCategories": "કેટેગરી શોધો",
     "addedAt": "ઉમેરી {{when}}",
-    "addEntry": "એન્ટ્રી ઉમેરો"
+    "addEntry": "એન્ટ્રી ઉમેરો",
+    "amount": "રકમ",
+    "paidWith": "ચુકવણી",
+    "when": "ક્યારે",
+    "done": "થઈ ગયું",
+    "notePrompt": "નોંધ ઉમેરો: શેના માટે?",
+    "noteRecent": "નોંધ · તાજેતરની",
+    "recentNotes": "તાજેતરની નોંધો"
   },
   "common": {
     "comingSoon": "જલ્દી આવી રહ્યું છે",
