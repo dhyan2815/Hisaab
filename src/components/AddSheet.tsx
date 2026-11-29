@@ -6,8 +6,8 @@ import {
   createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Chip, IconButton, SegmentedButtons, Text, useTheme } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, IconButton, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
@@ -15,11 +15,16 @@ import { afterEntryWrite } from '../events/afterEntryWrite';
 import { presetName } from '../i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
 import { formatINR, paiseToInput, parseRupeesToPaise } from '../lib/money';
-import { useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../state/DbProvider';
+import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
+import { addDays } from '../lib/dates';
+import { useDb, useLiveCategories, useLiveEntries, useLiveFavorites, useLivePaymentModes } from '../state/DbProvider';
+import { useISTToday } from '../state/useISTToday';
+import { Pill } from '../ui/Pill';
 import { useAppColors } from '../theme/theme';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 import { Keypad } from './AmountKeypad';
+import { CategoryPicker } from './CategoryPicker';
 import { IstDatePicker, IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
@@ -120,6 +125,12 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const visibleModes = modes.filter((m) => !m.hidden || m.id === modeId);
   const selectedCat = cats.some((c) => c.id === categoryId) ? categoryId : cats[0]?.id;
   const selectedMode = visibleModes.some((m) => m.id === modeId) ? modeId : visibleModes[0]?.id;
+  // Top 7 most-used of this type in the last 90 days (ties/no history: sort_order), + "More".
+  const today = useISTToday();
+  const recent = useLiveEntries({ from: addDays(today, -(RANK_DAYS - 1)), type });
+  const usage = useMemo(() => usageCounts(recent), [recent]);
+  const topCats = useMemo(() => topCategories(cats, usage, selectedCat), [cats, usage, selectedCat]);
+  const moreRef = useRef<BottomSheetModal>(null);
 
   const paise = parseRupeesToPaise(amount);
   const canSave = !!paise && !!selectedCat && !!selectedMode;
@@ -186,35 +197,38 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         ₹ {amount || '0'}
       </Text>
 
+      {/* Rows wrap instead of scrolling sideways: the sheet's pan gesture would take the swipe. */}
       {!editing && (favs.length > 0 || last) && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <View style={styles.chips}>
           {favs.map((f) => (
-            <Chip key={f.id} icon="star" mode="outlined" onPress={() => prefill(entryFromFavorite(f, new Date()))}>
-              {`${f.label} ${formatINR(f.amountPaise)}`}
-            </Chip>
+            <Pill key={f.id} icon="star-outline" label={`${f.label} ${formatINR(f.amountPaise)}`} onPress={() => prefill(entryFromFavorite(f, new Date()))} />
           ))}
-          {last && (
-            <Chip icon="repeat" mode="outlined" onPress={() => prefill({ ...last, occurredAt: new Date() })}>
-              {t('add.repeatLast')}
-            </Chip>
-          )}
-        </ScrollView>
+          {last && <Pill icon="repeat" label={t('add.repeatLast')} onPress={() => prefill({ ...last, occurredAt: new Date() })} />}
+        </View>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {cats.map((c) => (
-          <Chip key={c.id} icon={c.icon} selected={c.id === selectedCat} showSelectedOverlay onPress={() => setCategoryId(c.id)}>
-            {presetName('category', c)}
-          </Chip>
+      <View style={styles.chips}>
+        {topCats.map((c) => (
+          <Pill key={c.id} icon={c.icon} label={presetName('category', c)} selected={c.id === selectedCat} onPress={() => setCategoryId(c.id)} />
         ))}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {cats.length > topCats.length && (
+          <Pill icon="dots-horizontal" label={t('add.more')} onPress={() => moreRef.current?.present()} />
+        )}
+      </View>
+      <CategoryPicker
+        ref={moreRef}
+        cats={cats}
+        selectedId={selectedCat}
+        onPick={(id) => {
+          setCategoryId(id);
+          moreRef.current?.dismiss();
+        }}
+      />
+      <View style={styles.chips}>
         {visibleModes.map((m) => (
-          <Chip key={m.id} icon={m.icon} selected={m.id === selectedMode} showSelectedOverlay onPress={() => setModeId(m.id)}>
-            {presetName('paymentMode', m)}
-          </Chip>
+          <Pill key={m.id} icon={m.icon} label={presetName('paymentMode', m)} selected={m.id === selectedMode} onPress={() => setModeId(m.id)} />
         ))}
-      </ScrollView>
+      </View>
 
       <BottomSheetTextInput
         value={note}
@@ -264,7 +278,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 const styles = StyleSheet.create({
   body: { padding: 16, gap: 10 },
   amount: { textAlign: 'center', marginVertical: 4 },
-  chips: { gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   date: { alignSelf: 'flex-start' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },

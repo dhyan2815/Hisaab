@@ -27,7 +27,10 @@
     "repeatLast": "છેલ્લી ફરીથી",
     "delete": "એન્ટ્રી કાઢી નાખો",
     "saveFavorite": "મનપસંદમાં સેવ કરો",
-    "favorite": "મનપસંદ"
+    "favorite": "મનપસંદ",
+    "more": "વધુ",
+    "allCategories": "બધી કેટેગરી",
+    "searchCategories": "કેટેગરી શોધો"
   },
   "common": {
     "comingSoon": "જલ્દી આવી રહ્યું છે",

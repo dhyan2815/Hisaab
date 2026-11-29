@@ -27,7 +27,10 @@
     "repeatLast": "Repeat last",
     "delete": "Delete entry",
     "saveFavorite": "Save as favorite",
-    "favorite": "Favorite"
+    "favorite": "Favorite",
+    "more": "More",
+    "allCategories": "All categories",
+    "searchCategories": "Search categories"
   },
   "common": {
     "comingSoon": "Coming soon",
