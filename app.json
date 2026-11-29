@@ -43,7 +43,12 @@
       "expo-sqlite",
       "expo-localization",
       "@react-native-community/datetimepicker",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "color": "#3446E6"
+        }
+      ],
       "expo-secure-store",
       "expo-sharing",
       [

@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import type { AppDb } from '../db/types';
 import { settings } from '../db/schema';
@@ -11,7 +11,10 @@ export const WIDGET_NAME = 'Today';
 /** The widget tree for the current data; also used by the headless task handler. */
 export function renderTodayWidget(db: AppDb, now = new Date()) {
   const { todayOutPaise, monthOutPaise } = widgetData(db, now);
-  const lng = db.select({ l: settings.language }).from(settings).get()?.l ?? 'en';
+  const row = db.select({ l: settings.language, theme: settings.theme }).from(settings).get();
+  const lng = row?.l ?? 'en';
+  const pref = row?.theme ?? 'system';
+  const dark = pref === 'system' ? Appearance.getColorScheme() === 'dark' : pref === 'dark';
   const t = i18n.getFixedT(lng);
   const { day, month } = widgetLabels(now, lng);
   return (
@@ -21,6 +24,7 @@ export function renderTodayWidget(db: AppDb, now = new Date()) {
       todayLabel={day}
       monthLabel={month}
       addLabel={t('widget.add')}
+      dark={dark}
     />
   );
 }
