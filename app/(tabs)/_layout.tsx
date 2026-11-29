@@ -28,7 +28,7 @@ export default function TabLayout() {
   const { colors, font } = theme;
   const needsOnboarding = useNeedsOnboarding();
   const owner = ownerTab(usePathname());
-  // A fixed height ignores the system nav bar: 3-button nav (~48dp) squeezed the tabs into it. Grow by the inset.
+  // A fixed height drops React Navigation's own inset, so add the system nav bar (3-button or gesture) back.
   const { bottom } = useSafeAreaInsets();
 
   // At the root of history, Back shows a toast first and only exits on a second press within 2 s.
@@ -50,6 +50,8 @@ export default function TabLayout() {
 
   const tab = (key: string, name: IconName, title: string) => ({
     title,
+    // Mount the four main tabs up front so the first visit doesn't pay the mount (Reports' 12-month query, charts).
+    lazy: false,
     tabBarIcon: ({ focused }: { focused: boolean }) => {
       const on = focused || owner === key;
       return (
@@ -82,9 +84,11 @@ export default function TabLayout() {
       backBehavior="history"
       screenOptions={{
         ...headerOptions(theme),
+        // Hidden tabs skip re-rendering on every live-query change; they catch up when shown.
+        freezeOnBlur: true,
         animation: 'fade',
         transitionSpec: { animation: 'timing', config: { duration: MOTION.fast } },
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 66 + bottom, paddingTop: 10, paddingBottom: bottom, elevation: 0 },
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0 },
       }}
     >
       <Tabs.Screen name="index" options={tab('index', 'home-outline', t('tabs.home'))} />
