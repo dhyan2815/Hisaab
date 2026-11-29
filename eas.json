@@ -6,7 +6,8 @@
   "build": {
     "base": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://hisaab-api-ivory.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://hisaab-api-ivory.vercel.app",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "502244643915-cl5q5qaqj34s1slgk2p430u4qjpduk7t.apps.googleusercontent.com"
       }
     },
     "development": {
