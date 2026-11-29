@@ -7,7 +7,7 @@ export const cat = (id: string, name: string, extra: Partial<Category> = {}): Ca
   ...sync, id, name, type: 'expense', icon: 'x', color: '#000', sortOrder: 0, isPreset: 0, presetKey: null, hidden: 0, ...extra,
 });
 export const mode = (id: string, name: string, extra: Partial<PaymentMode> = {}): PaymentMode => ({
-  ...sync, id, name, icon: 'x', sortOrder: 0, isPreset: 0, presetKey: null, hidden: 0, ...extra,
+  ...sync, id, name, icon: 'x', sortOrder: 0, isPreset: 0, presetKey: null, hidden: 0, pot: null, ...extra,
 });
 export const entry = (id: string, occurredAt: string, extra: Partial<Entry> = {}): Entry => ({
   ...sync, id, type: 'expense', amountPaise: 32000, occurredAt, occurredDate: occurredAt.slice(0, 10),

@@ -56,7 +56,8 @@ create table payment_modes (
   sort_order integer not null default 0,
   is_preset integer not null default 0,
   preset_key text,
-  hidden integer not null default 0
+  hidden integer not null default 0,
+  pot text check (pot in ('cash', 'online')) -- #19; null = default by preset_key
 );
 
 create table entries (

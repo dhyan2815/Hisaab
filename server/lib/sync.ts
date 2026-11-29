@@ -10,7 +10,7 @@ const SYNC = ['id', 'user_id', 'created_at', 'updated_at', 'deleted_at'];
 /** Whitelisted columns per synced table (server_seq excluded: the trigger owns it). */
 export const COLUMNS: Record<string, string[]> = {
   categories: [...SYNC, 'name', 'type', 'icon', 'color', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
-  payment_modes: [...SYNC, 'name', 'icon', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
+  payment_modes: [...SYNC, 'name', 'icon', 'sort_order', 'is_preset', 'preset_key', 'hidden', 'pot'],
   entries: [...SYNC, 'type', 'amount_paise', 'occurred_at', 'occurred_date', 'category_id', 'payment_mode_id', 'note'],
   budgets: [...SYNC, 'category_id', 'limit_paise'],
   budget_alerts_sent: [...SYNC, 'budget_id', 'month', 'threshold'],

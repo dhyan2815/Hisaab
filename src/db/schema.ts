@@ -56,6 +56,7 @@ export const paymentModes = sqliteTable('payment_modes', {
   isPreset: integer().notNull().default(0),
   presetKey: text(), // i18n key suffix: paymentMode.<presetKey>
   hidden: integer().notNull().default(0),
+  pot: text({ enum: ['cash', 'online'] }), // null = default by presetKey, see potOf (#19)
 });
 
 export const budgets = sqliteTable(

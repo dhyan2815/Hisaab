@@ -51,7 +51,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 
 ## Out of scope for v1 (do not build)
 
-Swipe actions on entries, recurring entries, app lock, receipt photos, SMS reading, per-account balances, transfers, iOS widget, Hindi.
+Swipe actions on entries, recurring entries, app lock, receipt photos, SMS reading, named per-bank accounts (Cash/Online pots and transfers between them are in scope, #19), iOS widget, Hindi.
 
 ## Review focus (each has a test in the plan)
 

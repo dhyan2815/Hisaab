@@ -35,7 +35,7 @@ Legend: items marked **(my call)** were filled in by Claude as sensible defaults
 
 ### Non-goals (v1)
 - Bill splitting / shared groups (that's Splitwise's job).
-- Per-bank-account balances, transfers between accounts.
+- Named per-bank accounts (HDFC, SBI, wallets…). Cash vs Online pots with transfers between them are in scope since #19 (§3.4).
 - Recurring/automatic entries.
 - Reading bank/UPI SMS automatically (planned for v2, Android only).
 - Receipt photos.
@@ -92,7 +92,8 @@ Each entry has:
 - Asked during **onboarding** ("Track your balance?"); also a toggle in Settings. Off unless you turn it on.
 - When on: user enters an **opening balance** and a **start date**.
 - `Balance = opening + Σ income − Σ expense` (entries on/after start date).
-- Shown at the top of Home. Single total (no per-account split).
+- Shown at the top of Home. Single total by default.
+- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date. **Move money** records a transfer between pots (ATM withdrawal, cash deposit); transfers are never income or expense and never count in reports, budgets or alerts. Home shows `Cash ₹X · Online ₹Y` and an All / Cash / Online filter; Reports and Search filter by pot; widget and monthly summary show the split. Toggle off = single total as above.
 
 ### 3.5 Budgets
 - Configured on a **Budgets** page inside Settings.
@@ -321,7 +322,7 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 - Recurring entries (rent, SIP, subscriptions).
 - App lock (biometric + PIN).
 - Receipt photos.
-- Per-account balances.
+- Named per-bank accounts (grow from the Cash/Online pots).
 - iOS widget.
 - Hindi language.
 
@@ -347,7 +348,7 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 | Locale | INR, India, IST |
 | Entry fields | Amount, date/time, category, payment mode, note |
 | Storage | Phone + cloud backup |
-| Balance | Optional, single total |
+| Balance | Optional, single total; optional Cash + Online split (#19) |
 | SMS auto-read | Later (v2) |
 | v1 extras | Monthly budgets + alerts, daily reminder, export CSV/Excel/PDF |
 | Reports | Category donut, trend, calendar, month vs month |

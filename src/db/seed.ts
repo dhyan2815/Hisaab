@@ -54,6 +54,7 @@ export function seedPresets(db: AppDb, userId: string): void {
   }));
   const modes = MODE_PRESETS.map(([key, name, icon], i) => ({
     ...common, id: presetId(userId, `mode:${key}`), presetKey: key, name, icon, sortOrder: i,
+    pot: key === 'cash' ? 'cash' as const : 'online' as const,
   }));
   db.transaction((tx) => {
     tx.insert(categories).values(cats).onConflictDoNothing().run();

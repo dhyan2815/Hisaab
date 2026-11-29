@@ -4,10 +4,11 @@ import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { newId } from '../../lib/ids';
 import { reorder } from './order';
+import { POTS, type Pot } from '../../domain/pots';
 
 export type { PaymentMode };
 
-export type PaymentModeInput = { name: string; icon: string };
+export type PaymentModeInput = { name: string; icon: string; pot?: Pot | null };
 
 export function listPaymentModes(db: AppDb, opts: { includeHidden?: boolean } = {}): PaymentMode[] {
   return db.select().from(paymentModes)
@@ -19,6 +20,7 @@ export function listPaymentModes(db: AppDb, opts: { includeHidden?: boolean } = 
 function clean(p: Partial<PaymentModeInput>) {
   if (p.name !== undefined && !p.name.trim()) throw new Error('name required');
   if (p.icon !== undefined && !p.icon) throw new Error('icon required');
+  if (p.pot != null && !POTS.includes(p.pot)) throw new Error('pot must be cash or online');
   return { ...p, ...(p.name !== undefined && { name: p.name.trim() }) };
 }
 
@@ -28,7 +30,7 @@ export function createPaymentMode(db: AppDb, userId: string, input: PaymentModeI
   const now = nowIso();
   return db.insert(paymentModes).values({
     ...(row as PaymentModeInput), id: newId(), userId, createdAt: now, updatedAt: now, dirty: 1,
-    sortOrder: (last?.m ?? -1) + 1, isPreset: 0, presetKey: null, hidden: 0,
+    sortOrder: (last?.m ?? -1) + 1, isPreset: 0, presetKey: null, hidden: 0, pot: row.pot ?? null,
   }).returning().get();
 }
 
