@@ -17,8 +17,6 @@
     "balance": "Balance",
     "yesterday": "Yesterday",
     "emptyHint": "Tap + to add your first one. It takes about 10 seconds.",
-    "budgetNudge": "Set a monthly budget",
-    "budgetNudgeHint": "Hisaab warns you at 80% and again at 100%.",
     "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
     "spendTrend": "Spending over the last 14 days",
     "backupStatus": "{{status}} · open Settings",

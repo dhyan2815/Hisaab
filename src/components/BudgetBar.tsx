@@ -11,13 +11,13 @@ import { EASE, MOTION, useMotion } from '../ui/motion';
  * Label + "N% used" badge, a bar, "₹spent of ₹limit". Bar is primary below 80%, warning amber
  * from 80%, expense red from 100%. `compact` (Home): label and amount on one line, 6 dp bar.
  */
-export const BudgetBar = memo(function BudgetBar({ label, spentPaise, limitPaise, compact = false }: {
-  label: string; spentPaise: number; limitPaise: number; compact?: boolean;
+export const BudgetBar = memo(function BudgetBar({ label, spentRupees, limitRupees, compact = false }: {
+  label: string; spentRupees: number; limitRupees: number; compact?: boolean;
 }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { duration } = useMotion();
-  const ratio = spentPaise / limitPaise;
+  const ratio = spentRupees / limitRupees;
   const pct = Math.round(ratio * 100);
   const bar = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warnBar : colors.primary;
   const tone = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warn : colors.muted;
@@ -27,7 +27,7 @@ export const BudgetBar = memo(function BudgetBar({ label, spentPaise, limitPaise
   }, [ratio, duration, fill]);
   // ponytail: animates width (layout) on the UI thread; switch to scaleX if long budget lists jank.
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
-  const amounts = t('budgets.of', { spent: formatINR(spentPaise), limit: formatINR(limitPaise) });
+  const amounts = t('budgets.of', { spent: formatINR(spentRupees), limit: formatINR(limitRupees) });
   return (
     <View style={styles.wrap} accessible accessibilityLabel={`${label}: ${pct}%`}>
       <View style={styles.row}>
@@ -38,7 +38,7 @@ export const BudgetBar = memo(function BudgetBar({ label, spentPaise, limitPaise
           <Text style={[styles.num, { color: colors.muted, fontFamily: font.num.medium }]}>{amounts}</Text>
         ) : ratio >= 0.8 && (
           <Text style={[styles.badge, { color: tone, backgroundColor: `${bar}38`, fontFamily: font.bold }]}>
-            {ratio >= 1 ? t('budgets.overBy', { amount: formatINRWhole(spentPaise - limitPaise) }) : `${pct}%`}
+            {ratio >= 1 ? t('budgets.overBy', { amount: formatINRWhole(spentRupees - limitRupees) }) : `${pct}%`}
           </Text>
         )}
       </View>

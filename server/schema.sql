@@ -68,7 +68,7 @@ create table entries (
   deleted_at iso_ts,
   server_seq bigint not null default 0,
   type text not null check (type in ('expense', 'income')),
-  amount_paise bigint not null check (amount_paise > 0),
+  amount_rupees bigint not null check (amount_rupees > 0),
   occurred_at iso_ts not null,
   occurred_date text not null check (occurred_date ~ '^\d{4}-\d\d-\d\d$'),
   category_id uuid not null,
@@ -84,7 +84,7 @@ create table budgets (
   deleted_at iso_ts,
   server_seq bigint not null default 0,
   category_id uuid,
-  limit_paise bigint not null check (limit_paise > 0)
+  limit_rupees bigint not null check (limit_rupees > 0)
 );
 
 create table budget_alerts_sent (
@@ -108,7 +108,7 @@ create table favorites (
   server_seq bigint not null default 0,
   label text not null,
   type text not null check (type in ('expense', 'income')),
-  amount_paise bigint not null check (amount_paise > 0),
+  amount_rupees bigint not null check (amount_rupees > 0),
   category_id uuid not null,
   payment_mode_id uuid not null,
   note varchar(200),
@@ -125,16 +125,16 @@ create table settings (
   language text not null default 'en' check (language in ('en', 'gu')),
   theme text not null default 'system' check (theme in ('system', 'light', 'dark')),
   balance_enabled integer not null default 0,
-  opening_balance_paise bigint not null default 0,
+  opening_balance_rupees bigint not null default 0,
   balance_start_date text,
   reminder_enabled integer not null default 1,
   reminder_time text not null default '21:30',
   summary_enabled integer not null default 1,
   onboarded integer not null default 0,
   pots_enabled integer, -- #19; null = off (rows from app versions before it)
-  cash_opening_paise bigint,
+  cash_opening_rupees bigint,
   cash_start_date text check (cash_start_date ~ '^\d{4}-\d\d-\d\d$'),
-  online_opening_paise bigint,
+  online_opening_rupees bigint,
   online_start_date text check (online_start_date ~ '^\d{4}-\d\d-\d\d$')
 );
 
@@ -148,7 +148,7 @@ create table transfers (
   server_seq bigint not null default 0,
   from_pot text not null check (from_pot in ('cash', 'online')),
   to_pot text not null check (to_pot in ('cash', 'online')),
-  amount_paise bigint not null check (amount_paise > 0),
+  amount_rupees bigint not null check (amount_rupees > 0),
   occurred_at iso_ts not null,
   occurred_date text not null check (occurred_date ~ '^\d{4}-\d\d-\d\d$'),
   note varchar(200),

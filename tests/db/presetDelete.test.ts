@@ -79,9 +79,9 @@ test('the last payment mode cannot be deleted; restore works', () => {
 
 test('countUsage counts live entries and budgets only', () => {
   const at = new Date('2026-11-10T06:30:00Z');
-  createEntry(db, U, { type: 'expense', amountPaise: 100, occurredAt: at, categoryId: fuel, paymentModeId: upi });
-  createEntry(db, U, { type: 'expense', amountPaise: 100, occurredAt: at, categoryId: fuel, paymentModeId: upi });
-  softDeleteEntry(db, createEntry(db, U, { type: 'expense', amountPaise: 100, occurredAt: at, categoryId: fuel, paymentModeId: upi }).id);
+  createEntry(db, U, { type: 'expense', amountRupees: 100, occurredAt: at, categoryId: fuel, paymentModeId: upi });
+  createEntry(db, U, { type: 'expense', amountRupees: 100, occurredAt: at, categoryId: fuel, paymentModeId: upi });
+  softDeleteEntry(db, createEntry(db, U, { type: 'expense', amountRupees: 100, occurredAt: at, categoryId: fuel, paymentModeId: upi }).id);
   upsertBudget(db, U, fuel, 500000);
   expect(countUsage(db, { categoryId: fuel })).toEqual({ entries: 2, budgets: 1 });
   expect(countUsage(db, { paymentModeId: upi })).toEqual({ entries: 2, budgets: 0 });

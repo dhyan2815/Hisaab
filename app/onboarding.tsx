@@ -224,11 +224,11 @@ export default function Onboarding() {
       <>
         {heading(t('balance.opening'))}
         <BalanceForm
-          initialPaise={0}
+          initialRupees={0}
           initialDate={today}
           saveLabel={t('onboarding.next')}
-          onSave={(paise, date) => {
-            save({ balanceEnabled: 1, openingBalancePaise: paise, balanceStartDate: date });
+          onSave={(rupees, date) => {
+            save({ balanceEnabled: 1, openingBalanceRupees: rupees, balanceStartDate: date });
             next();
           }}
         />

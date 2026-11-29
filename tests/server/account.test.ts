@@ -82,7 +82,7 @@ describe('sign-in against Postgres', () => {
   const bearer = (s: { userId: string; token: string }) => `Bearer ${s.userId}.${s.token}`;
   const ts = '2026-11-28T08:00:00.000Z';
   const entry = (id: string, userId: string) => ({
-    id, user_id: userId, created_at: ts, updated_at: ts, deleted_at: null, type: 'expense', amount_paise: 5000, occurred_at: ts,
+    id, user_id: userId, created_at: ts, updated_at: ts, deleted_at: null, type: 'expense', amount_rupees: 5000, occurred_at: ts,
     occurred_date: '2026-11-28', category_id: '33333333-3333-4333-8333-333333333333', payment_mode_id: '44444444-4444-4444-8444-444444444444', note: null,
   });
 

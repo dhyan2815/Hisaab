@@ -26,7 +26,7 @@ export function PotSetupDialog({ visible, initial, onSave, onDismiss }: {
 
 function Steps({ initial, onSave, onDismiss }: { initial: PotOpenings; onSave: (o: PotOpenings) => void; onDismiss: () => void }) {
   const { t } = useTranslation();
-  const [online, setOnline] = useState<{ paise: number; date: string } | null>(null);
+  const [online, setOnline] = useState<{ rupees: number; date: string } | null>(null);
   return (
     <>
       <Dialog.Title>{t('pots.setupTitle')}</Dialog.Title>
@@ -35,22 +35,22 @@ function Steps({ initial, onSave, onDismiss }: { initial: PotOpenings; onSave: (
           <BalanceForm
             key="online"
             label={t('pots.onlineToday')}
-            initialPaise={initial.onlineOpeningPaise}
+            initialRupees={initial.onlineOpeningRupees}
             initialDate={initial.onlineStartDate}
             saveLabel={t('pots.next')}
             onCancel={onDismiss}
-            onSave={(paise, date) => setOnline({ paise, date })}
+            onSave={(rupees, date) => setOnline({ rupees, date })}
           />
         ) : (
           <BalanceForm
             key="cash"
             label={t('pots.cashToday')}
-            initialPaise={initial.cashOpeningPaise}
+            initialRupees={initial.cashOpeningRupees}
             initialDate={initial.cashStartDate}
             saveLabel={t('common.save')}
             onCancel={() => setOnline(null)}
-            onSave={(paise, date) => onSave({
-              onlineOpeningPaise: online.paise, onlineStartDate: online.date, cashOpeningPaise: paise, cashStartDate: date,
+            onSave={(rupees, date) => onSave({
+              onlineOpeningRupees: online.rupees, onlineStartDate: online.date, cashOpeningRupees: rupees, cashStartDate: date,
             })}
           />
         )}

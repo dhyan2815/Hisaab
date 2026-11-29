@@ -15,7 +15,7 @@ import { otherPot, transferInput } from '../domain/moveMoney';
 import type { Pot } from '../domain/pots';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
-import { formatINR, groupInput, paiseToInput } from '../lib/money';
+import { formatINR, groupInput, rupeesToInput } from '../lib/money';
 import { useDb } from '../state/DbProvider';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
@@ -26,6 +26,7 @@ import { Keypad } from './AmountKeypad';
 import { DateTimeButton } from './DateTimeButton';
 import { IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
+import { Pop } from '../ui/Pop';
 import { useUndoDelete } from './UndoSnackbar';
 
 const MoveMoneyContext = createContext<{ openMoveMoney: (t?: Transfer) => void } | null>(null);
@@ -87,7 +88,7 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
   const { deleteWithUndo } = useUndoDelete();
   // ATM withdrawal (online → cash) is the common case.
   const [from, setFrom] = useState<Pot>(transfer?.fromPot ?? 'online');
-  const [amount, setAmount] = useState(transfer ? paiseToInput(transfer.amountPaise) : '');
+  const [amount, setAmount] = useState(transfer ? rupeesToInput(transfer.amountRupees) : '');
   const [note, setNote] = useState(transfer?.note ?? '');
   const [occurredAt, setOccurredAt] = useState(() => (transfer ? new Date(transfer.occurredAt) : new Date()));
   const [picker, setPicker] = useState(false);
@@ -110,7 +111,7 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
     if (!transfer || done.current) return;
     done.current = true;
     onDone();
-    deleteWithUndo(transfer.id, formatINR(transfer.amountPaise), 'transfer');
+    deleteWithUndo(transfer.id, formatINR(transfer.amountRupees), 'transfer');
   };
 
   const potBox = (p: Pot) => (
@@ -140,14 +141,16 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
         />
         {potBox(otherPot(from))}
       </View>
-      <Text
-        style={[styles.amount, { color: colors.ink, fontFamily: font.num.semibold }]}
-        accessibilityLiveRegion="polite"
-        adjustsFontSizeToFit
-        numberOfLines={1}
-      >
-        ₹ {groupInput(amount)}
-      </Text>
+      <Pop trigger={amount}>
+        <Text
+          style={[styles.amount, { color: colors.ink, fontFamily: font.num.semibold }]}
+          accessibilityLiveRegion="polite"
+          adjustsFontSizeToFit
+          numberOfLines={1}
+        >
+          ₹ {groupInput(amount)}
+        </Text>
+      </Pop>
       <View style={[styles.note, { borderColor: colors.outline, backgroundColor: colors.background }]}>
         <MaterialCommunityIcons name="note-text-outline" size={20} color={colors.muted} />
         <BottomSheetTextInput

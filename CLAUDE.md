@@ -25,7 +25,6 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - At the end of a phase: open a PR to `main` with `gh pr create --base main --head feat/phase-N`, then stop.
 - Wait for Dhyan to confirm the merge before starting the next phase.
 - Never:
-  - commit or push directly to `main`
   - merge a PR yourself
   - force-push, `reset --hard`, rebase a pushed branch, delete branches, or rewrite history
   - commit secrets (`.env`, keys, `google-services.json` with secrets, the Supabase service role key)
@@ -34,7 +33,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 
 ## Global constraints
 
-- **Money:** INR only. Store amounts as integer paise (always > 0). The sign comes from `type` (`expense` or `income`). Never use float math on money. Parse input with the regex `^\d+(\.\d{1,2})?$` and integer arithmetic. Display with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'})`.
+- **Money:** INR only, whole rupees, no decimals anywhere. Store amounts as integer rupees in `*_rupees` columns (always > 0). The sign comes from `type` (`expense` or `income`). Never use float math on money. Parse input with the regex `^\d+$`. Display with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits: 0})` via `formatINR`. Max amount ₹99,99,99,999.
 - **Dates:** every date, "today", and "month" uses `Asia/Kolkata`, whatever the device timezone. Month = 1st to last day. Display dates as `28 Nov 2026` and times as `1:40 PM`.
 - **IDs:** all IDs are client-generated UUIDs. Preset rows and the settings row use deterministic UUIDv5 (`uuidv5(`${userId}:${presetKey}`, HISAAB_NS)`), so seeding is idempotent.
 - **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.
@@ -56,7 +55,7 @@ Swipe actions on entries, recurring entries, app lock, receipt photos, SMS readi
 ## Review focus (each has a test in the plan)
 
 1. An entry at 23:50 IST on a phone set to UTC must land on that IST date and in that month's totals.
-2. Messy keypad input: `..`, a third decimal, leading zeros, zero, amounts above `99,99,99,999.99`. Save stays disabled for zero.
+2. Messy keypad input: leading zeros, `00`, zero, amounts above `99,99,99,999`. Save stays disabled for zero.
 3. Edit during sync: a row edited while its push is in flight stays dirty. A crash after push must not duplicate rows on re-push.
 4. Budget alerts fire once per threshold per month, even when an entry is deleted and re-added.
 5. Notes with commas, quotes, newlines, `=cmd()`, or `<script>`: CSV stays valid and cannot inject formulas, and the PDF does not render HTML.

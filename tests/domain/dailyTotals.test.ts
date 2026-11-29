@@ -1,13 +1,13 @@
 import { dailyTotals } from '../../src/domain/reports';
 import { mondayOffset, toISTHourMinute } from '../../src/lib/dates';
 
-const e = (occurredDate: string, type: 'expense' | 'income', amountPaise: number) => ({ occurredDate, type, amountPaise });
+const e = (occurredDate: string, type: 'expense' | 'income', amountRupees: number) => ({ occurredDate, type, amountRupees });
 
 test('every day of the month is present, zeros included', () => {
   const t = dailyTotals([], '2026-02');
   expect(Object.keys(t)).toHaveLength(28);
-  expect(t['2026-02-01']).toEqual({ inPaise: 0, outPaise: 0 });
-  expect(t['2026-02-28']).toEqual({ inPaise: 0, outPaise: 0 });
+  expect(t['2026-02-01']).toEqual({ inRupees: 0, outRupees: 0 });
+  expect(t['2026-02-28']).toEqual({ inRupees: 0, outRupees: 0 });
 });
 
 test('income and expense on the same date are summed separately; outside month ignored', () => {
@@ -16,8 +16,8 @@ test('income and expense on the same date are summed separately; outside month i
     e('2026-10-31', 'expense', 999), e('2026-12-01', 'income', 999),
   ], '2026-11');
   expect(Object.keys(t)).toHaveLength(30);
-  expect(t['2026-11-28']).toEqual({ inPaise: 500000, outPaise: 34000 });
-  expect(Object.values(t).reduce((s, m) => s + m.inPaise + m.outPaise, 0)).toBe(534000);
+  expect(t['2026-11-28']).toEqual({ inRupees: 500000, outRupees: 34000 });
+  expect(Object.values(t).reduce((s, m) => s + m.inRupees + m.outRupees, 0)).toBe(534000);
 });
 
 test('mondayOffset: blanks before the 1st in a Monday-first grid', () => {

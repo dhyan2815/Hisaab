@@ -8,8 +8,8 @@ import { widgetData } from '../../src/widget/widgetData';
 import { createTestDb } from '../db/testDb';
 
 const now = istDateTime('2026-11-28', '13:40'); // device TZ is UTC in tests
-const add = (db: ReturnType<typeof createTestDb>, date: string, time: string, amountPaise: number, type: 'expense' | 'income' = 'expense') =>
-  createEntry(db, 'u', { type, amountPaise, occurredAt: istDateTime(date, time), categoryId: 'c', paymentModeId: 'm' });
+const add = (db: ReturnType<typeof createTestDb>, date: string, time: string, amountRupees: number, type: 'expense' | 'income' = 'expense') =>
+  createEntry(db, 'u', { type, amountRupees, occurredAt: istDateTime(date, time), categoryId: 'c', paymentModeId: 'm' });
 
 test('sums only IST-today and IST-this-month expenses', () => {
   const db = createTestDb();
@@ -20,14 +20,14 @@ test('sums only IST-today and IST-this-month expenses', () => {
   softDeleteEntry(db, add(db, '2026-11-28', '10:00', 7700).id);
   add(db, '2026-10-31', '23:59', 999_00);
   add(db, '2026-12-01', '00:01', 555_00); // next month
-  expect(widgetData(db, now)).toEqual({ todayOutPaise: 64000, monthOutPaise: 164000 });
+  expect(widgetData(db, now)).toEqual({ todayOutRupees: 64000, monthOutRupees: 164000 });
 });
 
 test('23:50 IST on the 28th counts as the 28th even though it is the 28th 18:20 UTC', () => {
   const db = createTestDb();
   add(db, '2026-11-28', '23:50', 100);
-  expect(widgetData(db, istDateTime('2026-11-28', '23:55')).todayOutPaise).toBe(100);
-  expect(widgetData(db, istDateTime('2026-11-29', '00:10')).todayOutPaise).toBe(0);
+  expect(widgetData(db, istDateTime('2026-11-28', '23:55')).todayOutRupees).toBe(100);
+  expect(widgetData(db, istDateTime('2026-11-29', '00:10')).todayOutRupees).toBe(0);
 });
 
 describe('cash/online split (#19)', () => {
@@ -36,8 +36,8 @@ describe('cash/online split (#19)', () => {
     seedPresets(db, 'u');
     updateSettings(db, 'u', { potsEnabled });
     const at = istDateTime('2026-11-10', '12:00');
-    const mk = (mode: string, amountPaise: number, type: 'expense' | 'income' = 'expense') =>
-      createEntry(db, 'u', { type, amountPaise, occurredAt: at, categoryId: 'c', paymentModeId: presetId('u', `mode:${mode}`) });
+    const mk = (mode: string, amountRupees: number, type: 'expense' | 'income' = 'expense') =>
+      createEntry(db, 'u', { type, amountRupees, occurredAt: at, categoryId: 'c', paymentModeId: presetId('u', `mode:${mode}`) });
     mk('cash', 10000);
     mk('upi', 30000);
     mk('credit_card', 5000);
@@ -57,9 +57,9 @@ describe('pot balances (#19)', () => {
     const db = createTestDb();
     seedPresets(db, 'u');
     updateSettings(db, 'u', { potsEnabled: 1, balanceEnabled: 1, balanceStartDate: '2026-11-01',
-      cashOpeningPaise: 100000, cashStartDate: '2026-11-01', onlineOpeningPaise: 5000000, onlineStartDate: '2026-11-01', ...patch });
-    createEntry(db, 'u', { type: 'expense', amountPaise: 30000, occurredAt: istDateTime('2026-11-10', '12:00'), categoryId: 'c', paymentModeId: presetId('u', 'mode:cash') });
-    createTransfer(db, 'u', { fromPot: 'online', toPot: 'cash', amountPaise: 200000, occurredAt: istDateTime('2026-11-12', '12:00') });
+      cashOpeningRupees: 100000, cashStartDate: '2026-11-01', onlineOpeningRupees: 5000000, onlineStartDate: '2026-11-01', ...patch });
+    createEntry(db, 'u', { type: 'expense', amountRupees: 30000, occurredAt: istDateTime('2026-11-10', '12:00'), categoryId: 'c', paymentModeId: presetId('u', 'mode:cash') });
+    createTransfer(db, 'u', { fromPot: 'online', toPot: 'cash', amountRupees: 200000, occurredAt: istDateTime('2026-11-12', '12:00') });
     return db;
   };
   test('pots + balance set up: balances by pot, transfers included', () => {

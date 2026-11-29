@@ -6,6 +6,7 @@ import m0003 from './0003_green_dark_phoenix.sql';
 import m0004 from './0004_lovely_starhawk.sql';
 import m0005 from './0005_lumpy_donald_blake.sql';
 import m0006 from './0006_hidden_to_deleted.sql';
+import m0007 from './0007_whole_rupees.sql';
 
   export default {
     journal,
@@ -16,7 +17,8 @@ m0002,
 m0003,
 m0004,
 m0005,
-m0006
+m0006,
+m0007
     }
   }
   

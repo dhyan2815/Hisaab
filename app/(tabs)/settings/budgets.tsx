@@ -7,7 +7,7 @@ import { HelperText, Text } from 'react-native-paper';
 import { removeBudget, upsertBudget, type Budget } from '../../../src/db/repo/budgets';
 import { dayMonth, presetName } from '../../../src/i18n';
 import { istMonthRange, nextMonth } from '../../../src/lib/dates';
-import { formatINR, groupInput, paiseToInput, parseRupeesToPaise } from '../../../src/lib/money';
+import { formatINR, groupInput, rupeesToInput, parseRupees } from '../../../src/lib/money';
 import { ensurePermission } from '../../../src/notify/channel';
 import { useDb, useLiveBudgets, useLiveCategories, useLiveEntries } from '../../../src/state/DbProvider';
 import { useISTToday } from '../../../src/state/useISTToday';
@@ -19,14 +19,14 @@ import { Field, Group } from '../../../src/ui/Group';
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 /** Commit on blur/submit: empty removes the limit, a valid amount saves it, anything else shows an error. */
-function useLimit(budget: Budget | undefined, onCommit: (paise: number | null) => void) {
-  const [text, setText] = useState(budget ? groupInput(paiseToInput(budget.limitPaise)) : '');
+function useLimit(budget: Budget | undefined, onCommit: (rupees: number | null) => void) {
+  const [text, setText] = useState(budget ? groupInput(rupeesToInput(budget.limitRupees)) : '');
   const trimmed = text.replace(/,/g, '').trim();
-  const paise = trimmed ? parseRupeesToPaise(trimmed) : null;
-  const bad = !!trimmed && !paise;
+  const rupees = trimmed ? parseRupees(trimmed) : null;
+  const bad = !!trimmed && !rupees;
   const commit = () => {
     if (bad) return;
-    if (paise !== (budget?.limitPaise ?? null)) onCommit(paise);
+    if (rupees !== (budget?.limitRupees ?? null)) onCommit(rupees);
   };
   return { text, setText, bad, commit };
 }
@@ -42,13 +42,13 @@ const Bar = ({ ratio, height }: { ratio: number; height: number }) => {
 };
 
 const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, budget, onCommit }: {
-  name: string; icon: string; color: string; spent: number; budget?: Budget; onCommit: (paise: number | null) => void;
+  name: string; icon: string; color: string; spent: number; budget?: Budget; onCommit: (rupees: number | null) => void;
 }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { text, setText, bad, commit } = useLimit(budget, onCommit);
   const av = avatarColors(color, dark);
-  const ratio = budget ? spent / budget.limitPaise : 0;
+  const ratio = budget ? spent / budget.limitRupees : 0;
   const tone = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warn : colors.muted;
   return (
     <View style={styles.catRow}>
@@ -73,7 +73,7 @@ const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, bu
           onChangeText={setText}
           onEndEditing={commit}
           onSubmitEditing={commit}
-          keyboardType="decimal-pad"
+          keyboardType="number-pad"
           style={[styles.limitInput, { color: colors.ink, fontFamily: font.num.semibold }]}
         />
       </View>
@@ -95,26 +95,26 @@ export default function BudgetsScreen() {
   const spentBy = useMemo(() => {
     const m = new Map<string | null, number>();
     for (const e of monthEntries) {
-      m.set(e.categoryId, (m.get(e.categoryId) ?? 0) + e.amountPaise);
-      m.set(null, (m.get(null) ?? 0) + e.amountPaise);
+      m.set(e.categoryId, (m.get(e.categoryId) ?? 0) + e.amountRupees);
+      m.set(null, (m.get(null) ?? 0) + e.amountRupees);
     }
     return m;
   }, [monthEntries]);
 
-  const commit = (categoryId: string | null) => (paise: number | null) => {
+  const commit = (categoryId: string | null) => (rupees: number | null) => {
     const existing = byCat.get(categoryId);
-    if (paise === null) {
+    if (rupees === null) {
       if (existing) removeBudget(db, existing.id);
       return;
     }
-    upsertBudget(db, userId, categoryId, paise);
+    upsertBudget(db, userId, categoryId, rupees);
     void ensurePermission(); // asks only the first time
   };
 
   const overall = byCat.get(null);
   const overallLimit = useLimit(overall, commit(null));
   const totalSpent = spentBy.get(null) ?? 0;
-  const ratio = overall ? totalSpent / overall.limitPaise : 0;
+  const ratio = overall ? totalSpent / overall.limitRupees : 0;
   // Limited categories first (most used budgets on top), then the rest in sort order.
   const shown = [...cats].sort((a, b) => Number(byCat.has(b.id)) - Number(byCat.has(a.id)));
 
@@ -130,7 +130,7 @@ export default function BudgetsScreen() {
           onChangeText={overallLimit.setText}
           onEndEditing={overallLimit.commit}
           onSubmitEditing={overallLimit.commit}
-          keyboardType="decimal-pad"
+          keyboardType="number-pad"
           error={overallLimit.bad}
         />
         {overallLimit.bad && <HelperText type="error" padding="none">{t('search.badAmount')}</HelperText>}

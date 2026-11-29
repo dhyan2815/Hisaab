@@ -1,7 +1,7 @@
 import { createTransfer, listTransfers, restoreTransfer, softDeleteTransfer, updateTransfer, type TransferInput } from '../../src/db/repo/transfers';
 import { createTestDb } from './testDb';
 
-const atm: TransferInput = { fromPot: 'online', toPot: 'cash', amountPaise: 200000, occurredAt: new Date('2026-11-10T06:30:00Z') };
+const atm: TransferInput = { fromPot: 'online', toPot: 'cash', amountRupees: 200000, occurredAt: new Date('2026-11-10T06:30:00Z') };
 
 test('23:50 IST on a UTC phone lands on the IST date', () => {
   const db = createTestDb();
@@ -13,9 +13,9 @@ test('23:50 IST on a UTC phone lands on the IST date', () => {
 
 test.each([
   ['same pot', { toPot: 'online' }],
-  ['zero amount', { amountPaise: 0 }],
-  ['negative amount', { amountPaise: -5 }],
-  ['non-integer amount', { amountPaise: 10.5 }],
+  ['zero amount', { amountRupees: 0 }],
+  ['negative amount', { amountRupees: -5 }],
+  ['non-integer amount', { amountRupees: 10.5 }],
   ['unknown pot', { fromPot: 'credit' }],
   ['note over 200', { note: 'x'.repeat(201) }],
 ])('rejects %s', (_, bad) => {
@@ -25,8 +25,8 @@ test.each([
 test('update sets dirty=1 and bumps updatedAt; rejects a patch that makes both pots equal', () => {
   const db = createTestDb();
   const t = createTransfer(db, 'u', atm);
-  const u = updateTransfer(db, t.id, { amountPaise: 150000, note: 'ATM, "MG Road"' });
-  expect(u).toMatchObject({ amountPaise: 150000, note: 'ATM, "MG Road"', dirty: 1, fromPot: 'online' });
+  const u = updateTransfer(db, t.id, { amountRupees: 150000, note: 'ATM, "MG Road"' });
+  expect(u).toMatchObject({ amountRupees: 150000, note: 'ATM, "MG Road"', dirty: 1, fromPot: 'online' });
   expect(u.updatedAt >= t.updatedAt).toBe(true);
   expect(() => updateTransfer(db, t.id, { fromPot: 'cash' })).toThrow();
   expect(updateTransfer(db, t.id, { fromPot: 'cash', toPot: 'online' })).toMatchObject({ fromPot: 'cash', toPot: 'online' });

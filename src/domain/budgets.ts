@@ -5,14 +5,14 @@ export const THRESHOLDS: Threshold[] = [80, 100];
 
 /** Overall budget = all expenses; category budget = that category's expenses. */
 export function budgetProgress(
-  budget: Pick<Budget, 'categoryId' | 'limitPaise'>,
-  monthEntries: Pick<Entry, 'type' | 'amountPaise' | 'categoryId'>[],
-): { spentPaise: number; ratio: number } {
-  let spentPaise = 0;
+  budget: Pick<Budget, 'categoryId' | 'limitRupees'>,
+  monthEntries: Pick<Entry, 'type' | 'amountRupees' | 'categoryId'>[],
+): { spentRupees: number; ratio: number } {
+  let spentRupees = 0;
   for (const e of monthEntries) {
-    if (e.type === 'expense' && (budget.categoryId === null || e.categoryId === budget.categoryId)) spentPaise += e.amountPaise;
+    if (e.type === 'expense' && (budget.categoryId === null || e.categoryId === budget.categoryId)) spentRupees += e.amountRupees;
   }
-  return { spentPaise, ratio: spentPaise / budget.limitPaise };
+  return { spentRupees, ratio: spentRupees / budget.limitRupees };
 }
 
 export function thresholdsToSend(ratio: number, alreadySent: Threshold[]): Threshold[] {

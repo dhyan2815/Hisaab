@@ -56,7 +56,7 @@ function SearchScreen() {
   const modes = byId(modeList);
   const total = useMemo(() => filterTotal(results), [results]);
   const rows = useMemo<Row[]>(
-    () => groupByDay(results).flatMap((g) => [{ kind: 'day' as const, date: g.date, net: g.netPaise }, ...g.entries.map((entry) => ({ kind: 'entry' as const, entry }))]),
+    () => groupByDay(results).flatMap((g) => [{ kind: 'day' as const, date: g.date, net: g.netRupees }, ...g.entries.map((entry) => ({ kind: 'entry' as const, entry }))]),
     [results],
   );
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
@@ -76,9 +76,9 @@ function SearchScreen() {
     const d = (ymd?: string) => (ymd ? dayMonth(ymd, t) : '…');
     chips.push({ key: 'date', label: `${d(filter.from)} – ${d(filter.to)}`, remove: (f) => ({ ...f, from: undefined, to: undefined }) });
   }
-  if (filter.minPaise != null || filter.maxPaise != null) {
+  if (filter.minRupees != null || filter.maxRupees != null) {
     const a = (p?: number) => (p != null ? formatINRWhole(p) : '…');
-    chips.push({ key: 'amt', label: `${a(filter.minPaise)} – ${a(filter.maxPaise)}`, remove: (f) => ({ ...f, minPaise: undefined, maxPaise: undefined }) });
+    chips.push({ key: 'amt', label: `${a(filter.minRupees)} – ${a(filter.maxRupees)}`, remove: (f) => ({ ...f, minRupees: undefined, maxRupees: undefined }) });
   }
   const n = chips.length;
 
@@ -145,8 +145,8 @@ function SearchScreen() {
       />
       <View style={[styles.totalBar, { backgroundColor: colors.surface, borderTopColor: colors.hairline }]}>
         <Text style={[styles.flex, { color: colors.ink, fontFamily: font.semibold, fontSize: 15 }]}>{t('search.count', { count: results.length })}</Text>
-        <Text style={[styles.sum, { color: colors.income, fontFamily: font.num.bold }]}>{`+${formatINR(total.inPaise)}`}</Text>
-        <Text style={[styles.sum, { color: colors.expense, fontFamily: font.num.bold }]}>{`−${formatINR(total.outPaise)}`}</Text>
+        <Text style={[styles.sum, { color: colors.income, fontFamily: font.num.bold }]}>{`+${formatINR(total.inRupees)}`}</Text>
+        <Text style={[styles.sum, { color: colors.expense, fontFamily: font.num.bold }]}>{`−${formatINR(total.outRupees)}`}</Text>
       </View>
       <FilterSheet ref={sheet} filter={filter} onApply={setFilter} />
     </View>

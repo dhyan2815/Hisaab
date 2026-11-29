@@ -16,7 +16,7 @@ import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { dayMonth, presetName } from '../i18n';
 import { addDays, formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
-import { formatINR, groupInput, paiseToInput, parseRupeesToPaise } from '../lib/money';
+import { formatINR, groupInput, rupeesToInput, parseRupees } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
 import { recentNotes } from '../domain/notes';
 import { defaultModeId, pickableIds, usableFavorites } from '../domain/presets';
@@ -31,6 +31,7 @@ import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 import { DateTimeButton } from './DateTimeButton';
 import { Keypad } from './AmountKeypad';
+import { Pop } from '../ui/Pop';
 import { CategoryPicker } from './CategoryPicker';
 import { IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
@@ -48,7 +49,7 @@ export type AddSheetInitial = Partial<EntryInput> & { id?: string; createdAt?: s
 
 /** Opens an existing entry in edit mode. */
 export const editInitial = (e: Entry): AddSheetInitial => ({
-  id: e.id, type: e.type, amountPaise: e.amountPaise, occurredAt: new Date(e.occurredAt),
+  id: e.id, type: e.type, amountRupees: e.amountRupees, occurredAt: new Date(e.occurredAt),
   categoryId: e.categoryId, paymentModeId: e.paymentModeId, note: e.note, createdAt: e.createdAt,
 });
 
@@ -142,7 +143,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const [last] = useState(() => (editing ? null : lastEntry(db)));
 
   const [type, setType] = useState<EntryType>(initial.type ?? 'expense');
-  const [amount, setAmount] = useState(initial.amountPaise ? paiseToInput(initial.amountPaise) : '');
+  const [amount, setAmount] = useState(initial.amountRupees ? rupeesToInput(initial.amountRupees) : '');
   const [categoryId, setCategoryId] = useState(initial.categoryId);
   const [modeId, setModeId] = useState(() => initial.paymentModeId ?? last?.paymentModeId);
   const [note, setNote] = useState(initial.note ?? '');
@@ -154,7 +155,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   /** Favorite / Repeat last only pre-fill the form; the user still taps Save. */
   const prefill = (p: EntryInput) => {
     setType(p.type);
-    setAmount(paiseToInput(p.amountPaise));
+    setAmount(rupeesToInput(p.amountRupees));
     setCategoryId(p.categoryId);
     setModeId(p.paymentModeId);
     setNote(p.note ?? '');
@@ -163,13 +164,14 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   };
 
   // Deleted rows stay selectable only for the entry being edited, so saving never silently re-files it.
-  const cats = pickableIds(allCats, initial.categoryId).filter((c) => c.type === type);
-  const visibleModes = pickableIds(modes, initial.paymentModeId);
+  // Memoised so a keypad tap (amount state) doesn't rebuild lists or re-render the picker sheets.
+  const cats = useMemo(() => pickableIds(allCats, initial.categoryId).filter((c) => c.type === type), [allCats, initial.categoryId, type]);
+  const visibleModes = useMemo(() => pickableIds(modes, initial.paymentModeId), [modes, initial.paymentModeId]);
   const selectedCat = cats.some((c) => c.id === categoryId) ? categoryId : cats[0]?.id;
   const selectedMode = defaultModeId(modeId, visibleModes);
-  const liveCatIds = new Set(allCats.filter((c) => !c.deletedAt).map((c) => c.id));
-  const liveModeIds = new Set(modes.filter((m) => !m.deletedAt).map((m) => m.id));
-  const favs = usableFavorites(allFavs, liveCatIds, liveModeIds);
+  const liveCatIds = useMemo(() => new Set(allCats.filter((c) => !c.deletedAt).map((c) => c.id)), [allCats]);
+  const liveModeIds = useMemo(() => new Set(modes.filter((m) => !m.deletedAt).map((m) => m.id)), [modes]);
+  const favs = useMemo(() => usableFavorites(allFavs, liveCatIds, liveModeIds), [allFavs, liveCatIds, liveModeIds]);
   const repeatable = !!last && liveCatIds.has(last.categoryId) && liveModeIds.has(last.paymentModeId);
   // The category picker lists the 7 most-used of this type (last 90 days) first, then the rest.
   const today = useISTToday();
@@ -183,15 +185,15 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   const cat = cats.find((c) => c.id === selectedCat);
   const mode = visibleModes.find((m) => m.id === selectedMode);
-  const paise = parseRupeesToPaise(amount);
-  const canSave = !!paise && !!selectedCat && !!selectedMode;
+  const rupees = parseRupees(amount);
+  const canSave = !!rupees && !!selectedCat && !!selectedMode;
 
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
 
-  const pickedTime = (hhmm: string) => {
-    setOccurredAt(istDateTime(toISTDate(occurredAt), hhmm));
+  const pickedTime = useCallback((hhmm: string) => {
+    setOccurredAt((d) => istDateTime(toISTDate(d), hhmm));
     setPicker(null);
-  };
+  }, []);
 
   // One write per sheet open: the dismiss animation keeps Save tappable for ~220 ms.
   const saved = useRef(false);
@@ -199,7 +201,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     if (!canSave || saved.current) return;
     saved.current = true;
     const input: EntryInput = {
-      type, amountPaise: paise, occurredAt, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
+      type, amountRupees: rupees, occurredAt, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
     };
     if (initial.id) updateEntry(db, initial.id, input);
     else createEntry(db, userId, input);
@@ -212,14 +214,14 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     if (!initial.id || saved.current) return;
     saved.current = true;
     onDone();
-    deleteWithUndo(initial.id, [cat && presetName('category', cat), paise && formatINR(paise)].filter(Boolean).join(' '));
+    deleteWithUndo(initial.id, [cat && presetName('category', cat), rupees && formatINR(rupees)].filter(Boolean).join(' '));
   };
 
   const saveFavorite = () => {
     if (!canSave || favSaved) return;
     createFavorite(db, userId, {
       label: note.trim() || (cat ? presetName('category', cat) : t('add.favorite')),
-      type, amountPaise: paise, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
+      type, amountRupees: rupees, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
     });
     setFavSaved(true);
     haptic('success');
@@ -241,7 +243,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   // Quick fill: Repeat last and favorites pre-fill the whole entry; recent notes fill only the note.
   const quick: { key: string; icon: string; label: string; onPress: () => void }[] = [];
   if (!editing && repeatable && last) quick.push({ key: 'last', icon: 'repeat', label: t('add.repeatLast'), onPress: () => prefill({ ...last, occurredAt: new Date() }) });
-  if (!editing) for (const f of favs) quick.push({ key: f.id, icon: 'star-outline', label: `${f.label} ${formatINR(f.amountPaise)}`, onPress: () => prefill(entryFromFavorite(f, new Date())) });
+  if (!editing) for (const f of favs) quick.push({ key: f.id, icon: 'star-outline', label: `${f.label} ${formatINR(f.amountRupees)}`, onPress: () => prefill(entryFromFavorite(f, new Date())) });
   for (const n of notes) if (n.note !== note.trim()) quick.push({ key: `n${n.note}`, icon: 'history', label: n.note, onPress: () => setNote(n.note) });
 
   const row = (icon: Icon, avatar: { bg: string; fg: string }, label: string, value: string, onPress: () => void, last = false) => (
@@ -279,7 +281,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     </View>
   );
 
-  const pickers = (
+  const pickers = useMemo(() => (
     <>
       <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat}
         onPick={(id) => { setCategoryId(id); catRef.current?.dismiss(); }} />
@@ -287,7 +289,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         onPick={(id) => { setModeId(id); modeRef.current?.dismiss(); }} />
       <IstTimePicker visible={picker === 'time'} value={toISTHourMinute(occurredAt)} onDismiss={() => setPicker(null)} onConfirm={pickedTime} />
     </>
-  );
+  ), [pickerCats, selectedCat, visibleModes, selectedMode, picker, occurredAt, pickedTime]);
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
@@ -333,14 +335,16 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           </View>
           <View style={[styles.half, styles.amountCol]}>
             <Text style={caps}>{t('add.amount')}</Text>
-            <Text
-              style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
-              accessibilityLiveRegion="polite"
-              adjustsFontSizeToFit
-              numberOfLines={1}
-            >
-              ₹{groupInput(amount) || '0'}
-            </Text>
+            <Pop trigger={amount} style={styles.pop}>
+              <Text
+                style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
+                accessibilityLiveRegion="polite"
+                adjustsFontSizeToFit
+                numberOfLines={1}
+              >
+                ₹{groupInput(amount) || '0'}
+              </Text>
+            </Pop>
           </View>
         </View>
       )}
@@ -427,6 +431,7 @@ const styles = StyleSheet.create({
   radio: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 6 },
   dot: { width: 18, height: 18, borderRadius: 9 },
   amountCol: { alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 14, gap: 2 },
+  pop: { alignSelf: 'stretch', transformOrigin: 'right' },
   amount: { fontSize: 36, lineHeight: 44, letterSpacing: -1, fontVariant: ['tabular-nums'], alignSelf: 'stretch', textAlign: 'right' },
   group: { borderRadius: RADIUS.card, borderWidth: 1, overflow: 'hidden' },
   row: { paddingHorizontal: 12, paddingVertical: 9 },

@@ -9,7 +9,7 @@ export type TrendPoint = Money & { label: string };
 
 /**
  * Daily: one expense bar per day. Monthly: income + expense pair per month.
- * Bar heights are rupees as floats — display only, never fed back into money math.
+ * Bar heights are whole rupees — display only.
  */
 export function TrendBars({ points, paired }: { points: TrendPoint[]; paired: boolean }) {
   const { colors, font } = useT();
@@ -22,10 +22,10 @@ export function TrendBars({ points, paired }: { points: TrendPoint[]; paired: bo
 
   const data = paired
     ? points.flatMap((p) => [
-      { value: p.inPaise / 100, frontColor: colors.income, label: p.label, spacing: 2 },
-      { value: p.outPaise / 100, frontColor: colors.expense },
+      { value: p.inRupees, frontColor: colors.income, label: p.label, spacing: 2 },
+      { value: p.outRupees, frontColor: colors.expense },
     ])
-    : points.map((p) => ({ value: p.outPaise / 100, frontColor: colors.expense, label: p.label }));
+    : points.map((p) => ({ value: p.outRupees, frontColor: colors.expense, label: p.label }));
 
   return (
     <BarChart
@@ -45,7 +45,7 @@ export function TrendBars({ points, paired }: { points: TrendPoint[]; paired: bo
       barBorderRadius={3}
       yAxisTextStyle={{ color: colors.muted, fontSize: 10, fontFamily: font.num.medium }}
       xAxisLabelTextStyle={{ color: colors.muted, fontSize: 10, fontFamily: font.num.medium }}
-      formatYLabel={(v: string) => formatINRWhole(Math.round(Number(v) * 100))}
+      formatYLabel={(v: string) => formatINRWhole(Number(v))}
       yAxisLabelWidth={56}
     />
   );

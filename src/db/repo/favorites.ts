@@ -48,5 +48,5 @@ export function softDeleteFavorite(db: AppDb, id: string): void {
 
 /** Pre-fill for the Add sheet: same money fields, logged at `now`. */
 export function entryFromFavorite(f: Favorite, now: Date): EntryInput {
-  return { type: f.type, amountPaise: f.amountPaise, categoryId: f.categoryId, paymentModeId: f.paymentModeId, note: f.note, occurredAt: now };
+  return { type: f.type, amountRupees: f.amountRupees, categoryId: f.categoryId, paymentModeId: f.paymentModeId, note: f.note, occurredAt: now };
 }

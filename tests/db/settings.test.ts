@@ -21,23 +21,23 @@ test('updateSettings patches, bumps updatedAt, marks dirty', () => {
   jest.useFakeTimers({ now: new Date('2026-11-28T08:00:00Z') });
   const before = getSettings(db, 'u1');
   jest.setSystemTime(new Date('2026-11-28T09:00:00Z'));
-  const s = updateSettings(db, 'u1', { theme: 'dark', balanceEnabled: 1, openingBalancePaise: 50000, balanceStartDate: '2026-11-01' });
-  expect(s).toMatchObject({ theme: 'dark', balanceEnabled: 1, openingBalancePaise: 50000, balanceStartDate: '2026-11-01', dirty: 1 });
+  const s = updateSettings(db, 'u1', { theme: 'dark', balanceEnabled: 1, openingBalanceRupees: 50000, balanceStartDate: '2026-11-01' });
+  expect(s).toMatchObject({ theme: 'dark', balanceEnabled: 1, openingBalanceRupees: 50000, balanceStartDate: '2026-11-01', dirty: 1 });
   expect(s.updatedAt > before.updatedAt).toBe(true);
   expect(getSettings(db, 'u1').theme).toBe('dark');
 });
 
 test('rejects bad reminder time and non-integer opening balance', () => {
   expect(() => updateSettings(db, 'u1', { reminderTime: '25:00' })).toThrow();
-  expect(() => updateSettings(db, 'u1', { openingBalancePaise: 1.5 })).toThrow();
+  expect(() => updateSettings(db, 'u1', { openingBalanceRupees: 1.5 })).toThrow();
 });
 
 test('pot openings (#19): integers and YYYY-MM-DD only', () => {
   const db = createTestDb();
-  expect(updateSettings(db, 'u', { cashOpeningPaise: 325000, cashStartDate: '2026-11-15', onlineOpeningPaise: -500, onlineStartDate: '2026-11-01' }))
-    .toMatchObject({ cashOpeningPaise: 325000, cashStartDate: '2026-11-15', onlineOpeningPaise: -500, onlineStartDate: '2026-11-01' });
-  expect(() => updateSettings(db, 'u', { cashOpeningPaise: 1.5 })).toThrow();
-  expect(() => updateSettings(db, 'u', { onlineOpeningPaise: 2.25 })).toThrow();
+  expect(updateSettings(db, 'u', { cashOpeningRupees: 325000, cashStartDate: '2026-11-15', onlineOpeningRupees: -500, onlineStartDate: '2026-11-01' }))
+    .toMatchObject({ cashOpeningRupees: 325000, cashStartDate: '2026-11-15', onlineOpeningRupees: -500, onlineStartDate: '2026-11-01' });
+  expect(() => updateSettings(db, 'u', { cashOpeningRupees: 1.5 })).toThrow();
+  expect(() => updateSettings(db, 'u', { onlineOpeningRupees: 2.25 })).toThrow();
   expect(() => updateSettings(db, 'u', { cashStartDate: '15/11/2026' })).toThrow();
   expect(() => updateSettings(db, 'u', { onlineStartDate: '2026-11-1' })).toThrow();
 });

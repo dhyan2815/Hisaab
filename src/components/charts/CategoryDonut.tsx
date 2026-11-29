@@ -14,7 +14,7 @@ export function CategoryDonut({ rows, onSelect }: { rows: Slice[]; onSelect?: (c
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { duration, reduce } = useMotion();
-  const total = rows.reduce((s, r) => s + r.paise, 0);
+  const total = rows.reduce((s, r) => s + r.rupees, 0);
 
   if (!rows.length) return <Text style={[styles.empty, { color: colors.muted }]}>{t('reports.noExpenses')}</Text>;
 
@@ -27,7 +27,7 @@ export function CategoryDonut({ rows, onSelect }: { rows: Slice[]; onSelect?: (c
         innerCircleColor={colors.surface}
         isAnimated={!reduce}
         animationDuration={duration(MOTION.slow)}
-        data={rows.map((r) => ({ value: r.paise, color: r.color, onPress: () => onSelect?.(r.categoryId) }))}
+        data={rows.map((r) => ({ value: r.rupees, color: r.color, onPress: () => onSelect?.(r.categoryId) }))}
         centerLabelComponent={() => (
           <View style={styles.center}>
             <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t('reports.spent')}</Text>
@@ -42,7 +42,7 @@ export function CategoryDonut({ rows, onSelect }: { rows: Slice[]; onSelect?: (c
               <View style={[styles.dot, { backgroundColor: r.color }]} />
               <Text style={[styles.name, { color: colors.ink, fontFamily: font.medium }]} numberOfLines={1}>{r.name}</Text>
               <Text style={[styles.pct, { color: colors.muted, fontFamily: font.num.semibold }]}>{`${Math.round(r.share * 100)}%`}</Text>
-              <Text style={[styles.amt, { color: colors.ink, fontFamily: font.num.semibold }]}>{formatINR(r.paise)}</Text>
+              <Text style={[styles.amt, { color: colors.ink, fontFamily: font.num.semibold }]}>{formatINR(r.rupees)}</Text>
             </View>
           </TouchableRipple>
         ))}

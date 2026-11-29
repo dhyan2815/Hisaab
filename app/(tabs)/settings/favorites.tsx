@@ -53,7 +53,7 @@ export default function FavoritesScreen() {
                         <MaterialCommunityIcons name={(cat?.icon ?? 'star') as Icon} size={20} color={av.fg} />
                       </View>
                       <View style={styles.flex}>
-                        <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 16 }}>{`${f.label} · ${formatINR(f.amountPaise)}`}</Text>
+                        <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 16 }}>{`${f.label} · ${formatINR(f.amountRupees)}`}</Text>
                         <Text numberOfLines={1} style={{ color: colors.muted, fontFamily: font.regular, fontSize: 13 }}>
                           {[cat && presetName('category', cat), mode && presetName('paymentMode', mode)].filter(Boolean).join(' · ')}
                         </Text>

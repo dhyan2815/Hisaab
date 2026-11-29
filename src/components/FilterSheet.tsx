@@ -10,7 +10,7 @@ import type { EntryFilter } from '../db/repo/entries';
 import type { EntryType } from '../db/schema';
 import { presetName } from '../i18n';
 import { formatISTDate, istDateTime, toISTDate } from '../lib/dates';
-import { paiseToInput, parseRupeesToPaise } from '../lib/money';
+import { rupeesToInput, parseRupees } from '../lib/money';
 import { modeIdsForPot } from '../domain/pots';
 import { useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../state/DbProvider';
 import { PotFilter } from './PotFilter';
@@ -70,13 +70,13 @@ function Draft({ filter, onApply }: Props) {
   const [modeIds, setModeIds] = useState(filter.paymentModeIds ?? []);
   const [from, setFrom] = useState(filter.from);
   const [to, setTo] = useState(filter.to);
-  const [min, setMin] = useState(filter.minPaise != null ? paiseToInput(filter.minPaise) : '');
-  const [max, setMax] = useState(filter.maxPaise != null ? paiseToInput(filter.maxPaise) : '');
+  const [min, setMin] = useState(filter.minRupees != null ? rupeesToInput(filter.minRupees) : '');
+  const [max, setMax] = useState(filter.maxRupees != null ? rupeesToInput(filter.maxRupees) : '');
   const [picker, setPicker] = useState<'from' | 'to' | null>(null);
 
-  const minPaise = min ? parseRupeesToPaise(min) : undefined;
-  const maxPaise = max ? parseRupeesToPaise(max) : undefined;
-  const badAmount = minPaise === null || maxPaise === null;
+  const minRupees = min ? parseRupees(min) : undefined;
+  const maxRupees = max ? parseRupees(max) : undefined;
+  const badAmount = minRupees === null || maxRupees === null;
   const shownCats = cats.filter((c) => type === 'all' || c.type === type);
 
   const onPick = (ymd: string) => {
@@ -90,8 +90,8 @@ function Draft({ filter, onApply }: Props) {
     categoryIds: catIds.filter((id) => shownCats.some((c) => c.id === id)),
     paymentModeIds: modeIds,
     from, to,
-    minPaise: minPaise ?? undefined,
-    maxPaise: maxPaise ?? undefined,
+    minRupees: minRupees ?? undefined,
+    maxRupees: maxRupees ?? undefined,
   });
   const reset = () => onApply({ text: filter.text });
 
@@ -101,7 +101,7 @@ function Draft({ filter, onApply }: Props) {
       label={label}
       value={value}
       onChangeText={set}
-      keyboardType="decimal-pad"
+      keyboardType="number-pad"
       left={<TextInput.Affix text="₹" />}
       style={styles.flex}
       render={(p) => <BottomSheetTextInput {...(p as object)} />}

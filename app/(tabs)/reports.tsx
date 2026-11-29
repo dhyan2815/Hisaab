@@ -49,7 +49,7 @@ export default function ReportsScreen() {
   const budgets = useLiveBudgets();
   const skeleton = useShowSkeleton();
 
-  const { breakdown, mvm, trend, budgetRows, total, peak, avgPaise, catById } = useMemo(() => {
+  const { breakdown, mvm, trend, budgetRows, total, peak, avgRupees, catById } = useMemo(() => {
     // Cash vs Online (#19) narrows totals, donut, trend and month-vs-month; budgets stay on every entry.
     const ids = pot === 'all' ? null : new Set(modeIdsForPot(allModes, pot));
     const shown = ids ? entries.filter((e) => ids.has(e.paymentModeId)) : entries;
@@ -63,15 +63,15 @@ export default function ReportsScreen() {
     const catById = byId(cats);
     const budgetRows = budgets.flatMap((b) => {
       const c = b.categoryId ? catById.get(b.categoryId) : undefined;
-      return c && !c.deletedAt ? [{ id: b.id, label: presetName('category', c), limitPaise: b.limitPaise, ...budgetProgress(b, monthAll) }] : [];
+      return c && !c.deletedAt ? [{ id: b.id, label: presetName('category', c), limitRupees: b.limitRupees, ...budgetProgress(b, monthAll) }] : [];
     });
     const total = filterTotal(curr);
-    const peak = Object.entries(days).reduce<[string, number] | null>((best, [d, m]) => (m.outPaise > (best?.[1] ?? 0) ? [d, m.outPaise] : best), null);
+    const peak = Object.entries(days).reduce<[string, number] | null>((best, [d, m]) => (m.outRupees > (best?.[1] ?? 0) ? [d, m.outRupees] : best), null);
     // Average over the days so far this month (whole month for past months).
     const elapsed = month === today.slice(0, 7) ? Number(today.slice(-2)) : Object.keys(days).length;
     return {
       breakdown: categoryBreakdown(curr, cats), mvm: monthVsMonth(curr, prev, cats), trend: points, budgetRows, total, peak,
-      avgPaise: month > today.slice(0, 7) ? 0 : Math.round(total.outPaise / elapsed), catById,
+      avgRupees: month > today.slice(0, 7) ? 0 : Math.round(total.outRupees / elapsed), catById,
     };
   }, [entries, cats, budgets, month, range, today, t, pot, allModes]); // t: labels are translated (language switch)
 
@@ -121,7 +121,7 @@ export default function ReportsScreen() {
                 <Text style={[styles.stat, { color: colors.muted, fontFamily: font.medium }]}>
                   {t('reports.peak', { amount: formatINRWhole(peak[1]), day: dayMonth(peak[0], t) })}
                 </Text>
-                <Text style={[styles.stat, { color: colors.muted, fontFamily: font.medium }]}>{t('reports.avg', { amount: formatINRWhole(avgPaise) })}</Text>
+                <Text style={[styles.stat, { color: colors.muted, fontFamily: font.medium }]}>{t('reports.avg', { amount: formatINRWhole(avgRupees) })}</Text>
               </View>
             )}
             <View style={styles.chart}><TrendBars points={trend} paired={range !== 'daily'} /></View>
@@ -130,7 +130,7 @@ export default function ReportsScreen() {
           {budgetRows.length > 0 && (
             <Section title={t('budgets.title')} right={accessory(t('reports.edit'), () => router.push('/settings/budgets'))}>
               <View style={styles.gap18}>
-                {budgetRows.map((r) => <BudgetBar key={r.id} label={r.label} spentPaise={r.spentPaise} limitPaise={r.limitPaise} />)}
+                {budgetRows.map((r) => <BudgetBar key={r.id} label={r.label} spentRupees={r.spentRupees} limitRupees={r.limitRupees} />)}
               </View>
             </Section>
           )}
@@ -148,7 +148,7 @@ export default function ReportsScreen() {
                     <MaterialCommunityIcons name={(c?.icon ?? 'help') as Icon} size={16} color={av.fg} />
                   </View>
                   <Text style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 15 }]} numberOfLines={1}>{r.name}</Text>
-                  <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 13 }}>{formatINR(r.currPaise)}</Text>
+                  <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 13 }}>{formatINR(r.currRupees)}</Text>
                   <Text style={[styles.pct, { color: up ? colors.expense : down ? colors.income : colors.muted, fontFamily: font.num.bold }]}>
                     {r.pctChange == null ? t('reports.new') : `${up ? '▲ ' : down ? '▼ ' : ''}${Math.abs(r.pctChange)}%`}
                   </Text>

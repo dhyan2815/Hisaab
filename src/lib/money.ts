@@ -1,57 +1,51 @@
-const RUPEES = /^\d+(\.\d{1,2})?$/;
+// Money is whole rupees (integers) everywhere: storage, sync, input and display. No decimals.
+const RUPEES = /^\d+$/;
 
-/** "320" → 32000, "12.5" → 1250. Integer math only; invalid → null. */
-export function parseRupeesToPaise(input: string): number | null {
-  if (!RUPEES.test(input)) return null;
-  const [whole, frac = ''] = input.split('.');
-  return Number(whole) * 100 + Number(frac.padEnd(2, '0'));
+/** "320" → 320. Digits only; anything else (incl. decimals) → null. */
+export function parseRupees(input: string): number | null {
+  return RUPEES.test(input) ? Number(input) : null;
 }
 
-const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-export function formatINR(paise: number): string {
-  return inr.format(paise / 100);
+/** "₹1,00,000". Rounds in case a value isn't whole (it always should be). */
+export function formatINR(rupees: number): string {
+  return inr.format(Math.round(rupees));
 }
 
-export function formatSignedINR(paise: number, type: 'expense' | 'income'): string {
-  return (type === 'expense' ? '−' : '+') + formatINR(paise);
+export function formatSignedINR(rupees: number, type: 'expense' | 'income'): string {
+  return (type === 'expense' ? '−' : '+') + formatINR(rupees);
 }
 
-/** Same output as formatINR but plain integer math, so it can run in a Reanimated worklet (no Intl). */
-export function formatINRWorklet(paise: number): string {
+/** Indian grouping of a non-negative integer: 1234567 → "12,34,567". No Intl, so it runs in a worklet. */
+function groupDigits(n: number): string {
   'worklet';
-  const p = Math.round(Math.abs(paise));
-  const rupees = String(Math.floor(p / 100));
-  const frac = String(p % 100).padStart(2, '0');
-  // Indian grouping: last 3 digits, then groups of 2.
-  let head = rupees.slice(0, -3);
-  const tail = rupees.slice(-3);
+  const s = String(n);
+  let head = s.slice(0, -3);
+  const tail = s.slice(-3);
   const groups: string[] = [];
   while (head.length > 2) {
     groups.unshift(head.slice(-2));
     head = head.slice(0, -2);
   }
   if (head) groups.unshift(head);
-  const int = groups.length ? `${groups.join(',')},${tail}` : tail;
-  return `${paise < 0 && p > 0 ? '-' : ''}₹${int}.${frac}`;
+  return groups.length ? `${groups.join(',')},${tail}` : tail;
 }
 
-/** 1250 → "12.5", 32000 → "320": the keypad string for an existing amount. */
-export function paiseToInput(paise: number): string {
-  const frac = String(paise % 100).padStart(2, '0').replace(/0+$/, '');
-  return String(Math.floor(paise / 100)) + (frac ? `.${frac}` : '');
+/** Same output as formatINR but plain integer math, so it can run in a Reanimated worklet (no Intl). */
+export function formatINRWorklet(rupees: number): string {
+  'worklet';
+  const r = Math.round(Math.abs(rupees));
+  return `${rupees < 0 && r > 0 ? '-' : ''}₹${groupDigits(r)}`;
 }
 
-const inrWhole = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+/** 320 → "320": the keypad string for an existing amount. */
+export const rupeesToInput = (rupees: number): string => String(Math.round(rupees));
 
-/** Compact cells (calendar): whole rupees, e.g. "₹1,00,000". */
-export function formatINRWhole(paise: number): string {
-  return inrWhole.format(Math.round(paise / 100));
-}
+/** Compact cells (calendar): same as formatINR now that amounts are whole. */
+export const formatINRWhole = formatINR;
 
-/** Keypad string with en-IN grouping on the rupee part: "124000.5" → "1,24,000.5". String math only. */
+/** Keypad string with en-IN grouping: "124000" → "1,24,000". */
 export function groupInput(input: string): string {
-  const [whole, frac] = input.split('.');
-  const grouped = formatINRWorklet(Number(whole || '0') * 100).slice(1, -3);
-  return frac === undefined ? grouped : `${grouped}.${frac}`;
+  return groupDigits(Number(input || '0'));
 }

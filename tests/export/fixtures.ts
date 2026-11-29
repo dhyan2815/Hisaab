@@ -10,10 +10,10 @@ export const mode = (id: string, name: string, extra: Partial<PaymentMode> = {})
   ...sync, id, name, icon: 'x', sortOrder: 0, isPreset: 0, presetKey: null, hidden: 0, pot: null, ...extra,
 });
 export const entry = (id: string, occurredAt: string, extra: Partial<Entry> = {}): Entry => ({
-  ...sync, id, type: 'expense', amountPaise: 32000, occurredAt, occurredDate: occurredAt.slice(0, 10),
+  ...sync, id, type: 'expense', amountRupees: 320, occurredAt, occurredDate: occurredAt.slice(0, 10),
   categoryId: 'c1', paymentModeId: 'm1', note: null, ...extra,
 });
 
 export const row: ExportRow = {
-  date: '28 Nov 2026', time: '1:40 PM', type: 'Expense', category: 'Food', paymentMode: 'UPI', amount: '320.00', note: '',
+  date: '28 Nov 2026', time: '1:40 PM', type: 'Expense', category: 'Food', paymentMode: 'UPI', amount: '320', note: '',
 };

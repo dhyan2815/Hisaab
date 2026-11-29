@@ -2,7 +2,7 @@ import { toCsv } from '../../src/export/csv';
 import { row } from './fixtures';
 
 test('header, BOM and CRLF', () => {
-  expect(toCsv([row])).toBe('﻿Date,Time,Type,Category,Payment mode,Amount (INR),Note\r\n28 Nov 2026,1:40 PM,Expense,Food,UPI,320.00,\r\n');
+  expect(toCsv([row])).toBe('﻿Date,Time,Type,Category,Payment mode,Amount (INR),Note\r\n28 Nov 2026,1:40 PM,Expense,Food,UPI,320,\r\n');
 });
 
 test('commas, quotes and newlines are quoted per RFC 4180', () => {

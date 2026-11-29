@@ -109,7 +109,7 @@ export default function ExportScreen() {
         </View>
         <View style={[styles.preview, { backgroundColor: colors.primaryContainer }]}>
           <Text style={{ flex: 1, color: colors.onPrimaryContainer, fontFamily: font.bold, fontSize: 15 }}>{t('search.count', { count: inRange.length })}</Text>
-          <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.num.semibold, fontSize: 14 }}>{`−${formatINR(total.outPaise)} · +${formatINR(total.inPaise)}`}</Text>
+          <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.num.semibold, fontSize: 14 }}>{`−${formatINR(total.outRupees)} · +${formatINR(total.inRupees)}`}</Text>
         </View>
         {(['csv', 'xlsx', 'pdf'] as const).map((f) => (
           <TouchableRipple

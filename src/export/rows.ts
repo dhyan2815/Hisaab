@@ -10,15 +10,15 @@ export type ExportRow = {
   type: string; // localized Expense / Income
   category: string;
   paymentMode: string;
-  amount: string; // "320.00", no ₹
+  amount: string; // "320", no ₹
   note: string;
   pot?: string; // localized Cash / Online; present only with cash/online tracking on (#19)
 };
 
-export type ExportSummary = { expensePaise: number; incomePaise: number };
+export type ExportSummary = { expenseRupees: number; incomeRupees: number };
 
 /** 32000 → "320.00" with integer math. */
-const plainAmount = (paise: number) => `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, '0')}`;
+const plainAmount = (rupees: number) => String(Math.round(rupees));
 
 /**
  * Oldest first. Hidden (or deleted) categories/modes still export their names. With pots on (#19), each row
@@ -40,7 +40,7 @@ export function buildExportRows(
       if ('fromPot' in e) {
         return {
           date: formatISTDate(at), time: formatISTTime(at), type: L.transfer, category: '', paymentMode: '',
-          amount: plainAmount(e.amountPaise), note: e.note ?? '', pot: `${potName(e.fromPot)} → ${potName(e.toPot)}`,
+          amount: plainAmount(e.amountRupees), note: e.note ?? '', pot: `${potName(e.fromPot)} → ${potName(e.toPot)}`,
         };
       }
       return {
@@ -49,16 +49,16 @@ export function buildExportRows(
         type: e.type === 'income' ? L.income : L.expense,
         category: catName.get(e.categoryId) ?? '',
         paymentMode: modeName.get(e.paymentModeId) ?? '',
-        amount: plainAmount(e.amountPaise),
+        amount: plainAmount(e.amountRupees),
         note: e.note ?? '',
         ...(opts.pots && { pot: modePot.get(e.paymentModeId) ?? L.online }),
       };
     });
 }
 
-export function summarize(entries: Pick<Entry, 'type' | 'amountPaise'>[]): ExportSummary {
-  const s = { expensePaise: 0, incomePaise: 0 };
-  for (const e of entries) s[e.type === 'income' ? 'incomePaise' : 'expensePaise'] += e.amountPaise;
+export function summarize(entries: Pick<Entry, 'type' | 'amountRupees'>[]): ExportSummary {
+  const s = { expenseRupees: 0, incomeRupees: 0 };
+  for (const e of entries) s[e.type === 'income' ? 'incomeRupees' : 'expenseRupees'] += e.amountRupees;
   return s;
 }
 

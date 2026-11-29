@@ -10,13 +10,13 @@ test('thresholdsToSend', () => {
   expect(thresholdsToSend(1, [80, 100])).toEqual([]);
 });
 
-const e = (type: 'expense' | 'income', amountPaise: number, categoryId: string) => ({ type, amountPaise, categoryId }) as Entry;
+const e = (type: 'expense' | 'income', amountRupees: number, categoryId: string) => ({ type, amountRupees, categoryId }) as Entry;
 const entries = [e('expense', 300, 'food'), e('expense', 200, 'fuel'), e('income', 5000, 'salary')];
 
 test('overall budget counts every expense, ignores income', () => {
-  expect(budgetProgress({ categoryId: null, limitPaise: 1000 } as Budget, entries)).toEqual({ spentPaise: 500, ratio: 0.5 });
+  expect(budgetProgress({ categoryId: null, limitRupees: 1000 } as Budget, entries)).toEqual({ spentRupees: 500, ratio: 0.5 });
 });
 
 test('category budget counts only that category', () => {
-  expect(budgetProgress({ categoryId: 'food', limitPaise: 1000 } as Budget, entries)).toEqual({ spentPaise: 300, ratio: 0.3 });
+  expect(budgetProgress({ categoryId: 'food', limitRupees: 1000 } as Budget, entries)).toEqual({ spentRupees: 300, ratio: 0.3 });
 });

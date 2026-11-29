@@ -26,7 +26,6 @@ import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, use
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT, type AppTheme } from '../../src/theme/theme';
-import { RADIUS } from '../../src/theme/tokens';
 import { AddFab } from '../../src/ui/AddFab';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
 import { HeaderTitle } from '../../src/ui/header';
@@ -70,15 +69,15 @@ export default function HomeScreen() {
     [pots, allModes, balanceEntries, balanceTransfers],
   );
   const balance = useMemo(
-    () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalancePaise, settings.balanceStartDate!, balanceEntries) : 0),
-    [potBalances, balanceOn, settings.openingBalancePaise, settings.balanceStartDate, balanceEntries],
+    () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, settings.balanceStartDate!, balanceEntries) : 0),
+    [potBalances, balanceOn, settings.openingBalanceRupees, settings.balanceStartDate, balanceEntries],
   );
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);
   const month = istMonthRange(today.slice(0, 7));
   // No overall budget → a filter that matches nothing.
   const monthEntries = useLiveEntries(overall ? { from: month.startDate, to: month.endDate } : { from: '9999-12-31' });
-  const overallSpent = useMemo(() => (overall ? budgetProgress(overall, monthEntries).spentPaise : 0), [overall, monthEntries]);
+  const overallSpent = useMemo(() => (overall ? budgetProgress(overall, monthEntries).spentRupees : 0), [overall, monthEntries]);
   // Lookups include deleted rows: an old entry keeps its category's name and icon (#19).
   const cats = byId(useLiveCategoriesWithDeleted());
   const modes = byId(allModes);
@@ -86,7 +85,7 @@ export default function HomeScreen() {
   const totals = useMemo(() => {
     let inP = 0;
     let outP = 0;
-    for (const e of trendEntries) if (e.occurredDate === today) e.type === 'income' ? (inP += e.amountPaise) : (outP += e.amountPaise);
+    for (const e of trendEntries) if (e.occurredDate === today) e.type === 'income' ? (inP += e.amountRupees) : (outP += e.amountRupees);
     return { inP, outP };
   }, [trendEntries, today]);
   const trend = useMemo(() => dailySpend(trendEntries, today, TREND_DAYS), [trendEntries, today]);
@@ -114,7 +113,7 @@ export default function HomeScreen() {
           <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
           {/* Overdraft shows in the expense colour with a minus sign. */}
           <AnimatedAmount
-            paise={Math.abs(balance)}
+            rupees={Math.abs(balance)}
             prefix={balance < 0 ? '−' : ''}
             type={balance < 0 ? 'expense' : undefined}
             style={styles.balance}
@@ -132,28 +131,11 @@ export default function HomeScreen() {
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
       <View style={styles.cards}>
-        <TodayCard label={`${t('home.today')} · ${t('home.in')}`} paise={totals.inP} type="income" theme={theme} selected={todayType === 'income'} onPress={toggleToday} />
-        <TodayCard label={`${t('home.today')} · ${t('home.out')}`} paise={totals.outP} type="expense" theme={theme} selected={todayType === 'expense'} onPress={toggleToday} />
+        <TodayCard label={`${t('home.today')} · ${t('home.in')}`} rupees={totals.inP} type="income" theme={theme} selected={todayType === 'income'} onPress={toggleToday} />
+        <TodayCard label={`${t('home.today')} · ${t('home.out')}`} rupees={totals.outP} type="expense" theme={theme} selected={todayType === 'expense'} onPress={toggleToday} />
       </View>
       {overall && (
-        <BudgetBar compact label={t('budgets.month')} spentPaise={overallSpent} limitPaise={overall.limitPaise} />
-      )}
-      {budgets.length === 0 && (
-        <TouchableRipple
-          accessibilityRole="link"
-          borderless
-          onPress={() => router.push('/settings/budgets')}
-          style={[styles.nudge, { backgroundColor: colors.primaryContainer }]}
-        >
-          <View style={styles.nudgeRow}>
-            <MaterialCommunityIcons name="target" size={24} color={colors.onPrimaryContainer} />
-            <View style={styles.flex}>
-              <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.bold, fontSize: 15 }}>{t('home.budgetNudge')}</Text>
-              <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.regular, fontSize: 13 }}>{t('home.budgetNudgeHint')}</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={20} color={colors.onPrimaryContainer} />
-          </View>
-        </TouchableRipple>
+        <BudgetBar compact label={t('budgets.month')} spentRupees={overallSpent} limitRupees={overall.limitRupees} />
       )}
     </View>
   );
@@ -212,8 +194,8 @@ export default function HomeScreen() {
   );
 }
 
-function TodayCard({ label, paise, type, theme, selected, onPress }: {
-  label: string; paise: number; type: EntryType; theme: AppTheme; selected: boolean; onPress: (t: EntryType) => void;
+function TodayCard({ label, rupees, type, theme, selected, onPress }: {
+  label: string; rupees: number; type: EntryType; theme: AppTheme; selected: boolean; onPress: (t: EntryType) => void;
 }) {
   const { colors, font } = theme;
   const accent = type === 'income' ? colors.income : colors.expense;
@@ -227,7 +209,7 @@ function TodayCard({ label, paise, type, theme, selected, onPress }: {
     >
       <View style={styles.cardIn}>
         <Text style={[styles.caps, { color: selected ? accent : colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
-        <AnimatedAmount paise={paise} type={type} prefix={type === 'expense' ? '−' : ''} style={styles.cardAmount} />
+        <AnimatedAmount rupees={rupees} type={type} prefix={type === 'expense' ? '−' : ''} style={styles.cardAmount} />
       </View>
     </TouchableRipple>
   );
@@ -245,8 +227,6 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 },
   cardIn: { gap: 8 },
   cardAmount: { fontSize: 19 },
-  nudge: { borderRadius: RADIUS.card, paddingVertical: 14, paddingHorizontal: 16 },
-  nudgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
   listPad: { paddingBottom: 96 },
 });

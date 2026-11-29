@@ -36,7 +36,7 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
           <Text numberOfLines={1} style={[styles.sub, { color: colors.muted, fontFamily: font.regular }]}>{sub}</Text>
         </View>
         <Text style={[styles.amount, { color: entry.type === 'expense' ? colors.expense : colors.income, fontFamily: font.num.semibold }]}>
-          {formatSignedINR(entry.amountPaise, entry.type)}
+          {formatSignedINR(entry.amountRupees, entry.type)}
         </Text>
       </View>
     </TouchableRipple>

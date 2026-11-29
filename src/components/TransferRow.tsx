@@ -24,7 +24,7 @@ export const TransferRow = memo(function TransferRow({ transfer, onPress }: { tr
           <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>{title}</Text>
           <Text numberOfLines={1} style={[styles.sub, { color: colors.muted, fontFamily: font.regular }]}>{sub}</Text>
         </View>
-        <Text style={[styles.amount, { color: colors.muted, fontFamily: font.num.semibold }]}>{formatINR(transfer.amountPaise)}</Text>
+        <Text style={[styles.amount, { color: colors.muted, fontFamily: font.num.semibold }]}>{formatINR(transfer.amountRupees)}</Text>
       </View>
     </TouchableRipple>
   );

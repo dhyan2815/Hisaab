@@ -18,7 +18,7 @@ export async function checkBudgetAlerts(db: AppDb, userId: string, now: Date, no
   const { startDate, endDate } = istMonthRange(month);
   const monthEntries = listEntries(db, { from: startDate, to: endDate });
   for (const b of listBudgets(db)) {
-    const { spentPaise, ratio } = budgetProgress(b, monthEntries);
+    const { spentRupees, ratio } = budgetProgress(b, monthEntries);
     const sent = db.select({ th: budgetAlertsSent.threshold }).from(budgetAlertsSent)
       .where(and(eq(budgetAlertsSent.budgetId, b.id), eq(budgetAlertsSent.month, month))).all()
       .map((r) => r.th as Threshold);
@@ -35,7 +35,7 @@ export async function checkBudgetAlerts(db: AppDb, userId: string, now: Date, no
         .onConflictDoNothing().run();
       await notify(
         i18n.t(threshold === 100 ? 'budgets.alertOver' : 'budgets.alertNear', { scope }),
-        i18n.t('budgets.alertBody', { spent: formatINR(spentPaise), limit: formatINR(b.limitPaise) }),
+        i18n.t('budgets.alertBody', { spent: formatINR(spentRupees), limit: formatINR(b.limitRupees) }),
       );
     }
   }

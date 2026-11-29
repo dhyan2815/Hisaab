@@ -3,29 +3,30 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { istDateTime, toISTDate } from '../lib/dates';
-import { formatINR, paiseToInput, parseRupeesToPaise } from '../lib/money';
+import { formatINR, rupeesToInput, parseRupees } from '../lib/money';
 import { useT } from '../theme/theme';
 import { ActionButton } from '../ui/ActionButton';
 import { Keypad } from './AmountKeypad';
 import { DateTimeButton } from './DateTimeButton';
 import { keypadReducer, type KeypadKey } from './keypad';
+import { Pop } from '../ui/Pop';
 
 /**
  * Opening balance (keypad, ₹0 allowed) + start date. Onboarding (S05): big amount, full-width
  * Next. Settings dialog (S22): `onCancel` given → compact amount, Cancel + Save on the right.
  */
-export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel, onCancel, label }: {
-  initialPaise: number; initialDate: string; onSave: (paise: number, startDate: string) => void; saveLabel: string; onCancel?: () => void;
+export function BalanceForm({ initialRupees, initialDate, onSave, saveLabel, onCancel, label }: {
+  initialRupees: number; initialDate: string; onSave: (rupees: number, startDate: string) => void; saveLabel: string; onCancel?: () => void;
   /** Overrides the amount caption, e.g. "Cash in hand" (#19). */
   label?: string;
 }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const [amount, setAmount] = useState(initialPaise > 0 ? paiseToInput(initialPaise) : '');
+  const [amount, setAmount] = useState(initialRupees > 0 ? rupeesToInput(initialRupees) : '');
   const [date, setDate] = useState(initialDate);
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
-  const paise = amount === '' ? 0 : parseRupeesToPaise(amount); // trailing "12." → null → Save disabled
-  const save = () => paise !== null && onSave(paise, date);
+  const rupees = amount === '' ? 0 : parseRupees(amount);
+  const save = () => rupees !== null && onSave(rupees, date);
   const compact = !!onCancel;
   return (
     <View style={styles.gap}>
@@ -33,22 +34,24 @@ export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel, onCa
         <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>
           {label ?? (compact ? t('balance.opening') : t('balance.today'))}
         </Text>
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: compact ? 40 : 54, letterSpacing: -1, fontVariant: ['tabular-nums'] }}
-        >
-          {formatINR(paise ?? 0)}
-        </Text>
+        <Pop trigger={amount}>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: compact ? 40 : 54, letterSpacing: -1, fontVariant: ['tabular-nums'] }}
+          >
+            {formatINR(rupees ?? 0)}
+          </Text>
+        </Pop>
         <DateTimeButton mode="date" prefix={t('balance.startDate')} value={istDateTime(date, '12:00')} onChange={(d) => setDate(toISTDate(d))} />
       </View>
       <Keypad onKey={onKey} />
       {compact ? (
         <View style={styles.actions}>
           <Button textColor={colors.primary} onPress={onCancel}>{t('common.cancel')}</Button>
-          <ActionButton contentStyle={{ height: 44 }} disabled={paise === null} onPress={save}>{saveLabel}</ActionButton>
+          <ActionButton contentStyle={{ height: 44 }} disabled={rupees === null} onPress={save}>{saveLabel}</ActionButton>
         </View>
       ) : (
-        <ActionButton icon="chevron-right" contentStyle={{ flexDirection: 'row-reverse' }} disabled={paise === null} onPress={save}>{saveLabel}</ActionButton>
+        <ActionButton icon="chevron-right" contentStyle={{ flexDirection: 'row-reverse' }} disabled={rupees === null} onPress={save}>{saveLabel}</ActionButton>
       )}
     </View>
   );

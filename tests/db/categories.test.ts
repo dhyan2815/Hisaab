@@ -28,7 +28,7 @@ describe('categories', () => {
   });
 
   test('an entry pointing at a deleted category is still listed', () => {
-    createEntry(db, 'u1', { type: 'expense', amountPaise: 100, occurredAt: new Date(), categoryId: food, paymentModeId: upi });
+    createEntry(db, 'u1', { type: 'expense', amountRupees: 100, occurredAt: new Date(), categoryId: food, paymentModeId: upi });
     deleteCategory(db, food);
     expect(listEntries(db)).toHaveLength(1);
   });

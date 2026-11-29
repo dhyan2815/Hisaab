@@ -17,7 +17,7 @@ describe('wipeLocal', () => {
     seedPresets(db, U);
     getSettings(db, U);
     createEntry(db, U, {
-      type: 'expense', amountPaise: 100, occurredAt: new Date(), categoryId: presetId(U, 'cat:food'), paymentModeId: presetId(U, 'mode:upi'),
+      type: 'expense', amountRupees: 100, occurredAt: new Date(), categoryId: presetId(U, 'cat:food'), paymentModeId: presetId(U, 'mode:upi'),
     });
     db.insert(syncState).values({ tableName: 'entries', lastPulledAt: '5' }).run();
     saveProfile(db, U, { name: 'Asha' });

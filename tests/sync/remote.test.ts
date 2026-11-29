@@ -20,7 +20,7 @@ test('push sends snake_case table + columns with the bearer header', async () =>
 });
 
 test('pull pages until a short page and camelCases rows', async () => {
-  const full = Array.from({ length: PULL_PAGE }, (_, i) => ({ id: `e${i}`, amount_paise: 1 }));
+  const full = Array.from({ length: PULL_PAGE }, (_, i) => ({ id: `e${i}`, amount_rupees: 1 }));
   const f = fakeFetch([{ rows: full, cursor: '1000' }, { rows: [{ id: 'last', budget_id: 'b' }], cursor: '1001' }]);
   const res = await httpRemote('https://api', id, f.fn).pull('budgetAlertsSent', '7');
   expect(f.calls.map((c) => c.url)).toEqual([
@@ -29,7 +29,7 @@ test('pull pages until a short page and camelCases rows', async () => {
   ]);
   expect(res.cursor).toBe('1001');
   expect(res.rows).toHaveLength(PULL_PAGE + 1);
-  expect(res.rows[0]).toEqual({ id: 'e0', amountPaise: 1 });
+  expect(res.rows[0]).toEqual({ id: 'e0', amountRupees: 1 });
   expect(res.rows[PULL_PAGE]).toEqual({ id: 'last', budgetId: 'b' });
 });
 

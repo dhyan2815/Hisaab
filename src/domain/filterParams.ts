@@ -17,8 +17,8 @@ export function filterFromParams(p: Params): EntryFilter {
   const to = one(p.to);
   const type = one(p.type);
   const text = one(p.text);
-  const min = one(p.minPaise);
-  const max = one(p.maxPaise);
+  const min = one(p.minRupees);
+  const max = one(p.maxRupees);
   const f: EntryFilter = {
     from: from && DATE.test(from) ? from : undefined,
     to: to && DATE.test(to) ? to : undefined,
@@ -26,8 +26,8 @@ export function filterFromParams(p: Params): EntryFilter {
     categoryIds: list(p.categoryIds),
     paymentModeIds: list(p.paymentModeIds),
     text: text || undefined,
-    minPaise: min && INT.test(min) ? Number(min) : undefined,
-    maxPaise: max && INT.test(max) ? Number(max) : undefined,
+    minRupees: min && INT.test(min) ? Number(min) : undefined,
+    maxRupees: max && INT.test(max) ? Number(max) : undefined,
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as EntryFilter;
 }

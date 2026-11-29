@@ -11,7 +11,7 @@ export const WIDGET_NAME = 'Today';
 
 /** The widget tree for the current data; also used by the headless task handler. */
 export function renderTodayWidget(db: AppDb, now = new Date()) {
-  const { todayOutPaise, monthOutPaise, monthByPot, balances } = widgetData(db, now);
+  const { todayOutRupees, monthOutRupees, monthByPot, balances } = widgetData(db, now);
   const split = balances ?? monthByPot;
   const row = db.select({ l: settings.language, theme: settings.theme }).from(settings).get();
   const lng = row?.l ?? 'en';
@@ -21,8 +21,8 @@ export function renderTodayWidget(db: AppDb, now = new Date()) {
   const { day, month } = widgetLabels(now, lng);
   return (
     <TodayWidget
-      todayOut={todayOutPaise}
-      monthOut={monthOutPaise}
+      todayOut={todayOutRupees}
+      monthOut={monthOutRupees}
       todayLabel={day}
       monthLabel={month}
       addLabel={t('widget.add')}

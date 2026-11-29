@@ -3,52 +3,71 @@ import { potOf, type Pot } from './pots';
 
 /** Opening + Σ income − Σ expense, counting entries on/after startDate (IST dates compare as strings). */
 export function computeBalance(
-  openingPaise: number,
+  openingRupees: number,
   startDate: string,
-  entries: Pick<Entry, 'type' | 'amountPaise' | 'occurredDate'>[],
+  entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>[],
 ): number {
-  let total = openingPaise;
+  let total = openingRupees;
   for (const e of entries) {
     if (e.occurredDate < startDate) continue;
-    total += e.type === 'income' ? e.amountPaise : -e.amountPaise;
+    total += e.type === 'income' ? e.amountRupees : -e.amountRupees;
   }
   return total;
 }
 
-export type PotOpenings = { cashOpeningPaise: number; cashStartDate: string; onlineOpeningPaise: number; onlineStartDate: string };
+export type PotOpenings = { cashOpeningRupees: number; cashStartDate: string; onlineOpeningRupees: number; onlineStartDate: string };
 
 /**
  * Per-pot balance (#19): opening(p) + income(p) − expense(p) − transfers out of p + transfers into p,
- * each counted only on/after p's own start date. Integer paise; total = cash + online.
+ * each counted only on/after p's own start date. Integer rupees; total = cash + online.
  */
 export function computePotBalances(
   s: PotOpenings,
   modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[],
-  entries: Pick<Entry, 'type' | 'amountPaise' | 'occurredDate' | 'paymentModeId'>[],
-  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountPaise' | 'occurredDate'>[],
+  entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate' | 'paymentModeId'>[],
+  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountRupees' | 'occurredDate'>[],
 ): { cash: number; online: number; total: number } {
-  const bal: Record<Pot, number> = { cash: s.cashOpeningPaise, online: s.onlineOpeningPaise };
+  const bal: Record<Pot, number> = { cash: s.cashOpeningRupees, online: s.onlineOpeningRupees };
   const start: Record<Pot, string> = { cash: s.cashStartDate, online: s.onlineStartDate };
   const potById = new Map(modes.map((m) => [m.id, potOf(m)]));
   for (const e of entries) {
     const p = potById.get(e.paymentModeId) ?? 'online';
-    if (e.occurredDate >= start[p]) bal[p] += e.type === 'income' ? e.amountPaise : -e.amountPaise;
+    if (e.occurredDate >= start[p]) bal[p] += e.type === 'income' ? e.amountRupees : -e.amountRupees;
   }
   for (const t of transfers) {
-    if (t.occurredDate >= start[t.fromPot]) bal[t.fromPot] -= t.amountPaise;
-    if (t.occurredDate >= start[t.toPot]) bal[t.toPot] += t.amountPaise;
+    if (t.occurredDate >= start[t.fromPot]) bal[t.fromPot] -= t.amountRupees;
+    if (t.occurredDate >= start[t.toPot]) bal[t.toPot] += t.amountRupees;
   }
   return { cash: bal.cash, online: bal.online, total: bal.cash + bal.online };
 }
 
-/** First "Set up cash & online": online starts from today's single total (keypad can't enter < 0), cash from ₹0. */
-export const potSetupDefaults = (currentTotalPaise: number | null, today: string): PotOpenings => ({
-  onlineOpeningPaise: Math.max(0, currentTotalPaise ?? 0), onlineStartDate: today, cashOpeningPaise: 0, cashStartDate: today,
+/** "Set up cash & online" prefill: the last saved split, else ₹0 / today for both. The single balance is ignored. */
+export function potSetupInitial(s: PotSettings, today: string): PotOpenings {
+  const { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od } = s;
+  if (c != null && cd && o != null && od) return { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od };
+  return { cashOpeningRupees: 0, cashStartDate: today, onlineOpeningRupees: 0, onlineStartDate: today };
+}
+
+/**
+ * Saving the cash & online prompt turns both Track balance and pots on, and keeps the single balance in sync:
+ * Cash + Online from the earlier date (Home needs a start date; it's also the base if pots go off).
+ */
+export const potSetupPatch = (o: PotOpenings) => ({
+  balanceEnabled: 1, potsEnabled: 1, ...o,
+  openingBalanceRupees: o.cashOpeningRupees + o.onlineOpeningRupees,
+  balanceStartDate: o.cashStartDate < o.onlineStartDate ? o.cashStartDate : o.onlineStartDate,
 });
 
+/**
+ * Pots switched off: a single opening dated `today` that keeps Home's balance at `totalRupees`. Entries dated today
+ * or later are already in the total and computeBalance adds them again, so they come off the opening.
+ */
+export const carryOpening = (totalRupees: number, today: string, entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>[]) =>
+  totalRupees - computeBalance(0, today, entries);
+
 type PotSettings = {
-  potsEnabled: number | null; balanceEnabled: number; openingBalancePaise: number; balanceStartDate: string | null;
-  cashOpeningPaise: number | null; cashStartDate: string | null; onlineOpeningPaise: number | null; onlineStartDate: string | null;
+  potsEnabled: number | null; balanceEnabled: number; openingBalanceRupees: number; balanceStartDate: string | null;
+  cashOpeningRupees: number | null; cashStartDate: string | null; onlineOpeningRupees: number | null; onlineStartDate: string | null;
 };
 
 /**
@@ -59,8 +78,8 @@ type PotSettings = {
  */
 export function potOpenings(s: PotSettings): PotOpenings | null {
   if (!s.potsEnabled || !s.balanceEnabled) return null;
-  const { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od } = s;
-  if (c != null && cd && o != null && od) return { cashOpeningPaise: c, cashStartDate: cd, onlineOpeningPaise: o, onlineStartDate: od };
+  const { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od } = s;
+  if (c != null && cd && o != null && od) return { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od };
   if (!s.balanceStartDate) return null;
-  return { cashOpeningPaise: 0, cashStartDate: s.balanceStartDate, onlineOpeningPaise: s.openingBalancePaise, onlineStartDate: s.balanceStartDate };
+  return { cashOpeningRupees: 0, cashStartDate: s.balanceStartDate, onlineOpeningRupees: s.openingBalanceRupees, onlineStartDate: s.balanceStartDate };
 }

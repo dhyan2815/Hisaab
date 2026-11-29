@@ -1,4 +1,4 @@
-import { formatINR, parseRupeesToPaise } from '../lib/money';
+import { formatINR, parseRupees } from '../lib/money';
 import { EN_LABELS, type ExportLabels } from './labels';
 import { headerCells, rowCells, type ExportRow, type ExportSummary } from './rows';
 
@@ -7,14 +7,14 @@ const esc = (s: string) =>
 
 /** HTML for expo-print. Every interpolated value is escaped, so notes never render as markup. */
 export function toPdfHtml(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS): string {
-  const net = summary.incomePaise - summary.expensePaise;
+  const net = summary.incomeRupees - summary.expenseRupees;
   const totals: [string, string][] = [
-    [L.totalExpense, formatINR(summary.expensePaise)],
-    [L.totalIncome, formatINR(summary.incomePaise)],
+    [L.totalExpense, formatINR(summary.expenseRupees)],
+    [L.totalIncome, formatINR(summary.incomeRupees)],
     [L.net, (net < 0 ? '−' : '') + formatINR(Math.abs(net))],
   ];
   const tr = (cells: string[], tag: 'td' | 'th') => `<tr>${cells.map((c) => `<${tag}>${esc(c)}</${tag}>`).join('')}</tr>`;
-  const amountCol = (r: ExportRow) => rowCells(r).map((c, i) => (i === 5 ? formatINR(parseRupeesToPaise(c) ?? 0) : c));
+  const amountCol = (r: ExportRow) => rowCells(r).map((c, i) => (i === 5 ? formatINR(parseRupees(c) ?? 0) : c));
   return `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><style>
 body{font-family:sans-serif;font-size:11px;color:#111}h1{font-size:18px;margin:0}p{margin:4px 0 12px;color:#555}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px;text-align:left;vertical-align:top}

@@ -9,11 +9,11 @@ import { NOTE_MAX } from './entries';
 
 export type { Transfer };
 
-export type TransferInput = { fromPot: Pot; toPot: Pot; amountPaise: number; occurredAt: Date; note?: string | null };
+export type TransferInput = { fromPot: Pot; toPot: Pot; amountRupees: number; occurredAt: Date; note?: string | null };
 
 function validate(p: Partial<TransferInput>): void {
-  if (p.amountPaise !== undefined && !(Number.isInteger(p.amountPaise) && p.amountPaise > 0)) {
-    throw new Error('amountPaise must be a positive integer');
+  if (p.amountRupees !== undefined && !(Number.isInteger(p.amountRupees) && p.amountRupees > 0)) {
+    throw new Error('amountRupees must be a positive integer');
   }
   for (const pot of [p.fromPot, p.toPot]) if (pot !== undefined && !POTS.includes(pot)) throw new Error('pot must be cash or online');
   if (p.note != null && p.note.length > NOTE_MAX) throw new Error(`note longer than ${NOTE_MAX}`);

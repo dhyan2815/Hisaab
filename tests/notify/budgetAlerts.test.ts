@@ -7,8 +7,8 @@ import { createTestDb } from '../db/testDb';
 
 const food = presetId('u1', 'cat:food');
 const cash = presetId('u1', 'mode:cash');
-const spend = (db: ReturnType<typeof createTestDb>, paise: number, at: string) =>
-  createEntry(db, 'u1', { type: 'expense', amountPaise: paise, occurredAt: new Date(at), categoryId: food, paymentModeId: cash });
+const spend = (db: ReturnType<typeof createTestDb>, rupees: number, at: string) =>
+  createEntry(db, 'u1', { type: 'expense', amountRupees: rupees, occurredAt: new Date(at), categoryId: food, paymentModeId: cash });
 
 let db: ReturnType<typeof createTestDb>;
 beforeEach(() => {

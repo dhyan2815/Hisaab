@@ -8,7 +8,7 @@ import { createTestDb } from './testDb';
 
 const food = presetId('u1', 'cat:food');
 const cash = presetId('u1', 'mode:cash');
-const chai = { label: 'Chai', type: 'expense' as const, amountPaise: 2000, categoryId: food, paymentModeId: cash, note: 'tapri' };
+const chai = { label: 'Chai', type: 'expense' as const, amountRupees: 2000, categoryId: food, paymentModeId: cash, note: 'tapri' };
 
 let db: ReturnType<typeof createTestDb>;
 beforeEach(() => {
@@ -24,8 +24,8 @@ test('favorite CRUD round-trip keeps sync flags', () => {
   expect(listFavorites(db).map((x) => x.id)).toEqual([f.id]);
 
   jest.setSystemTime(new Date('2026-11-28T09:00:00Z'));
-  const u = updateFavorite(db, f.id, { label: 'Masala chai', amountPaise: 2500 });
-  expect(u).toMatchObject({ label: 'Masala chai', amountPaise: 2500, dirty: 1 });
+  const u = updateFavorite(db, f.id, { label: 'Masala chai', amountRupees: 2500 });
+  expect(u).toMatchObject({ label: 'Masala chai', amountRupees: 2500, dirty: 1 });
   expect(u.updatedAt > f.updatedAt).toBe(true);
 
   softDeleteFavorite(db, f.id);
@@ -33,8 +33,8 @@ test('favorite CRUD round-trip keeps sync flags', () => {
 });
 
 test('favorite validation: amount, note, label', () => {
-  expect(() => createFavorite(db, 'u1', { ...chai, amountPaise: 0 })).toThrow();
-  expect(() => createFavorite(db, 'u1', { ...chai, amountPaise: 1.5 })).toThrow();
+  expect(() => createFavorite(db, 'u1', { ...chai, amountRupees: 0 })).toThrow();
+  expect(() => createFavorite(db, 'u1', { ...chai, amountRupees: 1.5 })).toThrow();
   expect(() => createFavorite(db, 'u1', { ...chai, note: 'x'.repeat(201) })).toThrow();
   expect(() => createFavorite(db, 'u1', { ...chai, label: '  ' })).toThrow();
   const f = createFavorite(db, 'u1', chai);
@@ -45,12 +45,12 @@ test('entryFromFavorite keeps amount/category/mode/note and uses now', () => {
   const f = createFavorite(db, 'u1', chai);
   const now = new Date('2026-11-28T13:40:00Z');
   expect(entryFromFavorite(f, now)).toEqual({
-    type: 'expense', amountPaise: 2000, categoryId: food, paymentModeId: cash, note: 'tapri', occurredAt: now,
+    type: 'expense', amountRupees: 2000, categoryId: food, paymentModeId: cash, note: 'tapri', occurredAt: now,
   });
 });
 
 describe('lastEntry', () => {
-  const base: EntryInput = { type: 'expense', amountPaise: 100, occurredAt: new Date('2026-11-28T05:00:00Z'), categoryId: food, paymentModeId: cash };
+  const base: EntryInput = { type: 'expense', amountRupees: 100, occurredAt: new Date('2026-11-28T05:00:00Z'), categoryId: food, paymentModeId: cash };
 
   test('null when nothing logged', () => expect(lastEntry(db)).toBeNull());
 

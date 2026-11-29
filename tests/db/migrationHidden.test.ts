@@ -1,11 +1,11 @@
 import Database from 'better-sqlite3';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
-import { upsertBudget } from '../../src/db/repo/budgets';
+import { budgetId } from '../../src/db/repo/budgets';
 import { createCategory } from '../../src/db/repo/categories';
 import * as schema from '../../src/db/schema';
 import { budgets, categories, paymentModes } from '../../src/db/schema';
@@ -38,7 +38,10 @@ test('hidden categories and modes become deleted; Other is un-hidden; their budg
   const fuel = presetId(U, 'cat:fuel');
   const other = presetId(U, 'cat:other_expense');
   const pets = createCategory(db, U, { name: 'Pets', type: 'expense', icon: 'paw', color: '#000000' });
-  const b = upsertBudget(db, U, fuel, 500000);
+  // Raw SQL: before 0007 the column is still limit_paise, which the current repo can't write.
+  const b = { id: budgetId(U, fuel) };
+  db.run(sql`insert into budgets (id, user_id, category_id, limit_paise, created_at, updated_at, dirty)
+    values (${b.id}, ${U}, ${fuel}, 500000, '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z', 1)`);
   db.update(categories).set({ hidden: 1, dirty: 0 }).where(eq(categories.id, fuel)).run();
   db.update(categories).set({ hidden: 1 }).where(eq(categories.id, other)).run();
   db.update(categories).set({ hidden: 1 }).where(eq(categories.id, pets.id)).run();

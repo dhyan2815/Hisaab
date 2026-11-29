@@ -50,6 +50,13 @@
       "when": 1795969245653,
       "tag": "0006_hidden_to_deleted",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795969246653,
+      "tag": "0007_whole_rupees",
+      "breakpoints": true
     }
   ]
 }

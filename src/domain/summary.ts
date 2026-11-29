@@ -11,7 +11,7 @@ export const nextSummaryTrigger = (now: Date): Date => summaryTriggerFor(toISTMo
 
 export function buildMonthlySummary(
   month: string,
-  entries: Pick<Entry, 'type' | 'amountPaise' | 'categoryId' | 'paymentModeId'>[],
+  entries: Pick<Entry, 'type' | 'amountRupees' | 'categoryId' | 'paymentModeId'>[],
   categories: Pick<Category, 'id' | 'name' | 'presetKey'>[],
   t: TFunction,
   /** Cash vs Online on (#19): add the month's spend by pot. */
@@ -21,10 +21,10 @@ export function buildMonthlySummary(
   let earned = 0;
   const byCat = new Map<string, number>();
   for (const e of entries) {
-    if (e.type === 'income') earned += e.amountPaise;
+    if (e.type === 'income') earned += e.amountRupees;
     else {
-      spent += e.amountPaise;
-      byCat.set(e.categoryId, (byCat.get(e.categoryId) ?? 0) + e.amountPaise);
+      spent += e.amountRupees;
+      byCat.set(e.categoryId, (byCat.get(e.categoryId) ?? 0) + e.amountRupees);
     }
   }
   const monthName = t(`months.${Number(month.slice(5))}`);
@@ -38,7 +38,7 @@ export function buildMonthlySummary(
   if (pots) {
     const cash = new Set(modeIdsForPot(pots.modes, 'cash'));
     let cashOut = 0;
-    for (const e of entries) if (e.type === 'expense' && cash.has(e.paymentModeId)) cashOut += e.amountPaise;
+    for (const e of entries) if (e.type === 'expense' && cash.has(e.paymentModeId)) cashOut += e.amountRupees;
     body += '\n' + t('summary.potSplit', { cash: formatINR(cashOut), online: formatINR(spent - cashOut) });
     if (pots.closing) body += '\n' + t('summary.potClosing', { cash: signedINR(pots.closing.cash), online: signedINR(pots.closing.online) });
   }

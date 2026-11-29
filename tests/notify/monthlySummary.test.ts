@@ -20,7 +20,7 @@ beforeEach(() => {
 
 test('reschedules this month with fresh totals at 1st-of-next-month 09:00 IST', async () => {
   createEntry(db, 'u1', {
-    type: 'expense', amountPaise: 32000, occurredAt: new Date('2026-11-28T06:00:00Z'),
+    type: 'expense', amountRupees: 32000, occurredAt: new Date('2026-11-28T06:00:00Z'),
     categoryId: presetId('u1', 'cat:food'), paymentModeId: presetId('u1', 'mode:cash'),
   });
   const s = fake();
@@ -29,7 +29,7 @@ test('reschedules this month with fresh totals at 1st-of-next-month 09:00 IST', 
   expect(s.schedule).toHaveBeenCalledTimes(1);
   const [id, , body, trigger] = s.schedule.mock.calls[0];
   expect(id).toBe('monthly-summary:2026-11');
-  expect(body).toBe('November: spent ₹320.00, earned ₹0.00, overspent ₹320.00. Top: Food & Dining');
+  expect(body).toBe('November: spent ₹32,000, earned ₹0, overspent ₹32,000. Top: Food & Dining');
   expect((trigger as Date).toISOString()).toBe('2026-12-01T03:30:00.000Z');
 });
 

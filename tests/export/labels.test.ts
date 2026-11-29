@@ -8,7 +8,7 @@ import { cat, entry, mode } from './fixtures';
 
 const gu = exportLabels('gu');
 const rows = buildExportRows([entry('a', '2026-11-28T08:10:00.000Z')], [cat('c1', 'Food')], [mode('m1', 'Cash')], gu);
-const sum = { expensePaise: 32000, incomePaise: 0 };
+const sum = { expenseRupees: 32000, incomeRupees: 0 };
 
 test('rows use the language for the type label', () => {
   expect(rows[0].type).toBe('ખર્ચ');

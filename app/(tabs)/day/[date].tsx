@@ -80,7 +80,7 @@ export default function DayScreen() {
             <View
               accessibilityElementsHidden
               style={[styles.tile, {
-                backgroundColor: totals.outPaise ? mixHex(colors.expense, colors.surface, 0.26) : colors.container,
+                backgroundColor: totals.outRupees ? mixHex(colors.expense, colors.surface, 0.26) : colors.container,
                 borderColor: isToday ? colors.primary : colors.hairline,
                 borderWidth: isToday ? 2 : 1,
               }]}
@@ -89,11 +89,11 @@ export default function DayScreen() {
             </View>
             <View style={styles.total}>
               <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.in')}</Text>
-              <AnimatedAmount paise={totals.inPaise} type="income" style={styles.amount} />
+              <AnimatedAmount rupees={totals.inRupees} type="income" style={styles.amount} />
             </View>
             <View style={styles.total}>
               <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.out')}</Text>
-              <AnimatedAmount paise={totals.outPaise} type="expense" prefix="−" style={styles.amount} />
+              <AnimatedAmount rupees={totals.outRupees} type="expense" prefix="−" style={styles.amount} />
             </View>
           </View>
         }

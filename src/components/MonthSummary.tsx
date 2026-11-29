@@ -11,7 +11,7 @@ import { RADIUS } from '../theme/tokens';
 export const MonthSummary = memo(function MonthSummary({ money }: { money: Money }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const saved = money.inPaise - money.outPaise;
+  const saved = money.inRupees - money.outRupees;
   const cell = (label: string, value: string, color: string) => (
     <View style={styles.cell} accessible accessibilityLabel={`${label} ${value}`}>
       <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{label}</Text>
@@ -20,8 +20,8 @@ export const MonthSummary = memo(function MonthSummary({ money }: { money: Money
   );
   return (
     <View style={[styles.strip, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
-      {cell(t('reports.spent'), formatINRWhole(money.outPaise), colors.expense)}
-      {cell(t('reports.earned'), formatINRWhole(money.inPaise), colors.income)}
+      {cell(t('reports.spent'), formatINRWhole(money.outRupees), colors.expense)}
+      {cell(t('reports.earned'), formatINRWhole(money.inRupees), colors.income)}
       {cell(t('reports.saved'), `${saved < 0 ? '−' : ''}${formatINRWhole(Math.abs(saved))}`, saved < 0 ? colors.expense : colors.ink)}
     </View>
   );

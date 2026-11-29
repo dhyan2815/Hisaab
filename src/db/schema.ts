@@ -17,7 +17,7 @@ export const entries = sqliteTable(
   {
     ...syncCols,
     type: text({ enum: ['expense', 'income'] }).notNull(),
-    amountPaise: integer().notNull(),
+    amountRupees: integer().notNull(),
     occurredAt: text().notNull(),
     occurredDate: text().notNull(), // IST YYYY-MM-DD
     categoryId: text().notNull(),
@@ -27,7 +27,7 @@ export const entries = sqliteTable(
   (t) => [
     index('entries_occurred_date_idx').on(t.occurredDate),
     check('entries_type_chk', sql`${t.type} in ('expense','income')`),
-    check('entries_amount_chk', sql`${t.amountPaise} > 0`),
+    check('entries_amount_chk', sql`${t.amountRupees} > 0`),
     check('entries_note_chk', sql`${t.note} is null or length(${t.note}) <= 200`),
   ],
 );
@@ -39,7 +39,7 @@ export const transfers = sqliteTable(
     ...syncCols,
     fromPot: text({ enum: ['cash', 'online'] }).notNull(),
     toPot: text({ enum: ['cash', 'online'] }).notNull(),
-    amountPaise: integer().notNull(),
+    amountRupees: integer().notNull(),
     occurredAt: text().notNull(),
     occurredDate: text().notNull(), // IST YYYY-MM-DD
     note: text(),
@@ -47,7 +47,7 @@ export const transfers = sqliteTable(
   (t) => [
     index('transfers_occurred_date_idx').on(t.occurredDate),
     check('transfers_pots_chk', sql`${t.fromPot} in ('cash','online') and ${t.toPot} in ('cash','online') and ${t.fromPot} <> ${t.toPot}`),
-    check('transfers_amount_chk', sql`${t.amountPaise} > 0`),
+    check('transfers_amount_chk', sql`${t.amountRupees} > 0`),
     check('transfers_note_chk', sql`${t.note} is null or length(${t.note}) <= 200`),
   ],
 );
@@ -84,9 +84,9 @@ export const budgets = sqliteTable(
   {
     ...syncCols,
     categoryId: text(), // null = overall
-    limitPaise: integer().notNull(),
+    limitRupees: integer().notNull(),
   },
-  (t) => [check('budgets_limit_chk', sql`${t.limitPaise} > 0`)],
+  (t) => [check('budgets_limit_chk', sql`${t.limitRupees} > 0`)],
 );
 
 export const budgetAlertsSent = sqliteTable(
@@ -106,14 +106,14 @@ export const favorites = sqliteTable(
     ...syncCols,
     label: text().notNull(),
     type: text({ enum: ['expense', 'income'] }).notNull(),
-    amountPaise: integer().notNull(),
+    amountRupees: integer().notNull(),
     categoryId: text().notNull(),
     paymentModeId: text().notNull(),
     note: text(),
     sortOrder: integer().notNull().default(0),
   },
   (t) => [
-    check('favorites_amount_chk', sql`${t.amountPaise} > 0`),
+    check('favorites_amount_chk', sql`${t.amountRupees} > 0`),
     check('favorites_note_chk', sql`${t.note} is null or length(${t.note}) <= 200`),
   ],
 );
@@ -123,7 +123,7 @@ export const settings = sqliteTable('settings', {
   language: text({ enum: ['en', 'gu'] }).notNull().default('en'),
   theme: text({ enum: ['system', 'light', 'dark'] }).notNull().default('system'),
   balanceEnabled: integer().notNull().default(0),
-  openingBalancePaise: integer().notNull().default(0),
+  openingBalanceRupees: integer().notNull().default(0),
   balanceStartDate: text(),
   reminderEnabled: integer().notNull().default(1),
   reminderTime: text().notNull().default('21:30'),
@@ -131,9 +131,9 @@ export const settings = sqliteTable('settings', {
   onboarded: integer().notNull().default(0),
   potsEnabled: integer(), // #19 "Track cash and online separately"; null = off (synced from older app versions)
   // #19 per-pot opening balances, each from its own IST start date; null until set up.
-  cashOpeningPaise: integer(),
+  cashOpeningRupees: integer(),
   cashStartDate: text(),
-  onlineOpeningPaise: integer(),
+  onlineOpeningRupees: integer(),
   onlineStartDate: text(),
 });
 

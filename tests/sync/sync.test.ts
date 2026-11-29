@@ -18,7 +18,7 @@ import { createTestDb } from '../db/testDb';
 const U = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const food = presetId(U, 'cat:food');
 const upi = presetId(U, 'mode:upi');
-const input: EntryInput = { type: 'expense', amountPaise: 5000, occurredAt: new Date('2026-11-28T08:00:00Z'), categoryId: food, paymentModeId: upi };
+const input: EntryInput = { type: 'expense', amountRupees: 5000, occurredAt: new Date('2026-11-28T08:00:00Z'), categoryId: food, paymentModeId: upi };
 
 type Row = Record<string, unknown>;
 /** In-memory server: LWW upsert on updatedAt, monotonic seq as the pull cursor (like server/schema.sql). */
@@ -59,7 +59,7 @@ describe('syncOnce', () => {
     const r = fakeRemote();
     const e = createEntry(db, U, input);
     const res = await syncOnce(db, r);
-    expect(r.tables.get('entries')!.get(e.id)!.amountPaise).toBe(5000);
+    expect(r.tables.get('entries')!.get(e.id)!.amountRupees).toBe(5000);
     expect(dirtyOf(db, e.id)).toBe(0);
     expect(res.pushed).toBeGreaterThan(0);
     expect(hasUnsyncedChanges(db)).toBe(0);
@@ -73,14 +73,14 @@ describe('syncOnce', () => {
     r.onPush = (table) => {
       if (table === 'entries') {
         r.onPush = undefined;
-        updateEntry(db, e.id, { amountPaise: 9900 });
+        updateEntry(db, e.id, { amountRupees: 9900 });
       }
     };
     await syncOnce(db, r);
     expect(dirtyOf(db, e.id)).toBe(1);
-    expect(getEntry(db, e.id)!.amountPaise).toBe(9900); // pull didn't clobber the newer local edit
+    expect(getEntry(db, e.id)!.amountRupees).toBe(9900); // pull didn't clobber the newer local edit
     await syncOnce(db, r);
-    expect(r.tables.get('entries')!.get(e.id)!.amountPaise).toBe(9900);
+    expect(r.tables.get('entries')!.get(e.id)!.amountRupees).toBe(9900);
     expect(dirtyOf(db, e.id)).toBe(0);
   });
 
@@ -106,7 +106,7 @@ describe('syncOnce', () => {
     const e = createEntry(a, U, input);
     await syncOnce(a, r);
     await syncOnce(b, r);
-    expect(getEntry(b, e.id)!.amountPaise).toBe(5000);
+    expect(getEntry(b, e.id)!.amountRupees).toBe(5000);
     softDeleteEntry(a, e.id);
     await syncOnce(a, r);
     const now = Date.now();
@@ -124,19 +124,19 @@ describe('syncOnce', () => {
     await syncOnce(a, r);
     await syncOnce(b, r);
     // B edits later than A → B wins.
-    a.update(entries).set({ amountPaise: 111, updatedAt: '2030-01-01T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
-    b.update(entries).set({ amountPaise: 222, updatedAt: '2030-01-02T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
+    a.update(entries).set({ amountRupees: 111, updatedAt: '2030-01-01T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
+    b.update(entries).set({ amountRupees: 222, updatedAt: '2030-01-02T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
     await syncOnce(a, r);
     await syncOnce(b, r);
-    expect(getEntry(b, e.id)!.amountPaise).toBe(222);
+    expect(getEntry(b, e.id)!.amountRupees).toBe(222);
     await syncOnce(a, r);
-    expect(getEntry(a, e.id)!.amountPaise).toBe(222);
+    expect(getEntry(a, e.id)!.amountRupees).toBe(222);
     // Now B's dirty edit is OLDER than what A pushed → B takes A's value, and its stale push is a no-op.
-    a.update(entries).set({ amountPaise: 333, updatedAt: '2030-01-04T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
+    a.update(entries).set({ amountRupees: 333, updatedAt: '2030-01-04T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
     await syncOnce(a, r);
-    b.update(entries).set({ amountPaise: 444, updatedAt: '2030-01-03T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
+    b.update(entries).set({ amountRupees: 444, updatedAt: '2030-01-03T00:00:00.000Z', dirty: 1 }).where(eq(entries.id, e.id)).run();
     await syncOnce(b, r);
-    expect(getEntry(b, e.id)!.amountPaise).toBe(333);
+    expect(getEntry(b, e.id)!.amountRupees).toBe(333);
     expect(dirtyOf(b, e.id)).toBe(0);
   });
 
@@ -149,9 +149,9 @@ describe('syncOnce', () => {
     await syncOnce(b, r);
     // Same old updatedAt, but a newer server seq (e.g. a server-side repair): still pulled.
     const row = r.tables.get('entries')!.get(e.id)!;
-    r.tables.get('entries')!.set(e.id, { ...row, amountPaise: 777, seq: 10_000 });
+    r.tables.get('entries')!.set(e.id, { ...row, amountRupees: 777, seq: 10_000 });
     await syncOnce(b, r);
-    expect(getEntry(b, e.id)!.amountPaise).toBe(777);
+    expect(getEntry(b, e.id)!.amountRupees).toBe(777);
   });
 
   it('new device: pull then seed creates no duplicate presets', async () => {
@@ -177,7 +177,7 @@ describe('syncOnce', () => {
     await syncOnce(b, r);
     const now = new Date('2026-11-28T10:00:00Z');
     for (const d of [a, b]) {
-      createEntry(d, U, { ...input, amountPaise: 9000, occurredAt: now });
+      createEntry(d, U, { ...input, amountRupees: 9000, occurredAt: now });
       await checkBudgetAlerts(d, U, now, async () => {});
     }
     await syncOnce(a, r);
@@ -264,7 +264,7 @@ describe('rollout (#19)', () => {
     const id = presetId(U, 'settings');
     r.tables.set('settings', new Map([[id, {
       id, userId: U, createdAt: '2026-11-28T08:00:00.000Z', updatedAt: '2026-11-28T08:00:00.000Z', deletedAt: null,
-      language: 'gu', theme: 'system', balanceEnabled: 0, openingBalancePaise: 0, balanceStartDate: null,
+      language: 'gu', theme: 'system', balanceEnabled: 0, openingBalanceRupees: 0, balanceStartDate: null,
       reminderEnabled: 1, reminderTime: '21:30', summaryEnabled: 1, onboarded: 1, potsEnabled: null, seq: 1,
     }]]));
     await syncOnce(db, r);
@@ -275,7 +275,7 @@ describe('rollout (#19)', () => {
 });
 
 describe('transfers (#19)', () => {
-  const atm = { fromPot: 'online' as const, toPot: 'cash' as const, amountPaise: 200000, occurredAt: new Date('2026-11-28T18:20:00Z') };
+  const atm = { fromPot: 'online' as const, toPot: 'cash' as const, amountRupees: 200000, occurredAt: new Date('2026-11-28T18:20:00Z') };
   const tDirty = (db: AppDb, id: string) => db.select().from(transfers).where(eq(transfers.id, id)).get()?.dirty;
 
   it('round-trips to a second device', async () => {
@@ -297,14 +297,14 @@ describe('transfers (#19)', () => {
     r.onPush = (table) => {
       if (table === 'transfers') {
         r.onPush = undefined;
-        updateTransfer(db, t.id, { amountPaise: 150000 });
+        updateTransfer(db, t.id, { amountRupees: 150000 });
       }
     };
     await syncOnce(db, r);
     expect(tDirty(db, t.id)).toBe(1);
     await syncOnce(db, r);
     expect(r.tables.get('transfers')!.size).toBe(1);
-    expect(r.tables.get('transfers')!.get(t.id)!.amountPaise).toBe(150000);
+    expect(r.tables.get('transfers')!.get(t.id)!.amountRupees).toBe(150000);
     expect(tDirty(db, t.id)).toBe(0);
   });
 });

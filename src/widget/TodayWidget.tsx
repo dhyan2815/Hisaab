@@ -12,10 +12,10 @@ export function TodayWidget({ todayOut, monthOut, todayLabel, monthLabel, addLab
   split?: string;
 }) {
   const p = dark ? PALETTE.dark : PALETTE.light;
-  const stat = (label: string, paise: number) => (
+  const stat = (label: string, rupees: number) => (
     <FlexWidget style={{ flexDirection: 'column', marginRight: 18 }}>
       <TextWidget text={label} style={{ fontSize: 12, color: p.muted }} />
-      <TextWidget text={formatINR(paise)} style={{ fontSize: 18, color: p.ink, fontWeight: '700', marginTop: 4 }} />
+      <TextWidget text={formatINR(rupees)} style={{ fontSize: 18, color: p.ink, fontWeight: '700', marginTop: 4 }} />
     </FlexWidget>
   );
   return (

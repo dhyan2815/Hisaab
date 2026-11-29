@@ -11,14 +11,14 @@ const SYNC = ['id', 'user_id', 'created_at', 'updated_at', 'deleted_at'];
 export const COLUMNS: Record<string, string[]> = {
   categories: [...SYNC, 'name', 'type', 'icon', 'color', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
   payment_modes: [...SYNC, 'name', 'icon', 'sort_order', 'is_preset', 'preset_key', 'hidden', 'pot'],
-  entries: [...SYNC, 'type', 'amount_paise', 'occurred_at', 'occurred_date', 'category_id', 'payment_mode_id', 'note'],
-  transfers: [...SYNC, 'from_pot', 'to_pot', 'amount_paise', 'occurred_at', 'occurred_date', 'note'],
-  budgets: [...SYNC, 'category_id', 'limit_paise'],
+  entries: [...SYNC, 'type', 'amount_rupees', 'occurred_at', 'occurred_date', 'category_id', 'payment_mode_id', 'note'],
+  transfers: [...SYNC, 'from_pot', 'to_pot', 'amount_rupees', 'occurred_at', 'occurred_date', 'note'],
+  budgets: [...SYNC, 'category_id', 'limit_rupees'],
   budget_alerts_sent: [...SYNC, 'budget_id', 'month', 'threshold'],
-  favorites: [...SYNC, 'label', 'type', 'amount_paise', 'category_id', 'payment_mode_id', 'note', 'sort_order'],
-  settings: [...SYNC, 'language', 'theme', 'balance_enabled', 'opening_balance_paise', 'balance_start_date',
+  favorites: [...SYNC, 'label', 'type', 'amount_rupees', 'category_id', 'payment_mode_id', 'note', 'sort_order'],
+  settings: [...SYNC, 'language', 'theme', 'balance_enabled', 'opening_balance_rupees', 'balance_start_date',
     'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded', 'pots_enabled',
-    'cash_opening_paise', 'cash_start_date', 'online_opening_paise', 'online_start_date'],
+    'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date'],
 };
 
 /**
@@ -27,7 +27,7 @@ export const COLUMNS: Record<string, string[]> = {
  */
 export const KEEP_IF_MISSING: Record<string, string[]> = {
   payment_modes: ['pot'],
-  settings: ['pots_enabled', 'cash_opening_paise', 'cash_start_date', 'online_opening_paise', 'online_start_date'],
+  settings: ['pots_enabled', 'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date'],
 };
 
 export const PAGE = 1000;
@@ -88,8 +88,8 @@ export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown
 export async function pullRows(tx: Tx, uid: string, table: string, since: string | null) {
   const cols = columnsOf(table);
   if (since !== null && !/^\d{1,18}$/.test(since)) throw new BadRequest('bad cursor');
-  // bigint arrives as a string from pg drivers; paise are < 2^53, so float8 is exact.
-  const list = cols.map((c) => (c.endsWith('_paise') ? `${c}::float8 as ${c}` : c)).join(', ');
+  // bigint arrives as a string from pg drivers; rupees are < 2^53, so float8 is exact.
+  const list = cols.map((c) => (c.endsWith('_rupees') ? `${c}::float8 as ${c}` : c)).join(', ');
   const [rows] = await run(tx, uid, [{
     sql: `select ${list}, server_seq::text as seq from ${table}
       where user_id = $1 and server_seq > $2::bigint order by server_seq limit ${PAGE}`,

@@ -7,8 +7,10 @@ import { Dialog, Portal, Text } from 'react-native-paper';
 import { AccountSection } from '../../src/components/AccountSection';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { PotSetupDialog } from '../../src/components/PotSetupDialog';
-import { computeBalance, potOpenings, potSetupDefaults } from '../../src/domain/balance';
+import { carryOpening, computePotBalances, potOpenings, potSetupInitial, potSetupPatch } from '../../src/domain/balance';
 import { listEntries } from '../../src/db/repo/entries';
+import { listTransfers } from '../../src/db/repo/transfers';
+import { paymentModes } from '../../src/db/schema';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { ThemedSwitch } from '../../src/components/ThemedSwitch';
@@ -40,17 +42,20 @@ export default function SettingsScreen() {
   const today = toISTDate(new Date());
 
   const pots = potOpenings(s);
-  // Today's single total, to prefill Online the first time pots are set up (#19).
-  const singleTotal = () => (s.balanceEnabled && s.balanceStartDate
-    ? computeBalance(s.openingBalancePaise, s.balanceStartDate, listEntries(db, { from: s.balanceStartDate }))
-    : null);
+  // Turning on the second of Track balance / Cash & online always asks for both amounts; cancel leaves it off (#19).
   const togglePots = (on: boolean) => {
-    save({ potsEnabled: on ? 1 : 0 });
-    if (on && s.balanceEnabled && s.cashStartDate == null) setEditPots(true); // first time with balance on: ask for both
+    if (on && s.balanceEnabled) setEditPots(true);
+    else if (!on && pots) {
+      // Back to one balance: carry today's Cash + Online total so Home's number doesn't jump.
+      const from = [pots.cashStartDate, pots.onlineStartDate].sort()[0];
+      const { total } = computePotBalances(pots, db.select().from(paymentModes).all(), listEntries(db, { from }), listTransfers(db, { from }));
+      save({ potsEnabled: 0, openingBalanceRupees: carryOpening(total, today, listEntries(db, { from: today })), balanceStartDate: today });
+    } else save({ potsEnabled: on ? 1 : 0 });
   };
 
   const toggleBalance = (on: boolean) => {
-    if (on && !s.balanceStartDate) setEditBalance(true); // first time: ask for opening balance
+    if (on && s.potsEnabled) setEditPots(true);
+    else if (on && !s.balanceStartDate) setEditBalance(true); // first time: ask for opening balance
     else save({ balanceEnabled: on ? 1 : 0 });
   };
 
@@ -87,7 +92,7 @@ export default function SettingsScreen() {
           <Row
             icon="pencil-outline"
             title={t('settings.editBalance')}
-            subtitle={t('settings.balanceFrom', { amount: formatINR(s.openingBalancePaise), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
+            subtitle={t('settings.balanceFrom', { amount: formatINR(s.openingBalanceRupees), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
             onPress={() => setEditBalance(true)}
           />
         )}
@@ -102,8 +107,8 @@ export default function SettingsScreen() {
             icon="pencil-outline"
             title={t('settings.potBalances')}
             subtitle={pots ? t('settings.potBalancesSub', {
-              cash: formatINR(pots.cashOpeningPaise), cashDate: formatISTDate(istDateTime(pots.cashStartDate, '12:00')),
-              online: formatINR(pots.onlineOpeningPaise), onlineDate: formatISTDate(istDateTime(pots.onlineStartDate, '12:00')),
+              cash: formatINR(pots.cashOpeningRupees), cashDate: formatISTDate(istDateTime(pots.cashStartDate, '12:00')),
+              online: formatINR(pots.onlineOpeningRupees), onlineDate: formatISTDate(istDateTime(pots.onlineStartDate, '12:00')),
             }) : t('settings.potBalancesNotSet')}
             onPress={() => setEditPots(true)}
           />
@@ -163,10 +168,10 @@ export default function SettingsScreen() {
 
       <PotSetupDialog
         visible={editPots}
-        initial={pots ?? potSetupDefaults(singleTotal(), today)}
+        initial={potSetupInitial(s, today)}
         onDismiss={() => setEditPots(false)}
         onSave={(o) => {
-          save({ potsEnabled: 1, ...o });
+          save(potSetupPatch(o));
           setEditPots(false);
         }}
       />
@@ -175,15 +180,13 @@ export default function SettingsScreen() {
           <Dialog.Title>{t('settings.editBalance')}</Dialog.Title>
           <Dialog.Content>
             <BalanceForm
-              initialPaise={s.openingBalancePaise}
+              initialRupees={s.openingBalanceRupees}
               initialDate={s.balanceStartDate ?? today}
               saveLabel={t('common.save')}
               onCancel={() => setEditBalance(false)}
-              onSave={(paise, date) => {
-                save({ balanceEnabled: 1, openingBalancePaise: paise, balanceStartDate: date });
+              onSave={(rupees, date) => {
+                save({ balanceEnabled: 1, openingBalanceRupees: rupees, balanceStartDate: date });
                 setEditBalance(false);
-                // Pots already on but never split (balance came second): ask for cash & online now.
-                if (s.potsEnabled && s.cashStartDate == null) setEditPots(true);
               }}
             />
           </Dialog.Content>

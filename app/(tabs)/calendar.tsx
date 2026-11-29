@@ -34,7 +34,7 @@ export default function CalendarScreen() {
 
   const { days, maxOut, total } = useMemo(() => {
     const totals = dailyTotals(entries, month);
-    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outPaise)), total: filterTotal(entries) };
+    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outRupees)), total: filterTotal(entries) };
   }, [entries, month]);
 
   const blanks = Array.from({ length: mondayOffset(month) }, (_, i) => <View key={`b${i}`} style={styles.cell} />);
@@ -82,10 +82,10 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
 }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const net = money.inPaise - money.outPaise;
-  const shade = maxOut ? HEAT[Math.ceil((money.outPaise / maxOut) * (HEAT.length - 1))] : 0;
+  const net = money.inRupees - money.outRupees;
+  const shade = maxOut ? HEAT[Math.ceil((money.outRupees / maxOut) * (HEAT.length - 1))] : 0;
   const day = Number(date.slice(-2));
-  const has = money.inPaise > 0 || money.outPaise > 0;
+  const has = money.inRupees > 0 || money.outRupees > 0;
   return (
     <View style={styles.cell}>
       <TouchableRipple

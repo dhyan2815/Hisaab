@@ -11,7 +11,7 @@ export const NOTE_MAX = 200;
 
 export type EntryInput = {
   type: EntryType;
-  amountPaise: number;
+  amountRupees: number;
   occurredAt: Date;
   categoryId: string;
   paymentModeId: string;
@@ -25,13 +25,13 @@ export type EntryFilter = {
   categoryIds?: string[];
   paymentModeIds?: string[];
   text?: string;
-  minPaise?: number;
-  maxPaise?: number;
+  minRupees?: number;
+  maxRupees?: number;
 };
 
 export function validate(p: Partial<Omit<EntryInput, 'occurredAt'>>): void {
-  if (p.amountPaise !== undefined && !(Number.isInteger(p.amountPaise) && p.amountPaise > 0)) {
-    throw new Error('amountPaise must be a positive integer');
+  if (p.amountRupees !== undefined && !(Number.isInteger(p.amountRupees) && p.amountRupees > 0)) {
+    throw new Error('amountRupees must be a positive integer');
   }
   if (p.note != null && p.note.length > NOTE_MAX) throw new Error(`note longer than ${NOTE_MAX}`);
   if (p.type !== undefined && p.type !== 'expense' && p.type !== 'income') throw new Error('bad type');
@@ -84,8 +84,8 @@ export function entryFilterWhere(f: EntryFilter = {}) {
     f.paymentModeIds?.length ? inArray(entries.paymentModeId, f.paymentModeIds) : undefined,
     // instr, not LIKE: user text containing % or _ must match literally.
     f.text ? sql`instr(lower(coalesce(${entries.note}, '')), lower(${f.text})) > 0` : undefined,
-    f.minPaise != null ? gte(entries.amountPaise, f.minPaise) : undefined,
-    f.maxPaise != null ? lte(entries.amountPaise, f.maxPaise) : undefined,
+    f.minRupees != null ? gte(entries.amountRupees, f.minRupees) : undefined,
+    f.maxRupees != null ? lte(entries.amountRupees, f.maxRupees) : undefined,
   );
 }
 

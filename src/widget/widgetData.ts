@@ -9,19 +9,19 @@ import i18n, { monthShort, type Language } from '../i18n';
 import { istMonthRange, toISTDate, toISTMonth } from '../lib/dates';
 
 const sumExpenses = (db: AppDb, from: string, to: string, modeIds?: string[]) =>
-  db.select({ s: sql<number>`coalesce(sum(${entries.amountPaise}), 0)` }).from(entries)
+  db.select({ s: sql<number>`coalesce(sum(${entries.amountRupees}), 0)` }).from(entries)
     .where(and(isNull(entries.deletedAt), eq(entries.type, 'expense'), gte(entries.occurredDate, from), lte(entries.occurredDate, to),
       modeIds ? inArray(entries.paymentModeId, modeIds) : undefined))
     .get()?.s ?? 0;
 
 /** Today's and this month's spend (expenses only), IST. */
 export function widgetData(db: AppDb, now: Date): {
-  todayOutPaise: number; monthOutPaise: number; monthByPot?: { cash: number; online: number }; balances?: { cash: number; online: number };
+  todayOutRupees: number; monthOutRupees: number; monthByPot?: { cash: number; online: number }; balances?: { cash: number; online: number };
 } {
   const today = toISTDate(now);
   const { startDate, endDate } = istMonthRange(toISTMonth(now));
-  const monthOutPaise = sumExpenses(db, startDate, endDate);
-  const out = { todayOutPaise: sumExpenses(db, today, today), monthOutPaise };
+  const monthOutRupees = sumExpenses(db, startDate, endDate);
+  const out = { todayOutRupees: sumExpenses(db, today, today), monthOutRupees };
   // Cash vs Online on (#19): this month's spend by pot. Deleted modes still count toward their pot.
   const s = db.select().from(settings).get();
   if (!s?.potsEnabled) return out;
@@ -34,7 +34,7 @@ export function widgetData(db: AppDb, now: Date): {
     return { ...out, balances: { cash, online } };
   }
   const cash = sumExpenses(db, startDate, endDate, modeIdsForPot(modes, 'cash'));
-  return { ...out, monthByPot: { cash, online: monthOutPaise - cash } };
+  return { ...out, monthByPot: { cash, online: monthOutRupees - cash } };
 }
 
 /**

@@ -16,15 +16,15 @@ test('hidden categories and modes still export their names', () => {
 
 test('rows are oldest first with IST date/time, plain amount and type label', () => {
   const r = buildExportRows([
-    entry('b', '2026-11-28T18:20:00.000Z', { amountPaise: 1250, type: 'income', categoryId: 'sal', note: 'hi' }), // 23:50 IST
+    entry('b', '2026-11-28T18:20:00.000Z', { amountRupees: 13, type: 'income', categoryId: 'sal', note: 'hi' }), // 23:50 IST
     entry('a', '2026-11-01T03:30:00.000Z'),
   ], cats, modes);
-  expect(r.map((x) => x.amount)).toEqual(['320.00', '12.50']);
-  expect(r[1]).toEqual({ date: '28 Nov 2026', time: '11:50 PM', type: 'Income', category: 'Salary', paymentMode: 'Cash', amount: '12.50', note: 'hi' });
+  expect(r.map((x) => x.amount)).toEqual(['320', '13']);
+  expect(r[1]).toEqual({ date: '28 Nov 2026', time: '11:50 PM', type: 'Income', category: 'Salary', paymentMode: 'Cash', amount: '13', note: 'hi' });
 });
 
-test('summarize totals expense and income in paise', () => {
-  expect(summarize([entry('a', 'x'), entry('b', 'y', { type: 'income', amountPaise: 99 })])).toEqual({ expensePaise: 32000, incomePaise: 99 });
+test('summarize totals expense and income in rupees', () => {
+  expect(summarize([entry('a', 'x'), entry('b', 'y', { type: 'income', amountRupees: 99 })])).toEqual({ expenseRupees: 320, incomeRupees: 99 });
 });
 
 describe('pots (#19)', () => {
@@ -55,7 +55,7 @@ describe('pots (#19)', () => {
 describe('transfers (#19)', () => {
   const tr = (id: string, occurredAt: string, extra: Partial<Transfer> = {}): Transfer => ({
     id, userId: 'u', createdAt: occurredAt, updatedAt: occurredAt, deletedAt: null, dirty: 0,
-    fromPot: 'online', toPot: 'cash', amountPaise: 200000, occurredAt, occurredDate: occurredAt.slice(0, 10), note: null, ...extra,
+    fromPot: 'online', toPot: 'cash', amountRupees: 2000, occurredAt, occurredDate: occurredAt.slice(0, 10), note: null, ...extra,
   });
   const pm = [mode('m1', 'Cash', { presetKey: 'cash' })];
 
@@ -65,7 +65,7 @@ describe('transfers (#19)', () => {
       cats, pm, EN_LABELS, { pots: true, transfers: [tr('t', '2026-11-02T03:30:00.000Z', { note: 'ATM' })] },
     );
     expect(rows.map((r) => r.type)).toEqual(['Expense', 'Transfer', 'Expense']);
-    expect(rows[1]).toEqual({ date: '2 Nov 2026', time: '9:00 AM', type: 'Transfer', category: '', paymentMode: '', amount: '2000.00', note: 'ATM', pot: 'Online → Cash' });
+    expect(rows[1]).toEqual({ date: '2 Nov 2026', time: '9:00 AM', type: 'Transfer', category: '', paymentMode: '', amount: '2000', note: 'ATM', pot: 'Online → Cash' });
   });
 
   test('gu labels', () => {
