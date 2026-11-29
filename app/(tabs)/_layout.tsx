@@ -18,7 +18,7 @@ const ownerTab = (path: string) => (path.startsWith('/settings') ? 'settings' : 
 
 /**
  * Four tabs; Add is the floating pill on Home, Calendar and Day detail, not a tab.
- * Sub-pages (Day, Search, Settings/*) are hidden tab routes, so the tab bar stays visible on them,
+ * Sub-pages (Day, Search, Settings/*) are tab routes with no button, so the tab bar stays visible on them,
  * and backBehavior="history" makes Back retrace the actual path instead of jumping to Home.
  */
 export default function TabLayout() {
@@ -61,8 +61,9 @@ export default function TabLayout() {
     },
   });
 
+  // Not `href: null`: expo-router 58 redirects a focused hidden tab to Home. Hide only the button.
   const sub = {
-    href: null,
+    tabBarItemStyle: { display: 'none' as const },
     headerLeft: () => (
       <IconButton
         icon="arrow-left"
