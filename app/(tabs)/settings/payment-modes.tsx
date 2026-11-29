@@ -2,16 +2,16 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { EditItemDialog, type ItemDraft } from '../../src/components/EditItemDialog';
-import { ManageRow } from '../../src/components/ManageRow';
+import { EditItemDialog, type ItemDraft } from '../../../src/components/EditItemDialog';
+import { ManageRow } from '../../../src/components/ManageRow';
 import {
   createPaymentMode, movePaymentMode, setPaymentModeHidden, updatePaymentMode, type PaymentMode,
-} from '../../src/db/repo/paymentModes';
-import { presetName } from '../../src/i18n';
-import { useDb, useLivePaymentModes } from '../../src/state/DbProvider';
-import { useT } from '../../src/theme/theme';
-import { AddFab } from '../../src/ui/AddFab';
-import { Group } from '../../src/ui/Group';
+} from '../../../src/db/repo/paymentModes';
+import { presetName } from '../../../src/i18n';
+import { useDb, useLivePaymentModes } from '../../../src/state/DbProvider';
+import { useT } from '../../../src/theme/theme';
+import { AddFab } from '../../../src/ui/AddFab';
+import { Group } from '../../../src/ui/Group';
 
 export default function PaymentModesScreen() {
   const { t } = useTranslation();

@@ -6,28 +6,35 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
-import { editInitial, useAddSheet } from '../src/components/AddSheet';
-import { DayHeader } from '../src/components/DayHeader';
-import { EntryRow } from '../src/components/EntryRow';
-import { FilterSheet } from '../src/components/FilterSheet';
-import type { EntryFilter } from '../src/db/repo/entries';
-import type { Entry } from '../src/db/schema';
-import { filterFromParams } from '../src/domain/filterParams';
-import { groupByDay } from '../src/domain/home';
-import { filterTotal } from '../src/domain/reports';
-import { dayMonth, dayShort, presetName } from '../src/i18n';
-import { formatINR, formatINRWhole } from '../src/lib/money';
-import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../src/state/DbProvider';
-import { useT } from '../src/theme/theme';
-import { RADIUS } from '../src/theme/tokens';
-import { LedgerEmpty } from '../src/ui/LedgerEmpty';
+import { editInitial, useAddSheet } from '../../src/components/AddSheet';
+import { DayHeader } from '../../src/components/DayHeader';
+import { EntryRow } from '../../src/components/EntryRow';
+import { FilterSheet } from '../../src/components/FilterSheet';
+import type { EntryFilter } from '../../src/db/repo/entries';
+import type { Entry } from '../../src/db/schema';
+import { filterFromParams } from '../../src/domain/filterParams';
+import { groupByDay } from '../../src/domain/home';
+import { filterTotal } from '../../src/domain/reports';
+import { dayMonth, dayShort, presetName } from '../../src/i18n';
+import { formatINR, formatINRWhole } from '../../src/lib/money';
+import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../src/state/DbProvider';
+import { useT } from '../../src/theme/theme';
+import { RADIUS } from '../../src/theme/tokens';
+import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 
 const DEBOUNCE_MS = 250;
 
 type Row = { kind: 'day'; date: string; net: number } | { kind: 'entry'; entry: Entry };
 type Chip = { key: string; label: string; remove: (f: EntryFilter) => EntryFilter };
 
-export default function SearchScreen() {
+// Lives in the tab navigator, so it stays mounted: remount on new params so a fresh link
+// (e.g. a Reports donut slice) resets the filter state seeded below.
+export default function SearchRoute() {
+  const params = useLocalSearchParams();
+  return <SearchScreen key={JSON.stringify(params)} />;
+}
+
+function SearchScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const params = useLocalSearchParams();

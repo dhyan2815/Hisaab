@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
-import { softDeleteFavorite, updateFavorite, type Favorite } from '../../src/db/repo/favorites';
-import { presetName } from '../../src/i18n';
-import { formatINR } from '../../src/lib/money';
-import { byId, useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../../src/state/DbProvider';
-import { useT } from '../../src/theme/theme';
-import { RADIUS } from '../../src/theme/tokens';
-import { avatarColors } from '../../src/ui/avatar';
-import { Field, Group } from '../../src/ui/Group';
-import { haptic } from '../../src/ui/haptics';
-import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
+import { softDeleteFavorite, updateFavorite, type Favorite } from '../../../src/db/repo/favorites';
+import { presetName } from '../../../src/i18n';
+import { formatINR } from '../../../src/lib/money';
+import { byId, useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../../../src/state/DbProvider';
+import { useT } from '../../../src/theme/theme';
+import { RADIUS } from '../../../src/theme/tokens';
+import { avatarColors } from '../../../src/ui/avatar';
+import { Field, Group } from '../../../src/ui/Group';
+import { haptic } from '../../../src/ui/haptics';
+import { LedgerEmpty } from '../../../src/ui/LedgerEmpty';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 

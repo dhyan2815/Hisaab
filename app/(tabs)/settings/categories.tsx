@@ -2,18 +2,18 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { EditItemDialog, type ItemDraft } from '../../src/components/EditItemDialog';
-import { ManageRow } from '../../src/components/ManageRow';
+import { EditItemDialog, type ItemDraft } from '../../../src/components/EditItemDialog';
+import { ManageRow } from '../../../src/components/ManageRow';
 import {
   createCategory, moveCategory, setCategoryHidden, updateCategory, type Category,
-} from '../../src/db/repo/categories';
-import type { EntryType } from '../../src/db/schema';
-import { presetName } from '../../src/i18n';
-import { useDb, useLiveCategories } from '../../src/state/DbProvider';
-import { useT } from '../../src/theme/theme';
-import { AddFab } from '../../src/ui/AddFab';
-import { Group } from '../../src/ui/Group';
-import { Segmented } from '../../src/ui/Segmented';
+} from '../../../src/db/repo/categories';
+import type { EntryType } from '../../../src/db/schema';
+import { presetName } from '../../../src/i18n';
+import { useDb, useLiveCategories } from '../../../src/state/DbProvider';
+import { useT } from '../../../src/theme/theme';
+import { AddFab } from '../../../src/ui/AddFab';
+import { Group } from '../../../src/ui/Group';
+import { Segmented } from '../../../src/ui/Segmented';
 
 export default function CategoriesScreen() {
   const { t } = useTranslation();
