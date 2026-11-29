@@ -5,6 +5,8 @@ import { seedPresets } from '../../src/db/seed';
 import type { AppDb } from '../../src/db/types';
 import { upsertBudget } from '../../src/db/repo/budgets';
 import { getProfile, saveProfile } from '../../src/db/repo/profile';
+import { listPaymentModes } from '../../src/db/repo/paymentModes';
+import { getSettings } from '../../src/db/repo/settings';
 import { checkBudgetAlerts } from '../../src/notify/budgetAlerts';
 import { presetId } from '../../src/lib/ids';
 import {
@@ -239,5 +241,34 @@ describe('profile (#16)', () => {
     saveProfile(db, U, { name: 'Asha' });
     await expect(syncOnce(db, { ...fakeRemote(), pushProfile: async () => { throw new Error('500'); } })).rejects.toThrow();
     expect(getProfile(db, U)!.dirty).toBe(1);
+  });
+});
+
+describe('rollout (#19)', () => {
+  it('a pulled row with an unknown column inserts cleanly', async () => {
+    const db = device();
+    const r = fakeRemote();
+    const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    r.tables.set('paymentModes', new Map([[id, {
+      id, userId: U, createdAt: '2026-11-28T08:00:00.000Z', updatedAt: '2026-11-28T08:00:00.000Z', deletedAt: null,
+      name: 'Wallet', icon: 'wallet', sortOrder: 9, isPreset: 0, presetKey: null, hidden: 0, pot: 'cash', futureCol: 'x', seq: 1,
+    }]]));
+    await syncOnce(db, r);
+    expect(listPaymentModes(db).find((m) => m.id === id)).toMatchObject({ name: 'Wallet', pot: 'cash', dirty: 0 });
+  });
+
+  it('a pulled settings row with pots_enabled null (old client) inserts and reads as off', async () => {
+    const db = createTestDb();
+    const r = fakeRemote();
+    const id = presetId(U, 'settings');
+    r.tables.set('settings', new Map([[id, {
+      id, userId: U, createdAt: '2026-11-28T08:00:00.000Z', updatedAt: '2026-11-28T08:00:00.000Z', deletedAt: null,
+      language: 'gu', theme: 'system', balanceEnabled: 0, openingBalancePaise: 0, balanceStartDate: null,
+      reminderEnabled: 1, reminderTime: '21:30', summaryEnabled: 1, onboarded: 1, potsEnabled: null, seq: 1,
+    }]]));
+    await syncOnce(db, r);
+    const s = getSettings(db, U);
+    expect(s.language).toBe('gu');
+    expect(!!s.potsEnabled).toBe(false);
   });
 });

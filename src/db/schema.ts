@@ -109,6 +109,7 @@ export const settings = sqliteTable('settings', {
   reminderTime: text().notNull().default('21:30'),
   summaryEnabled: integer().notNull().default(1),
   onboarded: integer().notNull().default(0),
+  potsEnabled: integer(), // #19 "Track cash and online separately"; null = off (synced from older app versions)
 });
 
 /**

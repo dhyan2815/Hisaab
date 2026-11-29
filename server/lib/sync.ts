@@ -16,7 +16,16 @@ export const COLUMNS: Record<string, string[]> = {
   budget_alerts_sent: [...SYNC, 'budget_id', 'month', 'threshold'],
   favorites: [...SYNC, 'label', 'type', 'amount_paise', 'category_id', 'payment_mode_id', 'note', 'sort_order'],
   settings: [...SYNC, 'language', 'theme', 'balance_enabled', 'opening_balance_paise', 'balance_start_date',
-    'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded'],
+    'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded', 'pots_enabled'],
+};
+
+/**
+ * Columns added after v1. An older app pushes rows without them (jsonb_populate_recordset reads a missing key
+ * as null), so an upsert keeps the stored value instead of wiping it. They're nullable for the same reason.
+ */
+export const KEEP_IF_MISSING: Record<string, string[]> = {
+  payment_modes: ['pot'],
+  settings: ['pots_enabled'],
 };
 
 export const PAGE = 1000;
@@ -62,7 +71,9 @@ export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown
   }
   if (!rows.length) return;
   const list = cols.join(', ');
-  const set = cols.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ');
+  const keep = KEEP_IF_MISSING[table] ?? [];
+  const set = cols.filter((c) => c !== 'id')
+    .map((c) => (keep.includes(c) ? `${c} = coalesce(excluded.${c}, ${table}.${c})` : `${c} = excluded.${c}`)).join(', ');
   await run(tx, uid, [{
     sql: `insert into ${table} (${list})
       select ${list} from jsonb_populate_recordset(null::${table}, $1::jsonb)
