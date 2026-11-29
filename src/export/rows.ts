@@ -1,4 +1,4 @@
-import type { Category, Entry, PaymentMode } from '../db/schema';
+import type { Category, Entry, PaymentMode, Transfer } from '../db/schema';
 import { potOf } from '../domain/pots';
 import { presetName } from '../i18n';
 import { formatISTDate, formatISTTime } from '../lib/dates';
@@ -20,17 +20,29 @@ export type ExportSummary = { expensePaise: number; incomePaise: number };
 /** 32000 → "320.00" with integer math. */
 const plainAmount = (paise: number) => `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, '0')}`;
 
-/** Oldest first. Hidden (or deleted) categories/modes still export their names. */
+/**
+ * Oldest first. Hidden (or deleted) categories/modes still export their names. With pots on (#19), each row
+ * names its pot and transfers between pots are rows of their own; they never count in the summary totals.
+ */
 export function buildExportRows(
-  entries: Entry[], categories: Category[], modes: PaymentMode[], L: ExportLabels = EN_LABELS, opts: { pots?: boolean } = {},
+  entries: Entry[], categories: Category[], modes: PaymentMode[], L: ExportLabels = EN_LABELS,
+  opts: { pots?: boolean; transfers?: Transfer[] } = {},
 ): ExportRow[] {
   const catName = new Map(categories.map((c) => [c.id, presetName('category', c)]));
   const modeName = new Map(modes.map((m) => [m.id, presetName('paymentMode', m)]));
   const modePot = new Map(modes.map((m) => [m.id, potOf(m) === 'cash' ? L.cash : L.online]));
-  return [...entries]
+  const potName = (p: Transfer['fromPot']) => (p === 'cash' ? L.cash : L.online);
+  const items: (Entry | Transfer)[] = [...entries, ...(opts.pots ? opts.transfers ?? [] : [])];
+  return items
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.createdAt.localeCompare(b.createdAt))
     .map((e) => {
       const at = new Date(e.occurredAt);
+      if ('fromPot' in e) {
+        return {
+          date: formatISTDate(at), time: formatISTTime(at), type: L.transfer, category: '', paymentMode: '',
+          amount: plainAmount(e.amountPaise), note: e.note ?? '', pot: `${potName(e.fromPot)} → ${potName(e.toPot)}`,
+        };
+      }
       return {
         date: formatISTDate(at),
         time: formatISTTime(at),

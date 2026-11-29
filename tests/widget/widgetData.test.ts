@@ -1,5 +1,6 @@
 import { createEntry, softDeleteEntry } from '../../src/db/repo/entries';
 import { updateSettings } from '../../src/db/repo/settings';
+import { createTransfer } from '../../src/db/repo/transfers';
 import { seedPresets } from '../../src/db/seed';
 import { presetId } from '../../src/lib/ids';
 import { istDateTime } from '../../src/lib/dates';
@@ -48,5 +49,24 @@ describe('cash/online split (#19)', () => {
   });
   test('pots off: no split', () => {
     expect(widgetData(setup(0), now).monthByPot).toBeUndefined();
+  });
+});
+
+describe('pot balances (#19)', () => {
+  const setup = (patch: Parameters<typeof updateSettings>[2]) => {
+    const db = createTestDb();
+    seedPresets(db, 'u');
+    updateSettings(db, 'u', { potsEnabled: 1, balanceEnabled: 1, balanceStartDate: '2026-11-01',
+      cashOpeningPaise: 100000, cashStartDate: '2026-11-01', onlineOpeningPaise: 5000000, onlineStartDate: '2026-11-01', ...patch });
+    createEntry(db, 'u', { type: 'expense', amountPaise: 30000, occurredAt: istDateTime('2026-11-10', '12:00'), categoryId: 'c', paymentModeId: presetId('u', 'mode:cash') });
+    createTransfer(db, 'u', { fromPot: 'online', toPot: 'cash', amountPaise: 200000, occurredAt: istDateTime('2026-11-12', '12:00') });
+    return db;
+  };
+  test('pots + balance set up: balances by pot, transfers included', () => {
+    expect(widgetData(setup({}), now).balances).toEqual({ cash: 270000, online: 4800000 });
+  });
+  test('balance off or pots not set up: no balances', () => {
+    expect(widgetData(setup({ balanceEnabled: 0 }), now).balances).toBeUndefined();
+    expect(widgetData(setup({ cashStartDate: null }), now).balances).toBeUndefined();
   });
 });

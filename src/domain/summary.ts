@@ -15,7 +15,7 @@ export function buildMonthlySummary(
   categories: Pick<Category, 'id' | 'name' | 'presetKey'>[],
   t: TFunction,
   /** Cash vs Online on (#19): add the month's spend by pot. */
-  pots?: { modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[] },
+  pots?: { modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[]; closing?: { cash: number; online: number } },
 ): { title: string; body: string } {
   let spent = 0;
   let earned = 0;
@@ -40,6 +40,10 @@ export function buildMonthlySummary(
     let cashOut = 0;
     for (const e of entries) if (e.type === 'expense' && cash.has(e.paymentModeId)) cashOut += e.amountPaise;
     body += '\n' + t('summary.potSplit', { cash: formatINR(cashOut), online: formatINR(spent - cashOut) });
+    if (pots.closing) body += '\n' + t('summary.potClosing', { cash: signedINR(pots.closing.cash), online: signedINR(pots.closing.online) });
   }
   return { title: t('summary.title', { month: monthName }), body };
 }
+
+/** A pot can be below zero: −₹50.00. */
+const signedINR = (p: number) => (p < 0 ? '−' : '') + formatINR(Math.abs(p));

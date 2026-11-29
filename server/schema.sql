@@ -131,13 +131,34 @@ create table settings (
   reminder_time text not null default '21:30',
   summary_enabled integer not null default 1,
   onboarded integer not null default 0,
-  pots_enabled integer -- #19; null = off (rows from app versions before it)
+  pots_enabled integer, -- #19; null = off (rows from app versions before it)
+  cash_opening_paise bigint,
+  cash_start_date text check (cash_start_date ~ '^\d{4}-\d\d-\d\d$'),
+  online_opening_paise bigint,
+  online_start_date text check (online_start_date ~ '^\d{4}-\d\d-\d\d$')
+);
+
+-- #19 money moved between pots (ATM withdrawal = online → cash). Never income or spending.
+create table transfers (
+  id uuid primary key,
+  user_id uuid not null references app_users on delete cascade,
+  created_at iso_ts not null,
+  updated_at iso_ts not null,
+  deleted_at iso_ts,
+  server_seq bigint not null default 0,
+  from_pot text not null check (from_pot in ('cash', 'online')),
+  to_pot text not null check (to_pot in ('cash', 'online')),
+  amount_paise bigint not null check (amount_paise > 0),
+  occurred_at iso_ts not null,
+  occurred_date text not null check (occurred_date ~ '^\d{4}-\d\d-\d\d$'),
+  note varchar(200),
+  check (from_pot <> to_pot)
 );
 
 do $$
 declare t text;
 begin
-  foreach t in array array['categories', 'payment_modes', 'entries', 'budgets', 'budget_alerts_sent', 'favorites', 'settings'] loop
+  foreach t in array array['categories', 'payment_modes', 'entries', 'transfers', 'budgets', 'budget_alerts_sent', 'favorites', 'settings'] loop
     execute format('create trigger %I before insert or update on %I for each row execute function set_server_seq()', t || '_seq', t);
     execute format('create index %I on %I (user_id, server_seq)', t || '_pull_idx', t);
     execute format('alter table %I enable row level security', t);

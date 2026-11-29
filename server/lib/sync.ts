@@ -12,11 +12,13 @@ export const COLUMNS: Record<string, string[]> = {
   categories: [...SYNC, 'name', 'type', 'icon', 'color', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
   payment_modes: [...SYNC, 'name', 'icon', 'sort_order', 'is_preset', 'preset_key', 'hidden', 'pot'],
   entries: [...SYNC, 'type', 'amount_paise', 'occurred_at', 'occurred_date', 'category_id', 'payment_mode_id', 'note'],
+  transfers: [...SYNC, 'from_pot', 'to_pot', 'amount_paise', 'occurred_at', 'occurred_date', 'note'],
   budgets: [...SYNC, 'category_id', 'limit_paise'],
   budget_alerts_sent: [...SYNC, 'budget_id', 'month', 'threshold'],
   favorites: [...SYNC, 'label', 'type', 'amount_paise', 'category_id', 'payment_mode_id', 'note', 'sort_order'],
   settings: [...SYNC, 'language', 'theme', 'balance_enabled', 'opening_balance_paise', 'balance_start_date',
-    'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded', 'pots_enabled'],
+    'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded', 'pots_enabled',
+    'cash_opening_paise', 'cash_start_date', 'online_opening_paise', 'online_start_date'],
 };
 
 /**
@@ -25,7 +27,7 @@ export const COLUMNS: Record<string, string[]> = {
  */
 export const KEEP_IF_MISSING: Record<string, string[]> = {
   payment_modes: ['pot'],
-  settings: ['pots_enabled'],
+  settings: ['pots_enabled', 'cash_opening_paise', 'cash_start_date', 'online_opening_paise', 'online_start_date'],
 };
 
 export const PAGE = 1000;

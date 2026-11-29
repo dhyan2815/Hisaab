@@ -40,3 +40,9 @@ describe('cash/online split (#19)', () => {
     expect(buildMonthlySummary('2026-11', entries, cats, t).body).toBe('November: spent ₹400.00, earned ₹500.00, saved ₹100.00. Top: Food');
   });
 });
+
+test('pots with closing balances (#19): adds the closing line', () => {
+  const modes = [{ id: 'c', pot: null, presetKey: 'cash' }] as PaymentMode[];
+  const body = buildMonthlySummary('2026-11', [], cats, t, { modes, closing: { cash: 270000, online: -5000 } }).body;
+  expect(body.split('\n')).toEqual(['November: spent ₹0.00, earned ₹0.00, saved ₹0.00.', 'Cash ₹0.00 · Online ₹0.00 spent', 'Closing: Cash ₹2,700.00 · Online −₹50.00']);
+});

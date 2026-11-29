@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { createEntry, getEntry, softDeleteEntry, updateEntry, type EntryInput } from '../../src/db/repo/entries';
-import { budgetAlertsSent, categories, entries } from '../../src/db/schema';
+import { budgetAlertsSent, categories, entries, transfers } from '../../src/db/schema';
+import { createTransfer, listTransfers, updateTransfer } from '../../src/db/repo/transfers';
 import { seedPresets } from '../../src/db/seed';
 import type { AppDb } from '../../src/db/types';
 import { upsertBudget } from '../../src/db/repo/budgets';
@@ -270,5 +271,40 @@ describe('rollout (#19)', () => {
     const s = getSettings(db, U);
     expect(s.language).toBe('gu');
     expect(!!s.potsEnabled).toBe(false);
+  });
+});
+
+describe('transfers (#19)', () => {
+  const atm = { fromPot: 'online' as const, toPot: 'cash' as const, amountPaise: 200000, occurredAt: new Date('2026-11-28T18:20:00Z') };
+  const tDirty = (db: AppDb, id: string) => db.select().from(transfers).where(eq(transfers.id, id)).get()?.dirty;
+
+  it('round-trips to a second device', async () => {
+    const r = fakeRemote();
+    const a = device();
+    const t = createTransfer(a, U, { ...atm, note: 'ATM' });
+    await syncOnce(a, r);
+    expect(tDirty(a, t.id)).toBe(0);
+    const b = device();
+    await syncOnce(b, r);
+    expect(listTransfers(b)).toEqual([{ ...t, dirty: 0 }]);
+  });
+
+  it('a transfer edited while its push is in flight stays dirty and re-pushes once (Review Focus 5)', async () => {
+    const db = device();
+    const r = fakeRemote();
+    const t = createTransfer(db, U, atm);
+    await new Promise((res) => setTimeout(res, 2));
+    r.onPush = (table) => {
+      if (table === 'transfers') {
+        r.onPush = undefined;
+        updateTransfer(db, t.id, { amountPaise: 150000 });
+      }
+    };
+    await syncOnce(db, r);
+    expect(tDirty(db, t.id)).toBe(1);
+    await syncOnce(db, r);
+    expect(r.tables.get('transfers')!.size).toBe(1);
+    expect(r.tables.get('transfers')!.get(t.id)!.amountPaise).toBe(150000);
+    expect(tDirty(db, t.id)).toBe(0);
   });
 });

@@ -31,3 +31,13 @@ test('rejects bad reminder time and non-integer opening balance', () => {
   expect(() => updateSettings(db, 'u1', { reminderTime: '25:00' })).toThrow();
   expect(() => updateSettings(db, 'u1', { openingBalancePaise: 1.5 })).toThrow();
 });
+
+test('pot openings (#19): integers and YYYY-MM-DD only', () => {
+  const db = createTestDb();
+  expect(updateSettings(db, 'u', { cashOpeningPaise: 325000, cashStartDate: '2026-11-15', onlineOpeningPaise: -500, onlineStartDate: '2026-11-01' }))
+    .toMatchObject({ cashOpeningPaise: 325000, cashStartDate: '2026-11-15', onlineOpeningPaise: -500, onlineStartDate: '2026-11-01' });
+  expect(() => updateSettings(db, 'u', { cashOpeningPaise: 1.5 })).toThrow();
+  expect(() => updateSettings(db, 'u', { onlineOpeningPaise: 2.25 })).toThrow();
+  expect(() => updateSettings(db, 'u', { cashStartDate: '15/11/2026' })).toThrow();
+  expect(() => updateSettings(db, 'u', { onlineStartDate: '2026-11-1' })).toThrow();
+});

@@ -1,4 +1,4 @@
-import type { Entry } from '../db/schema';
+import type { Entry, Transfer } from '../db/schema';
 import { addDays } from '../lib/dates';
 
 type E = Pick<Entry, 'type' | 'amountPaise' | 'occurredDate'>;
@@ -24,6 +24,30 @@ export function dailySpend(entries: E[], end: string, days: number): number[] {
   for (const e of entries) {
     const i = index.get(e.occurredDate);
     if (i !== undefined && e.type === 'expense') out[i] += e.amountPaise;
+  }
+  return out;
+}
+
+export type DayRow<T extends E & Pick<Entry, 'occurredAt'>> =
+  | { kind: 'day'; date: string; net: number }
+  | { kind: 'entry'; entry: T }
+  | { kind: 'transfer'; transfer: Transfer };
+
+/**
+ * Entries and transfers (#19), newest first, under IST day headers. A day's net counts entries only:
+ * moving money between pots is never income or spending.
+ */
+export function dayRows<T extends E & Pick<Entry, 'occurredAt'>>(entries: T[], transfers: Transfer[]): DayRow<T>[] {
+  const items = [
+    ...entries.map((entry) => ({ at: entry.occurredAt, date: entry.occurredDate, row: { kind: 'entry' as const, entry } })),
+    ...transfers.map((transfer) => ({ at: transfer.occurredAt, date: transfer.occurredDate, row: { kind: 'transfer' as const, transfer } })),
+  ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  const out: DayRow<T>[] = [];
+  let head: { kind: 'day'; date: string; net: number } | undefined;
+  for (const it of items) {
+    if (!head || head.date !== it.date) out.push((head = { kind: 'day', date: it.date, net: 0 }));
+    if (it.row.kind === 'entry') head.net += it.row.entry.type === 'income' ? it.row.entry.amountPaise : -it.row.entry.amountPaise;
+    out.push(it.row);
   }
   return out;
 }

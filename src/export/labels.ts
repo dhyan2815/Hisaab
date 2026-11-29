@@ -13,6 +13,7 @@ export type ExportLabels = {
   pot: string; // #19 column header, only when cash/online tracking is on
   cash: string;
   online: string;
+  transfer: string; // #19 Type cell for money moved between pots
 };
 
 const COLS = ['date', 'time', 'type', 'category', 'paymentMode', 'amount', 'note'];
@@ -33,6 +34,7 @@ export function exportLabels(lng: Language): ExportLabels {
     pot: t('col.pot'),
     cash: t('cash'),
     online: t('online'),
+    transfer: t('transfer'),
   };
 }
 

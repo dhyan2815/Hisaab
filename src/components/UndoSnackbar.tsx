@@ -6,6 +6,7 @@ import { Button, Text } from 'react-native-paper';
 import Animated, { cancelAnimation, FadeIn, FadeOut, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { restoreEntry, softDeleteEntry } from '../db/repo/entries';
+import { restoreTransfer, softDeleteTransfer } from '../db/repo/transfers';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { useDb } from '../state/DbProvider';
 import { useT } from '../theme/theme';
@@ -17,7 +18,10 @@ const UNDO_MS = 5000;
 /** Clears the tab bar and the Add pill (S15). */
 const ABOVE_TABS = 100;
 
-const UndoContext = createContext<{ deleteWithUndo: (id: string, what?: string) => void } | null>(null);
+/** What a soft delete hit: an entry, or a transfer between pots (#19). */
+export type Deletable = 'entry' | 'transfer';
+
+const UndoContext = createContext<{ deleteWithUndo: (id: string, what?: string, kind?: Deletable) => void } | null>(null);
 
 export function useUndoDelete() {
   const ctx = useContext(UndoContext);
@@ -28,18 +32,18 @@ export function useUndoDelete() {
 /** Soft-deletes at once and offers Undo for 5 s. Lives above the Add sheet so it outlives it. */
 export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   const { db } = useDb();
-  const [deleted, setDeleted] = useState<{ id: string; what?: string } | null>(null);
+  const [deleted, setDeleted] = useState<{ id: string; what?: string; kind: Deletable } | null>(null);
 
-  const deleteWithUndo = useCallback((id: string, what?: string) => {
-    softDeleteEntry(db, id);
+  const deleteWithUndo = useCallback((id: string, what?: string, kind: Deletable = 'entry') => {
+    (kind === 'transfer' ? softDeleteTransfer : softDeleteEntry)(db, id);
     haptic('medium');
-    setDeleted({ id, what });
+    setDeleted({ id, what, kind });
     void afterEntryWrite(db);
   }, [db]);
 
   const undo = useCallback(() => {
     if (!deleted) return;
-    restoreEntry(db, deleted.id);
+    (deleted.kind === 'transfer' ? restoreTransfer : restoreEntry)(db, deleted.id);
     setDeleted(null);
     void afterEntryWrite(db);
   }, [db, deleted]);
@@ -51,13 +55,13 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     <UndoContext.Provider value={ctx}>
       {children}
       {/* key: a second delete within 5 s gets its own fresh timer and Undo target. */}
-      {deleted && <UndoBar key={deleted.id} what={deleted.what} onUndo={undo} onDone={dismiss} />}
+      {deleted && <UndoBar key={deleted.id} what={deleted.what} kind={deleted.kind} onUndo={undo} onDone={dismiss} />}
     </UndoContext.Provider>
   );
 }
 
 /** Inverse snackbar with a line that drains over the 5 s Undo window. */
-function UndoBar({ what, onUndo, onDone }: { what?: string; onUndo: () => void; onDone: () => void }) {
+function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletable; onUndo: () => void; onDone: () => void }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { reduce, duration } = useMotion();
@@ -72,7 +76,8 @@ function UndoBar({ what, onUndo, onDone }: { what?: string; onUndo: () => void; 
     };
   }, [reduce, left, onDone]);
   const drain = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
-  const label = what ? `${t('common.entryDeleted')} · ${what}` : t('common.entryDeleted');
+  const head = kind === 'transfer' ? t('move.deleted') : t('common.entryDeleted');
+  const label = what ? `${head} · ${what}` : head;
   return (
     <Animated.View
       entering={FadeIn.duration(duration(MOTION.fast))}

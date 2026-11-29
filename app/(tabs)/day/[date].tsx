@@ -6,10 +6,13 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { editInitial, useAddSheet } from '../../../src/components/AddSheet';
 import { EntryRow } from '../../../src/components/EntryRow';
+import { useMoveMoney } from '../../../src/components/MoveMoneySheet';
+import { TransferRow } from '../../../src/components/TransferRow';
+import { dayRows } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
-import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../../src/state/DbProvider';
+import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes, useLiveSettings, useLiveTransfers } from '../../../src/state/DbProvider';
 import { useISTToday } from '../../../src/state/useISTToday';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
@@ -33,6 +36,11 @@ export default function DayScreen() {
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
   const cats = byId(useLiveCategories());
   const modes = byId(useLivePaymentModes());
+  const potsOn = !!useLiveSettings().potsEnabled;
+  // Transfers (#19) list with the day's entries but never count in its in/out totals.
+  const transfers = useLiveTransfers(date && potsOn ? { from: date, to: date } : NEVER);
+  const items = useMemo(() => dayRows(entries, transfers).filter((r) => r.kind !== 'day'), [entries, transfers]);
+  const { openMoveMoney } = useMoveMoney();
   const totals = useMemo(() => (date ? dailyTotals(entries, date.slice(0, 7))[date] : undefined), [entries, date]);
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
@@ -60,8 +68,9 @@ export default function DayScreen() {
         }}
       />
       <FlashList
-        data={entries}
-        keyExtractor={(e) => e.id}
+        data={items}
+        keyExtractor={(r) => (r.kind === 'transfer' ? `t${r.transfer.id}` : r.kind === 'entry' ? r.entry.id : '')}
+        getItemType={(r) => r.kind}
         contentContainerStyle={styles.listPad}
         ListHeaderComponent={
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
@@ -86,9 +95,11 @@ export default function DayScreen() {
           </View>
         }
         ListEmptyComponent={<LedgerEmpty title={t('day.empty')} />}
-        renderItem={({ item }) => (
-          <EntryRow entry={item} category={cats.get(item.categoryId)} mode={modes.get(item.paymentModeId)} onPress={onPress} />
-        )}
+        renderItem={({ item }) => (item.kind === 'transfer' ? (
+          <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
+        ) : item.kind === 'entry' ? (
+          <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+        ) : null)}
       />
       {/* Pre-fills this date with the current IST time. */}
       <AddFab label={t('tabs.add')} bottom={24} onPress={() => openAddSheet({ occurredAt: istDateTime(date, toISTHourMinute(new Date())) })} />
