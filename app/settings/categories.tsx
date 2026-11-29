@@ -1,19 +1,23 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { Avatar, FAB, IconButton, List, SegmentedButtons, useTheme } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { EditItemDialog, type ItemDraft } from '../../src/components/EditItemDialog';
+import { ManageRow } from '../../src/components/ManageRow';
 import {
   createCategory, moveCategory, setCategoryHidden, updateCategory, type Category,
 } from '../../src/db/repo/categories';
 import type { EntryType } from '../../src/db/schema';
 import { presetName } from '../../src/i18n';
 import { useDb, useLiveCategories } from '../../src/state/DbProvider';
+import { useT } from '../../src/theme/theme';
+import { AddFab } from '../../src/ui/AddFab';
+import { Group } from '../../src/ui/Group';
+import { Segmented } from '../../src/ui/Segmented';
 
 export default function CategoriesScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors } = useT();
   const { db, userId } = useDb();
   const [type, setType] = useState<EntryType>('expense');
   const rows = useLiveCategories().filter((c) => c.type === type);
@@ -32,46 +36,34 @@ export default function CategoriesScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('manage.categories') }} />
-      <SegmentedButtons
+      <Segmented
         style={styles.seg}
         value={type}
         onValueChange={(v) => setType(v as EntryType)}
-        buttons={[{ value: 'expense', label: t('add.expense') }, { value: 'income', label: t('add.income') }]}
+        buttons={[{ value: 'expense', label: t('add.expense'), icon: 'check' }, { value: 'income', label: t('add.income'), icon: 'check' }]}
       />
-      {/* ponytail: FlatList, a user's category list stays well under 30 rows */}
-      <FlatList
-        data={rows}
-        keyExtractor={(c) => c.id}
-        contentContainerStyle={styles.list}
-        renderItem={({ item: c, index }) => (
-          <List.Item
-            title={presetName('category', c)}
-            titleStyle={c.hidden ? { color: theme.colors.onSurfaceDisabled } : undefined}
-            description={c.hidden ? t('manage.hidden') : undefined}
-            onPress={() => setEditing({ cat: c, draft: { name: presetName('category', c), icon: c.icon, color: c.color } })}
-            left={() => <Avatar.Icon size={40} icon={c.icon} color="#fff" style={{ backgroundColor: c.color, opacity: c.hidden ? 0.4 : 1 }} />}
-            right={() => (
-              <View style={styles.actions}>
-                <IconButton icon="arrow-up" disabled={index === 0} accessibilityLabel={t('manage.moveUp')} onPress={() => moveCategory(db, c.id, -1)} />
-                <IconButton icon="arrow-down" disabled={index === rows.length - 1} accessibilityLabel={t('manage.moveDown')} onPress={() => moveCategory(db, c.id, 1)} />
-                <IconButton
-                  icon={c.hidden ? 'eye-off-outline' : 'eye-outline'}
-                  accessibilityLabel={c.hidden ? t('manage.show') : t('manage.hide')}
-                  onPress={() => setCategoryHidden(db, c.id, !c.hidden)}
-                />
-              </View>
-            )}
-          />
-        )}
-      />
-      <FAB
-        icon="plus"
-        style={styles.fab}
-        accessibilityLabel={t('manage.addCategory')}
-        onPress={() => setEditing({ cat: null, draft: { name: '', icon: 'dots-horizontal', color: undefined } })}
-      />
+      {/* ponytail: plain map, a user's category list stays well under 30 rows */}
+      <ScrollView contentContainerStyle={styles.list}>
+        <Group style={styles.group}>
+          {rows.map((c, index) => (
+            <ManageRow
+              key={c.id}
+              name={presetName('category', c)}
+              icon={c.icon}
+              color={c.color}
+              hidden={!!c.hidden}
+              first={index === 0}
+              last={index === rows.length - 1}
+              onEdit={() => setEditing({ cat: c, draft: { name: presetName('category', c), icon: c.icon, color: c.color } })}
+              onMove={(dir) => moveCategory(db, c.id, dir)}
+              onToggleHidden={() => setCategoryHidden(db, c.id, !c.hidden)}
+            />
+          ))}
+        </Group>
+      </ScrollView>
+      <AddFab label={t('manage.new')} bottom={28} onPress={() => setEditing({ cat: null, draft: { name: '', icon: 'dots-horizontal', color: undefined } })} />
       <EditItemDialog
         title={editing?.cat ? t('manage.editCategory') : t('manage.addCategory')}
         initial={editing?.draft ?? null}
@@ -85,8 +77,7 @@ export default function CategoriesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  seg: { margin: 12 },
-  list: { paddingBottom: 96 },
-  actions: { flexDirection: 'row', alignItems: 'center' },
-  fab: { position: 'absolute', right: 16, bottom: 24 },
+  seg: { marginHorizontal: 16, marginTop: 4, marginBottom: 8 },
+  group: { marginTop: 0 },
+  list: { paddingBottom: 110 },
 });

@@ -1,33 +1,35 @@
+import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Dialog, List, Portal, SegmentedButtons, useTheme } from 'react-native-paper';
-import { ThemedSwitch } from '../../src/components/ThemedSwitch';
+import { Dialog, Portal, Text } from 'react-native-paper';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
+import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import type { Language } from '../../src/i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
-import { syncNow, useSync } from '../../src/sync/useSync';
 import { formatINR } from '../../src/lib/money';
-import { useDb, useLiveSettings } from '../../src/state/DbProvider';
-import type { ThemePref } from '../../src/theme/theme';
+import { useDb, useLiveBudgets, useLiveCategories, useLiveFavorites, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
+import { syncNow, useSync } from '../../src/sync/useSync';
+import { useT, type ThemePref } from '../../src/theme/theme';
+import { RADIUS } from '../../src/theme/tokens';
+import { Group, Row } from '../../src/ui/Group';
+import { Segmented } from '../../src/ui/Segmented';
 
-const LINKS: { title: string; icon: string; href: Href }[] = [
-  { title: 'manage.categories', icon: 'shape-outline', href: '/settings/categories' },
-  { title: 'manage.paymentModes', icon: 'wallet-outline', href: '/settings/payment-modes' },
-  { title: 'budgets.title', icon: 'chart-donut-variant', href: '/settings/budgets' },
-  { title: 'favorites.title', icon: 'star-outline', href: '/settings/favorites' },
-  { title: 'export.title', icon: 'export-variant', href: '/settings/export' },
-];
+const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors, font } = useT();
   const { db, userId } = useDb();
   const s = useLiveSettings();
+  const cats = useLiveCategories();
+  const modes = useLivePaymentModes();
+  const budgets = useLiveBudgets();
+  const favs = useLiveFavorites();
   const [editBalance, setEditBalance] = useState(false);
   const save = (patch: SettingsPatch) => { updateSettings(db, userId, patch); };
   const today = toISTDate(new Date());
@@ -37,102 +39,116 @@ export default function SettingsScreen() {
     else save({ balanceEnabled: on ? 1 : 0 });
   };
 
+  const visible = (rows: { hidden: number }[]) => rows.filter((r) => !r.hidden).length;
+  const hiddenModes = modes.length - visible(modes);
+  const catBudgets = budgets.filter((b) => b.categoryId !== null).length;
+  const hasOverall = budgets.some((b) => b.categoryId === null);
+  const links: { title: string; icon: string; href: Href; sub: string }[] = [
+    {
+      title: 'manage.categories', icon: 'shape-outline', href: '/settings/categories',
+      sub: t('settings.catCount', { expense: visible(cats.filter((c) => c.type === 'expense')), income: visible(cats.filter((c) => c.type === 'income')) }),
+    },
+    {
+      title: 'manage.paymentModes', icon: 'wallet-outline', href: '/settings/payment-modes',
+      sub: hiddenModes ? t('settings.modeCountHidden', { count: modes.length, hidden: hiddenModes }) : t('settings.modeCount', { count: modes.length }),
+    },
+    {
+      title: 'budgets.title', icon: 'target', href: '/settings/budgets',
+      sub: !budgets.length ? t('budgets.noLimit') : hasOverall ? t('settings.budgetOverallPlus', { count: catBudgets }) : t('settings.budgetCount', { count: catBudgets }),
+    },
+    { title: 'favorites.title', icon: 'star-outline', href: '/settings/favorites', sub: t('settings.favCount', { count: favs.length }) },
+    { title: 'export.title', icon: 'tray-arrow-up', href: '/settings/export', sub: 'CSV · Excel · PDF' },
+  ];
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <List.Section title={t('settings.theme')}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.body}>
+      <Group title={t('settings.theme')}>
         <View style={styles.pad}>
-          <SegmentedButtons
+          <Segmented
             value={s.theme}
             onValueChange={(v) => save({ theme: v as ThemePref })}
             buttons={[
-              { value: 'system', label: t('settings.themeSystem') },
-              { value: 'light', label: t('settings.themeLight') },
-              { value: 'dark', label: t('settings.themeDark') },
+              { value: 'system', label: t('settings.themeSystem'), icon: 'check' },
+              { value: 'light', label: t('settings.themeLight'), icon: 'check' },
+              { value: 'dark', label: t('settings.themeDark'), icon: 'check' },
             ]}
           />
         </View>
-      </List.Section>
-      <List.Section title={t('settings.language')}>
+      </Group>
+      <Group title={t('settings.language')}>
         <View style={styles.pad}>
-          <SegmentedButtons
+          <Segmented
             value={s.language}
             onValueChange={(v) => save({ language: v as Language })}
-            buttons={[{ value: 'en', label: 'English' }, { value: 'gu', label: 'ગુજરાતી' }]}
+            buttons={[{ value: 'en', label: 'English', icon: 'check' }, { value: 'gu', label: 'ગુજરાતી', icon: 'check' }]}
           />
         </View>
-      </List.Section>
-      <List.Section title={t('settings.balance')}>
-        <List.Item
+      </Group>
+      <Group title={t('settings.balance')}>
+        <Row
+          icon="scale-balance"
           title={t('settings.trackBalance')}
-          right={() => <ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
+          subtitle={t('settings.trackBalanceHint')}
+          right={<ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
         />
         {!!s.balanceEnabled && s.balanceStartDate && (
-          <List.Item
+          <Row
+            icon="pencil-outline"
             title={t('settings.editBalance')}
-            description={t('settings.balanceFrom', {
-              amount: formatINR(s.openingBalancePaise), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')),
-            })}
-            left={(p) => <List.Icon {...p} icon="pencil-outline" />}
+            subtitle={t('settings.balanceFrom', { amount: formatINR(s.openingBalancePaise), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
             onPress={() => setEditBalance(true)}
           />
         )}
-      </List.Section>
-      <List.Section title={t('settings.notifications')}>
-        <List.Item
+      </Group>
+      <Group title={t('settings.notifications')}>
+        <Row
+          icon="bell-outline"
           title={t('settings.dailyReminder')}
-          right={() => <ThemedSwitch accessibilityLabel={t('settings.dailyReminder')} value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
+          subtitle={t('reminder.body')}
+          right={<ThemedSwitch accessibilityLabel={t('settings.dailyReminder')} value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
         />
         {!!s.reminderEnabled && (
-          <View style={styles.pad}>
-            <DateTimeButton
-              mode="time"
-              value={istDateTime(today, s.reminderTime)}
-              onChange={(d) => save({ reminderTime: toISTHourMinute(d) })}
-            />
-          </View>
-        )}
-        <List.Item
-          title={t('settings.monthlySummary')}
-          right={() => <ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
-        />
-      </List.Section>
-      <List.Section title={t('settings.manage')}>
-        {LINKS.map((l) => (
-          <List.Item
-            key={l.title}
-            title={t(l.title)}
-            left={(p) => <List.Icon {...p} icon={l.icon} />}
-            right={(p) => <List.Icon {...p} icon="chevron-right" />}
-            onPress={() => router.push(l.href)}
+          <DateTimeButton
+            mode="time"
+            value={istDateTime(today, s.reminderTime)}
+            onChange={(d) => save({ reminderTime: toISTHourMinute(d) })}
+            renderTrigger={(label, open) => <Row icon="clock-outline" title={t('settings.reminderTime')} value={label} onPress={open} />}
           />
-        ))}
-      </List.Section>
+        )}
+        <Row
+          icon="calendar-month-outline"
+          title={t('settings.monthlySummary')}
+          subtitle={t('settings.monthlySummaryHint')}
+          right={<ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
+        />
+      </Group>
+      <Group title={t('settings.manage')}>
+        {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
+      </Group>
       <BackupStatus />
       <DeleteDataSection />
+      <Text style={[styles.version, { color: colors.muted, fontFamily: font.medium }]}>{`Hisaab ${Constants.expoConfig?.version ?? ''}`}</Text>
 
       <Portal>
-        <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)}>
+        <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)} style={[styles.dialog, { borderColor: colors.hairline }]}>
           <Dialog.Title>{t('settings.editBalance')}</Dialog.Title>
-          <Dialog.ScrollArea>
-            <ScrollView contentContainerStyle={styles.dialog}>
-              <BalanceForm
-                initialPaise={s.openingBalancePaise}
-                initialDate={s.balanceStartDate ?? today}
-                saveLabel={t('common.save')}
-                onSave={(paise, date) => {
-                  save({ balanceEnabled: 1, openingBalancePaise: paise, balanceStartDate: date });
-                  setEditBalance(false);
-                }}
-              />
-            </ScrollView>
-          </Dialog.ScrollArea>
+          <Dialog.Content>
+            <BalanceForm
+              initialPaise={s.openingBalancePaise}
+              initialDate={s.balanceStartDate ?? today}
+              saveLabel={t('common.save')}
+              onCancel={() => setEditBalance(false)}
+              onSave={(paise, date) => {
+                save({ balanceEnabled: 1, openingBalancePaise: paise, balanceStartDate: date });
+                setEditBalance(false);
+              }}
+            />
+          </Dialog.Content>
         </Dialog>
       </Portal>
     </ScrollView>
   );
 }
-
-const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
 function BackupStatus() {
   const { t } = useTranslation();
@@ -142,10 +158,22 @@ function BackupStatus() {
     ? (when ? t('sync.idle', { when: `${formatISTDate(when)}, ${formatISTTime(when)}` }) : t('sync.never'))
     : t(`sync.${status}`);
   return (
-    <List.Section title={t('sync.title')}>
-      <List.Item title={text} left={(p) => <List.Icon {...p} icon={SYNC_ICON[status]} />} onPress={() => void syncNow()} />
-    </List.Section>
+    <Group title={t('sync.title')}>
+      <Row
+        icon={SYNC_ICON[status]}
+        tone={status === 'error' ? 'expense' : status === 'idle' && when ? 'income' : 'primary'}
+        title={text}
+        subtitle={t('settings.backupNow')}
+        chevron={false}
+        onPress={() => void syncNow()}
+      />
+    </Group>
   );
 }
 
-const styles = StyleSheet.create({ pad: { paddingHorizontal: 16 }, dialog: { paddingVertical: 8 } });
+const styles = StyleSheet.create({
+  body: { paddingBottom: 32 },
+  pad: { paddingHorizontal: 12, paddingVertical: 10 },
+  version: { textAlign: 'center', fontSize: 12, marginTop: 24 },
+  dialog: { borderRadius: RADIUS.card, borderWidth: 1 },
+});

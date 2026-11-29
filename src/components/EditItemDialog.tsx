@@ -1,7 +1,14 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Dialog, IconButton, Portal, Text, TextInput, TouchableRipple, useTheme } from 'react-native-paper';
+import { Button, Dialog, Portal, Text, TouchableRipple } from 'react-native-paper';
+import { useT } from '../theme/theme';
+import { RADIUS } from '../theme/tokens';
+import { avatarColors } from '../ui/avatar';
+import { Field } from '../ui/Group';
+
+type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 export const ICONS = [
   'silverware-fork-knife', 'food', 'coffee', 'cart', 'basket', 'gas-station', 'bus', 'train', 'car', 'motorbike',
@@ -28,9 +35,10 @@ type Props = {
 
 /** Name + icon (+ colour) editor shared by Categories and Payment modes. */
 export function EditItemDialog(props: Props) {
+  const { colors } = useT();
   return (
     <Portal>
-      <Dialog visible={!!props.initial} onDismiss={props.onDismiss}>
+      <Dialog visible={!!props.initial} onDismiss={props.onDismiss} style={[styles.dialog, { borderColor: colors.hairline }]}>
         {props.initial && <Body {...props} initial={props.initial} />}
       </Dialog>
     </Portal>
@@ -39,62 +47,101 @@ export function EditItemDialog(props: Props) {
 
 function Body({ title, initial, withColor, onSave, onDismiss }: Props & { initial: ItemDraft }) {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors, font, dark } = useT();
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
   const [color, setColor] = useState(initial.color ?? SWATCHES[0]);
+  // Payment modes have no colour: they use the primary colour everywhere.
+  const tint = withColor ? color : colors.primary;
+  const av = withColor ? avatarColors(color, dark) : { bg: `${colors.primary}24`, fg: colors.primary };
+  const shown = name.trim() || t('manage.name');
 
   return (
     <>
       <Dialog.Title>{title}</Dialog.Title>
       <Dialog.ScrollArea style={styles.area}>
-        <ScrollView contentContainerStyle={styles.body}>
-          <TextInput mode="outlined" label={t('manage.name')} value={name} onChangeText={setName} maxLength={40} />
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {/* Live preview of the list row and the Add-sheet chip. */}
+          <View style={[styles.preview, { backgroundColor: colors.container }]}>
+            <View style={[styles.avatar, { backgroundColor: av.bg }]}>
+              <MaterialCommunityIcons name={icon as Icon} size={22} color={av.fg} />
+            </View>
+            <View style={styles.flex}>
+              <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 16 }}>{shown}</Text>
+              <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 13 }}>{t('manage.preview')}</Text>
+            </View>
+            <View style={[styles.chip, { backgroundColor: tint }]}>
+              <MaterialCommunityIcons name={icon as Icon} size={16} color="#fff" />
+              <Text numberOfLines={1} style={{ color: '#fff', fontFamily: font.semibold, fontSize: 13, maxWidth: 90 }}>{shown}</Text>
+            </View>
+          </View>
+          <Field label={t('manage.name')} value={name} onChangeText={setName} maxLength={40} />
           {withColor && (
             <>
-              <Text variant="labelLarge">{t('manage.color')}</Text>
-              <View style={styles.wrap}>
+              <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.color')}</Text>
+              <View style={styles.swatches}>
                 {SWATCHES.map((c) => (
                   <TouchableRipple
                     key={c}
+                    borderless
                     onPress={() => setColor(c)}
-                    accessibilityLabel={c}
+                    accessibilityLabel={`${t('manage.color')} ${c}`}
                     accessibilityState={{ selected: c === color }}
-                    style={[styles.swatch, { backgroundColor: c, borderColor: c === color ? theme.colors.onSurface : 'transparent' }]}
+                    style={[styles.ring, { borderColor: c === color ? colors.ink : 'transparent' }]}
                   >
-                    <View />
+                    <View style={[styles.swatch, { backgroundColor: c }]} />
                   </TouchableRipple>
                 ))}
               </View>
             </>
           )}
-          <Text variant="labelLarge">{t('manage.icon')}</Text>
-          <View style={styles.wrap}>
-            {ICONS.map((i) => (
-              <IconButton
-                key={i}
-                icon={i}
-                accessibilityLabel={i}
-                mode={i === icon ? 'contained' : undefined}
-                iconColor={i === icon && withColor ? '#fff' : undefined}
-                containerColor={i === icon && withColor ? color : undefined}
-                onPress={() => setIcon(i)}
-              />
-            ))}
+          <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.icon')}</Text>
+          <View style={styles.icons}>
+            {ICONS.map((i) => {
+              const on = i === icon;
+              return (
+                <TouchableRipple
+                  key={i}
+                  borderless
+                  accessibilityLabel={i}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setIcon(i)}
+                  style={[styles.iconBtn, { backgroundColor: on ? tint : colors.container }]}
+                >
+                  <MaterialCommunityIcons name={i} size={22} color={on ? '#fff' : colors.ink} />
+                </TouchableRipple>
+              );
+            })}
           </View>
         </ScrollView>
       </Dialog.ScrollArea>
       <Dialog.Actions>
         <Button onPress={onDismiss}>{t('common.cancel')}</Button>
-        <Button disabled={!name.trim()} onPress={() => onSave({ name, icon, ...(withColor && { color }) })}>{t('common.save')}</Button>
+        <Button
+          mode="contained"
+          style={{ borderRadius: RADIUS.button }}
+          disabled={!name.trim()}
+          onPress={() => onSave({ name, icon, ...(withColor && { color }) })}
+        >
+          {t('common.save')}
+        </Button>
       </Dialog.Actions>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  area: { maxHeight: 460, paddingHorizontal: 0 },
-  body: { padding: 16, gap: 12 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 3 },
+  dialog: { borderRadius: RADIUS.card, borderWidth: 1 },
+  area: { maxHeight: 480, paddingHorizontal: 0, borderColor: 'transparent' },
+  body: { padding: 20, gap: 14 },
+  flex: { flex: 1, minWidth: 0 },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: RADIUS.card },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingLeft: 8, paddingRight: 12, borderRadius: 999 },
+  label: { fontSize: 14 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },
+  ring: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: 36, height: 36, borderRadius: 18 },
+  icons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

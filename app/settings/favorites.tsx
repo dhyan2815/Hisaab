@@ -1,17 +1,25 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { Button, Dialog, IconButton, List, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { softDeleteFavorite, updateFavorite, type Favorite } from '../../src/db/repo/favorites';
 import { presetName } from '../../src/i18n';
 import { formatINR } from '../../src/lib/money';
 import { byId, useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../../src/state/DbProvider';
+import { useT } from '../../src/theme/theme';
+import { RADIUS } from '../../src/theme/tokens';
+import { avatarColors } from '../../src/ui/avatar';
+import { Field, Group } from '../../src/ui/Group';
 import { haptic } from '../../src/ui/haptics';
+import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
+
+type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 export default function FavoritesScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors, font, dark } = useT();
   const { db } = useDb();
   const favs = useLiveFavorites();
   const cats = byId(useLiveCategories());
@@ -26,42 +34,57 @@ export default function FavoritesScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('favorites.title') }} />
-      {/* ponytail: FlatList, favorites are a handful of templates, never >30 */}
-      <FlatList
-        data={favs}
-        keyExtractor={(f) => f.id}
-        ListEmptyComponent={<Text style={styles.empty}>{t('favorites.empty')}</Text>}
-        renderItem={({ item: f }) => {
-          const cat = cats.get(f.categoryId);
-          const mode = modes.get(f.paymentModeId);
-          return (
-            <List.Item
-              title={`${f.label} · ${formatINR(f.amountPaise)}`}
-              description={[cat && presetName('category', cat), mode && presetName('paymentMode', mode)].filter(Boolean).join(' · ')}
-              left={(p) => <List.Icon {...p} icon={cat?.icon ?? 'star'} />}
-              onPress={() => { setEditing(f); setLabel(f.label); }}
-              right={() => (
-                <IconButton
-                  icon="delete-outline"
-                  accessibilityLabel={t('favorites.delete')}
-                  onPress={() => { softDeleteFavorite(db, f.id); haptic('medium'); }}
-                />
-              )}
-            />
-          );
-        }}
-      />
+      {/* ponytail: plain map, favorites are a handful of templates, never >30 */}
+      <ScrollView contentContainerStyle={styles.body}>
+        {favs.length === 0 ? <LedgerEmpty title={t('favorites.empty')} /> : (
+          <Group style={styles.group}>
+            {favs.map((f) => {
+              const cat = cats.get(f.categoryId);
+              const mode = modes.get(f.paymentModeId);
+              const av = avatarColors(cat?.color ?? colors.primary, dark);
+              return (
+                <View key={f.id} style={styles.row}>
+                  <TouchableRipple accessibilityRole="button" onPress={() => { setEditing(f); setLabel(f.label); }} style={styles.main}>
+                    <View style={styles.mainIn}>
+                      <View style={[styles.avatar, { backgroundColor: av.bg }]}>
+                        <MaterialCommunityIcons name={(cat?.icon ?? 'star') as Icon} size={20} color={av.fg} />
+                      </View>
+                      <View style={styles.flex}>
+                        <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 16 }}>{`${f.label} · ${formatINR(f.amountPaise)}`}</Text>
+                        <Text numberOfLines={1} style={{ color: colors.muted, fontFamily: font.regular, fontSize: 13 }}>
+                          {[cat && presetName('category', cat), mode && presetName('paymentMode', mode)].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableRipple>
+                  <IconButton
+                    icon="trash-can-outline"
+                    iconColor={colors.muted}
+                    accessibilityLabel={t('favorites.delete')}
+                    onPress={() => { softDeleteFavorite(db, f.id); haptic('medium'); }}
+                  />
+                </View>
+              );
+            })}
+          </Group>
+        )}
+        <View style={[styles.tip, { backgroundColor: colors.primaryContainer }]}>
+          <MaterialCommunityIcons name="star-outline" size={20} color={colors.onPrimaryContainer} />
+          <Text style={[styles.flex, { color: colors.onPrimaryContainer, fontFamily: font.medium, fontSize: 13 }]}>{t('favorites.tip')}</Text>
+        </View>
+      </ScrollView>
       <Portal>
-        <Dialog visible={!!editing} onDismiss={() => setEditing(null)}>
+        <Dialog visible={!!editing} onDismiss={() => setEditing(null)} style={[styles.dialog, { borderColor: colors.hairline }]}>
           <Dialog.Title>{t('favorites.rename')}</Dialog.Title>
           <Dialog.Content>
-            <TextInput label={t('favorites.label')} value={label} onChangeText={setLabel} maxLength={40} autoFocus />
+            <Field label={t('favorites.label')} value={label} onChangeText={setLabel} maxLength={40} autoFocus />
+            <Text style={[styles.count, { color: colors.muted, fontFamily: font.num.medium }]}>{`${label.length}/40`}</Text>
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setEditing(null)}>{t('common.cancel')}</Button>
-            <Button onPress={rename} disabled={!label.trim()}>{t('common.save')}</Button>
+            <Button mode="contained" style={{ borderRadius: RADIUS.button }} onPress={rename} disabled={!label.trim()}>{t('common.save')}</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -71,5 +94,14 @@ export default function FavoritesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  empty: { textAlign: 'center', padding: 32 },
+  body: { paddingBottom: 32 },
+  group: { marginTop: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
+  main: { flex: 1, paddingVertical: 10, paddingLeft: 16 },
+  mainIn: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1, minWidth: 0 },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: 10, margin: 16, padding: 14, borderRadius: RADIUS.card },
+  dialog: { borderRadius: RADIUS.card, borderWidth: 1 },
+  count: { fontSize: 12, textAlign: 'right', marginTop: 6 },
 });
