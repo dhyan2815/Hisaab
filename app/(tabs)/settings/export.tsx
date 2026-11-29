@@ -30,7 +30,7 @@ export default function ExportScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { db } = useDb();
-  const { language } = useLiveSettings();
+  const { language, potsEnabled } = useLiveSettings();
   const month = istMonthRange(toISTMonth(new Date()));
   const [from, setFrom] = useState(month.startDate);
   const [to, setTo] = useState(month.endDate);
@@ -75,7 +75,7 @@ export default function ExportScreen() {
     if (!entries.length) return setMsg(t('export.empty'));
     // Hidden or deleted categories/modes still name old entries.
     const L = exportLabels(language);
-    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L);
+    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L, { pots: !!potsEnabled });
     const sum = summarize(entries);
     const name = exportFileName(from, to, format);
     setBusy(format);

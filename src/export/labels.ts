@@ -10,6 +10,9 @@ export type ExportLabels = {
   net: string;
   sheetEntries: string;
   sheetSummary: string;
+  pot: string; // #19 column header, only when cash/online tracking is on
+  cash: string;
+  online: string;
 };
 
 const COLS = ['date', 'time', 'type', 'category', 'paymentMode', 'amount', 'note'];
@@ -27,6 +30,9 @@ export function exportLabels(lng: Language): ExportLabels {
     net: t('net'),
     sheetEntries: t('sheetEntries'),
     sheetSummary: t('sheetSummary'),
+    pot: t('col.pot'),
+    cash: t('cash'),
+    online: t('online'),
   };
 }
 

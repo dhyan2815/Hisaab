@@ -333,7 +333,8 @@
       "category": "Category",
       "paymentMode": "Payment mode",
       "amount": "Amount (INR)",
-      "note": "Note"
+      "note": "Note",
+      "pot": "Pot"
     },
     "expense": "Expense",
     "income": "Income",
@@ -350,7 +351,9 @@
     },
     "csvHint": "Opens in any spreadsheet. Notes are safe from formula injection.",
     "xlsxHint": "Two sheets: Entries and Summary.",
-    "pdfHint": "Summary and entry table, ready to send."
+    "pdfHint": "Summary and entry table, ready to send.",
+    "cash": "Cash",
+    "online": "Online"
   },
   "widget": {
     "add": "Add"
