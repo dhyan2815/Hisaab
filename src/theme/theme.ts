@@ -18,7 +18,7 @@ function fontsFor(f: FontSet) {
   const v = (fontFamily: string, fontSize: number, lineHeight: number, letterSpacing = 0) => ({
     fontFamily, fontSize, lineHeight, letterSpacing, fontWeight: 'normal' as const,
   });
-  return configureFonts({
+  const fonts = configureFonts({
     config: {
       displayLarge: v(f.semibold, 57, 64, -1),
       displayMedium: v(f.semibold, 45, 52, -0.8),
@@ -38,6 +38,10 @@ function fontsFor(f: FontSet) {
       default: v(f.regular, 14, 20),
     },
   });
+  // Drop lineHeight from `default`: variant-less <Text> that sets only a bigger fontSize (amounts,
+  // dates) would keep 20 and get its glyphs clipped on Android. Paper's own default has none either.
+  const { lineHeight: _clip, ...base } = fonts.default as typeof fonts.default & { lineHeight?: number };
+  return { ...fonts, default: base };
 }
 
 /** Midnight Ledger palette mapped onto Paper MD3. Pure, so it can be tested. */
