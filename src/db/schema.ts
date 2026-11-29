@@ -32,6 +32,26 @@ export const entries = sqliteTable(
   ],
 );
 
+/** Money moved between pots, e.g. an ATM withdrawal (online → cash). Never income or spending (#19). */
+export const transfers = sqliteTable(
+  'transfers',
+  {
+    ...syncCols,
+    fromPot: text({ enum: ['cash', 'online'] }).notNull(),
+    toPot: text({ enum: ['cash', 'online'] }).notNull(),
+    amountPaise: integer().notNull(),
+    occurredAt: text().notNull(),
+    occurredDate: text().notNull(), // IST YYYY-MM-DD
+    note: text(),
+  },
+  (t) => [
+    index('transfers_occurred_date_idx').on(t.occurredDate),
+    check('transfers_pots_chk', sql`${t.fromPot} in ('cash','online') and ${t.toPot} in ('cash','online') and ${t.fromPot} <> ${t.toPot}`),
+    check('transfers_amount_chk', sql`${t.amountPaise} > 0`),
+    check('transfers_note_chk', sql`${t.note} is null or length(${t.note}) <= 200`),
+  ],
+);
+
 export const categories = sqliteTable(
   'categories',
   {
@@ -132,6 +152,7 @@ export const syncState = sqliteTable('sync_state', {
 });
 
 export type Entry = typeof entries.$inferSelect;
+export type Transfer = typeof transfers.$inferSelect;
 export type Profile = typeof profile.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type PaymentMode = typeof paymentModes.$inferSelect;
