@@ -12,7 +12,7 @@ import { BudgetBar } from '../../src/components/BudgetBar';
 import { Sparkline } from '../../src/components/charts/Sparkline';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
-import type { Entry, EntryType } from '../../src/db/schema';
+import type { Entry } from '../../src/db/schema';
 import { computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
@@ -53,10 +53,7 @@ export default function HomeScreen() {
   const pot = settings.potsEnabled ? potChoice : 'all';
   const allModes = useLivePaymentModesWithDeleted();
   const trendEntries = useLiveEntries(applyPot({ from: addDays(today, -(TREND_DAYS - 1)), to: today }, pot, allModes));
-  // Tapping Today · In / Out narrows the list to today's income / expense; tap again to clear.
-  const [todayType, setTodayType] = useState<EntryType | null>(null);
-  const toggleToday = useCallback((ty: EntryType) => setTodayType((v) => (v === ty ? null : ty)), []);
-  const recent = useLiveEntries(applyPot(todayType ? { from: today, to: today, type: todayType } : {}, pot, allModes), todayType ? undefined : RECENT);
+  const recent = useLiveEntries(applyPot({}, pot, allModes), RECENT);
   const { status } = useSync();
   const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
   // Cash vs Online set up (#19): per-pot balances, each from its own start date; else the single total.
@@ -93,7 +90,7 @@ export default function HomeScreen() {
 
   // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking is off.
   const oldest = recent.length === RECENT ? recent[recent.length - 1].occurredDate : undefined;
-  const transfers = useLiveTransfers(settings.potsEnabled && !todayType ? { from: oldest } : { from: '9999-12-31' });
+  const transfers = useLiveTransfers(settings.potsEnabled ? { from: oldest } : { from: '9999-12-31' });
   const rows = useMemo<Row[]>(() => dayRows(recent, transfers), [recent, transfers]);
   const { openMoveMoney } = useMoveMoney();
 
@@ -132,8 +129,8 @@ export default function HomeScreen() {
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
       <View style={styles.cards}>
-        <TodayCard label={`${t('home.today')} · ${t('home.in')}`} paise={totals.inP} type="income" theme={theme} selected={todayType === 'income'} onPress={toggleToday} />
-        <TodayCard label={`${t('home.today')} · ${t('home.out')}`} paise={totals.outP} type="expense" theme={theme} selected={todayType === 'expense'} onPress={toggleToday} />
+        <TodayCard label={`${t('home.today')} · ${t('home.in')}`} paise={totals.inP} type="income" theme={theme} />
+        <TodayCard label={`${t('home.today')} · ${t('home.out')}`} paise={totals.outP} type="expense" theme={theme} />
       </View>
       {overall && (
         <BudgetBar compact label={t('budgets.month')} spentPaise={overallSpent} limitPaise={overall.limitPaise} />
@@ -212,24 +209,13 @@ export default function HomeScreen() {
   );
 }
 
-function TodayCard({ label, paise, type, theme, selected, onPress }: {
-  label: string; paise: number; type: EntryType; theme: AppTheme; selected: boolean; onPress: (t: EntryType) => void;
-}) {
+function TodayCard({ label, paise, type, theme }: { label: string; paise: number; type: 'income' | 'expense'; theme: AppTheme }) {
   const { colors, font } = theme;
-  const accent = type === 'income' ? colors.income : colors.expense;
   return (
-    <TouchableRipple
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      borderless
-      onPress={() => onPress(type)}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: selected ? accent : colors.hairline, borderWidth: selected ? 2 : 1 }]}
-    >
-      <View style={styles.cardIn}>
-        <Text style={[styles.caps, { color: selected ? accent : colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
-        <AnimatedAmount paise={paise} type={type} prefix={type === 'expense' ? '−' : ''} style={styles.cardAmount} />
-      </View>
-    </TouchableRipple>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
+      <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
+      <AnimatedAmount paise={paise} type={type} prefix={type === 'expense' ? '−' : ''} style={styles.cardAmount} />
+    </View>
   );
 }
 
@@ -242,8 +228,7 @@ const styles = StyleSheet.create({
   potRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -2, marginBottom: 4 },
   balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
   cards: { flexDirection: 'row', gap: 8 },
-  card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 },
-  cardIn: { gap: 8 },
+  card: { flex: 1, borderWidth: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 8 },
   cardAmount: { fontSize: 19 },
   nudge: { borderRadius: RADIUS.card, paddingVertical: 14, paddingHorizontal: 16 },
   nudgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
