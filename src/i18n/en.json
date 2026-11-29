@@ -173,7 +173,19 @@
     "deleteTitle": "Delete \"{{name}}\"?",
     "deleteBody": "{{entries}} entries and {{budgets}} budgets use it. Old entries keep its name.",
     "otherPermanent": "\"Other\" is always kept, so there's a place for anything. You can still rename, recolour or reorder it.",
-    "lastMode": "Keep at least one payment mode."
+    "lastMode": "Keep at least one payment mode.",
+    "moreColors": "More colours",
+    "moreIcons": "More icons",
+    "fewer": "Show fewer",
+    "iconGroup": {
+      "food": "Food",
+      "transport": "Transport",
+      "home": "Home",
+      "health": "Health",
+      "shopping": "Shopping",
+      "money": "Money",
+      "other": "Other"
+    }
   },
   "balance": {
     "opening": "Opening balance",

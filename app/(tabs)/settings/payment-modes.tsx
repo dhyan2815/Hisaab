@@ -79,6 +79,7 @@ export default function PaymentModesScreen() {
         title={editing?.mode ? t('manage.editPaymentMode') : t('manage.addPaymentMode')}
         initial={editing?.draft ?? null}
         withColor={false}
+        kind="paymentMode"
         showPot={showPot}
         onDelete={editing?.mode ? askDelete : undefined}
         deleteState={editing?.mode ? deletePlan(editing.mode, 'paymentMode', rows.length) : undefined}

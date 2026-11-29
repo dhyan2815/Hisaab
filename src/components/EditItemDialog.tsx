@@ -9,22 +9,13 @@ import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { avatarColors } from '../ui/avatar';
 import { Field } from '../ui/Group';
+import { MOTION, EASE, useMotion } from '../ui/motion';
+import { ALL_ICONS, collapsedItems, FIRST_ICONS, ICON_GROUPS, SWATCHES } from '../ui/presetPalette';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Segmented } from '../ui/Segmented';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
-export const ICONS = [
-  'silverware-fork-knife', 'food', 'coffee', 'cart', 'basket', 'gas-station', 'bus', 'train', 'car', 'motorbike',
-  'airplane', 'taxi', 'home', 'lightbulb', 'water', 'flash', 'wifi', 'cellphone', 'television', 'shopping',
-  'tshirt-crew', 'medical-bag', 'pill', 'dumbbell', 'school', 'book-open-variant', 'movie-open', 'music', 'gamepad-variant', 'bank',
-  'gift', 'heart', 'paw', 'baby-carriage', 'face-woman-shimmer', 'hammer-wrench', 'briefcase', 'store', 'laptop', 'cash',
-  'credit-card', 'wallet', 'qrcode', 'piggy-bank', 'percent', 'dots-horizontal',
-] as const;
-
-export const SWATCHES = [
-  '#E53935', '#D81B60', '#8E24AA', '#5E35B1', '#3949AB', '#1E88E5',
-  '#00ACC1', '#00897B', '#43A047', '#FDD835', '#FB8C00', '#6D4C41',
-] as const;
 
 export type ItemDraft = { name: string; icon: string; color?: string; pot?: Pot };
 
@@ -32,6 +23,8 @@ type Props = {
   title: string;
   initial: ItemDraft | null; // null = closed
   withColor: boolean;
+  /** Which first-10 icons to lead with (#19). */
+  kind: 'expense' | 'income' | 'paymentMode';
   /** Payment modes with Cash vs Online on (#19): pick the pot. */
   showPot?: boolean;
   /** Editing an existing row (#19): Delete is offered per `deleteState` (hidden for Other, disabled for the last mode). */
@@ -53,13 +46,41 @@ export function EditItemDialog(props: Props) {
   );
 }
 
-function Body({ title, initial, withColor, showPot, onDelete, deleteState = 'allowed', onSave, onDismiss }: Props & { initial: ItemDraft }) {
+function Body({ title, initial, withColor, kind, showPot, onDelete, deleteState = 'allowed', onSave, onDismiss }: Props & { initial: ItemDraft }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
   const [color, setColor] = useState(initial.color ?? SWATCHES[0]);
   const [pot, setPot] = useState<Pot>(initial.pot ?? 'online');
+  const [moreColors, setMoreColors] = useState(false);
+  const [moreIcons, setMoreIcons] = useState(false);
+  const { duration } = useMotion();
+  // Grids grow / shrink in place; instant with reduce motion.
+  const layout = LinearTransition.duration(duration(MOTION.base)).easing(EASE);
+  const lead = FIRST_ICONS[kind];
+  const ordered = [...lead, ...ALL_ICONS.filter((i) => !lead.includes(i))];
+  const iconBtn = (i: Icon) => {
+    const on = i === icon;
+    return (
+      <TouchableRipple
+        key={i}
+        borderless
+        accessibilityLabel={i}
+        accessibilityState={{ selected: on }}
+        onPress={() => setIcon(i)}
+        style={[styles.iconBtn, { backgroundColor: on ? tint : colors.container }]}
+      >
+        <MaterialCommunityIcons name={i} size={22} color={on ? '#fff' : colors.ink} />
+      </TouchableRipple>
+    );
+  };
+  /** The "+" tile that reveals the rest (and "−" to fold back). */
+  const more = (open: boolean, onPress: () => void, label: string, shape: object) => (
+    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[shape, styles.more, { borderColor: colors.outline }]}>
+      <MaterialCommunityIcons name={open ? 'minus' : 'plus'} size={22} color={colors.ink} />
+    </TouchableRipple>
+  );
   // Payment modes have no colour: they use the primary colour everywhere.
   const tint = withColor ? color : colors.primary;
   const av = withColor ? avatarColors(color, dark) : { bg: `${colors.primary}24`, fg: colors.primary };
@@ -101,8 +122,8 @@ function Body({ title, initial, withColor, showPot, onDelete, deleteState = 'all
           {withColor && (
             <>
               <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.color')}</Text>
-              <View style={styles.swatches}>
-                {SWATCHES.map((c) => (
+              <Animated.View layout={layout} style={styles.swatches}>
+                {(moreColors ? SWATCHES : collapsedItems(SWATCHES, color)).map((c) => (
                   <TouchableRipple
                     key={c}
                     borderless
@@ -114,27 +135,27 @@ function Body({ title, initial, withColor, showPot, onDelete, deleteState = 'all
                     <View style={[styles.swatch, { backgroundColor: c }]} />
                   </TouchableRipple>
                 ))}
-              </View>
+                {more(moreColors, () => setMoreColors((v) => !v), t(moreColors ? 'manage.fewer' : 'manage.moreColors'), styles.ring)}
+              </Animated.View>
             </>
           )}
           <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.icon')}</Text>
-          <View style={styles.icons}>
-            {ICONS.map((i) => {
-              const on = i === icon;
-              return (
-                <TouchableRipple
-                  key={i}
-                  borderless
-                  accessibilityLabel={i}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setIcon(i)}
-                  style={[styles.iconBtn, { backgroundColor: on ? tint : colors.container }]}
-                >
-                  <MaterialCommunityIcons name={i} size={22} color={on ? '#fff' : colors.ink} />
-                </TouchableRipple>
-              );
-            })}
-          </View>
+          {moreIcons ? (
+            <Animated.View layout={layout} style={styles.groups}>
+              {ICON_GROUPS.map((g) => (
+                <View key={g.group} style={styles.groupBlock}>
+                  <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t(`manage.iconGroup.${g.group}`)}</Text>
+                  <View style={styles.icons}>{g.icons.map(iconBtn)}</View>
+                </View>
+              ))}
+              {more(true, () => setMoreIcons(false), t('manage.fewer'), styles.iconBtn)}
+            </Animated.View>
+          ) : (
+            <Animated.View layout={layout} style={styles.icons}>
+              {collapsedItems(ordered, icon as Icon).map(iconBtn)}
+              {more(false, () => setMoreIcons(true), t('manage.moreIcons'), styles.iconBtn)}
+            </Animated.View>
+          )}
         </ScrollView>
       </Dialog.ScrollArea>
       {onDelete && deleteState !== 'allowed' && (
@@ -183,5 +204,8 @@ const styles = StyleSheet.create({
   ring: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 36, height: 36, borderRadius: 18 },
   icons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  groups: { gap: 12 },
+  groupBlock: { gap: 6 },
+  more: { borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

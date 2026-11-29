@@ -89,6 +89,7 @@ export default function CategoriesScreen() {
         title={editing?.cat ? t('manage.editCategory') : t('manage.addCategory')}
         initial={editing?.draft ?? null}
         withColor
+        kind={type}
         onDelete={editing?.cat ? askDelete : undefined}
         deleteState={editing?.cat ? deletePlan(editing.cat, 'category', 0) : undefined}
         onSave={save}
