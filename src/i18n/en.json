@@ -275,7 +275,8 @@
     "bodySaved": "{{month}}: spent {{spent}}, earned {{earned}}, saved {{net}}.",
     "bodyOverspent": "{{month}}: spent {{spent}}, earned {{earned}}, overspent {{net}}.",
     "top": "Top: {{name}}",
-    "potSplit": "Cash {{cash}} · Online {{online}} spent"
+    "potSplit": "Cash {{cash}} · Online {{online}} spent",
+    "potClosing": "Closing: Cash {{cash}} · Online {{online}}"
   },
   "reminder": {
     "title": "Hisaab",
@@ -358,7 +359,8 @@
     "xlsxHint": "Two sheets: Entries and Summary.",
     "pdfHint": "Summary and entry table, ready to send.",
     "cash": "Cash",
-    "online": "Online"
+    "online": "Online",
+    "transfer": "Transfer"
   },
   "widget": {
     "add": "Add",

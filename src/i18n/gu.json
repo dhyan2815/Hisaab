@@ -275,7 +275,8 @@
     "bodySaved": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, બચત {{net}}.",
     "bodyOverspent": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, વધારાનો ખર્ચ {{net}}.",
     "top": "સૌથી વધુ: {{name}}",
-    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}} ખર્ચ"
+    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}} ખર્ચ",
+    "potClosing": "મહિનાના અંતે: રોકડ {{cash}} · ઓનલાઇન {{online}}"
   },
   "reminder": {
     "title": "હિસાબ",
@@ -358,7 +359,8 @@
     "xlsxHint": "બે શીટ: એન્ટ્રીઓ અને સારાંશ.",
     "pdfHint": "સારાંશ અને એન્ટ્રી કોષ્ટક, મોકલવા તૈયાર.",
     "cash": "રોકડ",
-    "online": "ઓનલાઇન"
+    "online": "ઓનલાઇન",
+    "transfer": "ટ્રાન્સફર"
   },
   "widget": {
     "add": "ઉમેરો",

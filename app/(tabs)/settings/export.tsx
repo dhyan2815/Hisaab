@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Snackbar, Text, TouchableRipple } from 'react-native-paper';
 import { DateTimeButton } from '../../../src/components/DateTimeButton';
 import { listEntries } from '../../../src/db/repo/entries';
+import { listTransfers } from '../../../src/db/repo/transfers';
 import { categories, paymentModes } from '../../../src/db/schema';
 import { toCsv } from '../../../src/export/csv';
 import { exportLabels } from '../../../src/export/labels';
@@ -72,10 +73,11 @@ export default function ExportScreen() {
 
   const run = async (format: Format) => {
     const entries = listEntries(db, { from, to });
-    if (!entries.length) return setMsg(t('export.empty'));
+    const transfers = potsEnabled ? listTransfers(db, { from, to }) : [];
+    if (!entries.length && !transfers.length) return setMsg(t('export.empty'));
     // Hidden or deleted categories/modes still name old entries.
     const L = exportLabels(language);
-    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L, { pots: !!potsEnabled });
+    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L, { pots: !!potsEnabled, transfers });
     const sum = summarize(entries);
     const name = exportFileName(from, to, format);
     setBusy(format);

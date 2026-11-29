@@ -3,6 +3,8 @@ import { getSettings } from '../db/repo/settings';
 import { categories, paymentModes } from '../db/schema';
 import type { AppDb } from '../db/types';
 import { buildMonthlySummary, summaryTriggerFor } from '../domain/summary';
+import { computePotBalances, potOpenings } from '../domain/balance';
+import { listTransfers } from '../db/repo/transfers';
 import i18n from '../i18n';
 import { istMonthRange, prevMonth, toISTMonth } from '../lib/dates';
 import type { Scheduler } from './scheduler';
@@ -17,7 +19,9 @@ export const summaryId = (month: string) => `monthly-summary:${month}`;
 export async function rescheduleMonthlySummary(db: AppDb, userId: string, now: Date, scheduler: Scheduler): Promise<void> {
   const current = toISTMonth(now);
   const months = [prevMonth(current), current].filter((m) => summaryTriggerFor(m) > now);
-  const { summaryEnabled, potsEnabled } = getSettings(db, userId);
+  const s = getSettings(db, userId);
+  const { summaryEnabled, potsEnabled } = s;
+  const open = potOpenings(s);
   const t = i18n.t.bind(i18n);
   const cats = summaryEnabled ? db.select().from(categories).all() : [];
   // Cash vs Online (#19): deleted modes included so old entries keep their pot.
@@ -26,7 +30,12 @@ export async function rescheduleMonthlySummary(db: AppDb, userId: string, now: D
     await scheduler.cancel(summaryId(month));
     if (!summaryEnabled) continue;
     const { startDate, endDate } = istMonthRange(month);
-    const { title, body } = buildMonthlySummary(month, listEntries(db, { from: startDate, to: endDate }), cats, t, pots);
+    // Pot balances at the month's end (#19), only once both pots are set up.
+    const from = open && [open.cashStartDate, open.onlineStartDate].sort()[0];
+    const closing = pots && open && from! <= endDate
+      ? computePotBalances(open, pots.modes, listEntries(db, { from: from!, to: endDate }), listTransfers(db, { from: from!, to: endDate }))
+      : undefined;
+    const { title, body } = buildMonthlySummary(month, listEntries(db, { from: startDate, to: endDate }), cats, t, pots && { ...pots, closing });
     await scheduler.schedule(summaryId(month), title, body, summaryTriggerFor(month));
   }
 }

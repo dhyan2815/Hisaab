@@ -1,5 +1,8 @@
 import { buildExportRows, headerCells, rowCells, summarize } from '../../src/export/rows';
 import { EN_LABELS, exportLabels } from '../../src/export/labels';
+import { toCsv } from '../../src/export/csv';
+import { toPdfHtml } from '../../src/export/pdf';
+import type { Transfer } from '../../src/db/schema';
 import { cat, entry, mode } from './fixtures';
 
 const cats = [cat('c1', 'Food'), cat('old', 'Old Category', { hidden: 1 }), cat('sal', 'Salary', { type: 'income' })];
@@ -46,5 +49,43 @@ describe('pots (#19)', () => {
     expect(rows[0]).not.toHaveProperty('pot');
     expect(headerCells(rows, EN_LABELS)).toEqual(EN_LABELS.header);
     expect(rowCells(rows[0])).toHaveLength(7);
+  });
+});
+
+describe('transfers (#19)', () => {
+  const tr = (id: string, occurredAt: string, extra: Partial<Transfer> = {}): Transfer => ({
+    id, userId: 'u', createdAt: occurredAt, updatedAt: occurredAt, deletedAt: null, dirty: 0,
+    fromPot: 'online', toPot: 'cash', amountPaise: 200000, occurredAt, occurredDate: occurredAt.slice(0, 10), note: null, ...extra,
+  });
+  const pm = [mode('m1', 'Cash', { presetKey: 'cash' })];
+
+  test('transfer rows: type Transfer, blank category and mode, pot "Online → Cash", merged by time', () => {
+    const rows = buildExportRows(
+      [entry('a', '2026-11-01T03:30:00.000Z', { paymentModeId: 'm1' }), entry('b', '2026-11-03T03:30:00.000Z', { paymentModeId: 'm1' })],
+      cats, pm, EN_LABELS, { pots: true, transfers: [tr('t', '2026-11-02T03:30:00.000Z', { note: 'ATM' })] },
+    );
+    expect(rows.map((r) => r.type)).toEqual(['Expense', 'Transfer', 'Expense']);
+    expect(rows[1]).toEqual({ date: '2 Nov 2026', time: '9:00 AM', type: 'Transfer', category: '', paymentMode: '', amount: '2000.00', note: 'ATM', pot: 'Online → Cash' });
+  });
+
+  test('gu labels', () => {
+    const [r] = buildExportRows([], cats, pm, exportLabels('gu'), { pots: true, transfers: [tr('t', '2026-11-02T03:30:00.000Z', { fromPot: 'cash', toPot: 'online' })] });
+    expect(r.pot).toBe('રોકડ → ઓનલાઇન');
+    expect(r.type).not.toBe('Transfer');
+  });
+
+  test('pots off: transfers are left out', () => {
+    expect(buildExportRows([], cats, pm, EN_LABELS, { transfers: [tr('t', '2026-11-02T03:30:00.000Z')] })).toEqual([]);
+  });
+
+  test('a nasty transfer note stays valid CSV, neutralised, and is escaped in the PDF (Review Focus 4)', () => {
+    const note = '=cmd()|" ,x\nline2 <script>alert(1)</script>';
+    const rows = buildExportRows([], cats, pm, EN_LABELS, { pots: true, transfers: [tr('t', '2026-11-02T03:30:00.000Z', { note })] });
+    const csv = toCsv(rows);
+    expect(csv).toContain(`"'=cmd()|"" ,x\nline2 <script>alert(1)</script>"`);
+    expect(csv.split('\r\n')[0].endsWith(',Pot')).toBe(true);
+    const html = toPdfHtml(rows, summarize([]), 'Nov');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
   });
 });
