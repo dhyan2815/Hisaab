@@ -4,29 +4,58 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { istDateTime, toISTDate } from '../lib/dates';
 import { formatINR, paiseToInput, parseRupeesToPaise } from '../lib/money';
+import { useT } from '../theme/theme';
+import { ActionButton } from '../ui/ActionButton';
 import { Keypad } from './AmountKeypad';
 import { DateTimeButton } from './DateTimeButton';
 import { keypadReducer, type KeypadKey } from './keypad';
 
-/** Opening balance (keypad, ₹0 allowed) + start date. Used by onboarding and Settings. */
-export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel }: {
-  initialPaise: number; initialDate: string; onSave: (paise: number, startDate: string) => void; saveLabel: string;
+/**
+ * Opening balance (keypad, ₹0 allowed) + start date. Onboarding (S05): big amount, full-width
+ * Next. Settings dialog (S22): `onCancel` given → compact amount, Cancel + Save on the right.
+ */
+export function BalanceForm({ initialPaise, initialDate, onSave, saveLabel, onCancel }: {
+  initialPaise: number; initialDate: string; onSave: (paise: number, startDate: string) => void; saveLabel: string; onCancel?: () => void;
 }) {
   const { t } = useTranslation();
+  const { colors, font } = useT();
   const [amount, setAmount] = useState(initialPaise > 0 ? paiseToInput(initialPaise) : '');
   const [date, setDate] = useState(initialDate);
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
   const paise = amount === '' ? 0 : parseRupeesToPaise(amount); // trailing "12." → null → Save disabled
+  const save = () => paise !== null && onSave(paise, date);
+  const compact = !!onCancel;
   return (
     <View style={styles.gap}>
-      <Text variant="labelLarge">{t('balance.opening')}</Text>
-      <Text variant="displaySmall" accessibilityLiveRegion="polite">{formatINR(paise ?? 0)}</Text>
-      <Text variant="labelLarge">{t('balance.startDate')}</Text>
-      <DateTimeButton mode="date" value={istDateTime(date, '12:00')} onChange={(d) => setDate(toISTDate(d))} />
+      <View style={[styles.center, compact ? styles.centerCompact : null]}>
+        <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>
+          {compact ? t('balance.opening') : t('balance.today')}
+        </Text>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: compact ? 40 : 54, letterSpacing: -1, fontVariant: ['tabular-nums'] }}
+        >
+          {formatINR(paise ?? 0)}
+        </Text>
+        <DateTimeButton mode="date" prefix={t('balance.startDate')} value={istDateTime(date, '12:00')} onChange={(d) => setDate(toISTDate(d))} />
+      </View>
       <Keypad onKey={onKey} />
-      <Button mode="contained" disabled={paise === null} onPress={() => paise !== null && onSave(paise, date)}>{saveLabel}</Button>
+      {compact ? (
+        <View style={styles.actions}>
+          <Button textColor={colors.primary} onPress={onCancel}>{t('common.cancel')}</Button>
+          <ActionButton contentStyle={{ height: 44 }} disabled={paise === null} onPress={save}>{saveLabel}</ActionButton>
+        </View>
+      ) : (
+        <ActionButton icon="chevron-right" contentStyle={{ flexDirection: 'row-reverse' }} disabled={paise === null} onPress={save}>{saveLabel}</ActionButton>
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ gap: { gap: 8 } });
+const styles = StyleSheet.create({
+  gap: { gap: 16 },
+  center: { alignItems: 'center', gap: 12, paddingTop: 18, paddingBottom: 8 },
+  centerCompact: { gap: 10, paddingTop: 0, paddingBottom: 0 },
+  label: { fontSize: 14 },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
+});

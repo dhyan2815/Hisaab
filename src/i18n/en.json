@@ -138,7 +138,8 @@
   },
   "balance": {
     "opening": "Opening balance",
-    "startDate": "Counting from"
+    "startDate": "Counting from",
+    "today": "What you have today"
   },
   "onboarding": {
     "step": "Step {{n}} of {{total}}",
@@ -151,7 +152,14 @@
     "reminder": "Daily reminder",
     "reminderHint": "We'll remind you to log the day's expenses at this time.",
     "skip": "Skip",
-    "done": "Done"
+    "done": "Done",
+    "languageHint": "You can switch any time in Settings.",
+    "langHint": "Category names, reports and reminders in English",
+    "shownOnHome": "Shown on Home as",
+    "balanceNote": "One total across all your money. You can turn it on or off later in Settings.",
+    "preview": "Preview",
+    "permissionNote": "Android asks for notification permission after you tap Done, not before.",
+    "changeTime": "Reminder time {{time}}, change"
   },
   "settings": {
     "theme": "Theme",
@@ -218,7 +226,8 @@
   },
   "reminder": {
     "title": "Hisaab",
-    "body": "Log today's expenses"
+    "body": "Log today's expenses",
+    "sub": "Takes under 10 seconds."
   },
   "picker": {
     "selectDate": "Select date",

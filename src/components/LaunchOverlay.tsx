@@ -1,33 +1,35 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { FONTS, PALETTE } from '../theme/tokens';
 import { KhataMark } from '../ui/KhataMark';
-import { MOTION, useMotion } from '../ui/motion';
+import { EASE, MOTION, useMotion } from '../ui/motion';
 
-/** Brand colours from the Khata logo; the launch screen is the same in light and dark. */
-const INK = '#2B2A6E';
-const MARK = 172; // dp, = imageWidth of expo-splash-screen in app.json, so the hand-off doesn't jump
+const MARK = 124; // dp, = imageWidth of expo-splash-screen in app.json, so the hand-off doesn't jump
+const RING = 184;
 const HOLD_MS = 600; // how long the finished wordmark stays before the app shows
 
 /**
+ * S01. Follows the system scheme, like the native splash it takes over from (app.json light/dark).
  * Plays once after the native splash hides: the mark sits exactly where the splash drew it, the
  * wordmark rises in, then the whole screen fades to the app. Skipped when reduce-motion is on.
  */
 export function LaunchOverlay() {
   const { t } = useTranslation();
   const { reduce } = useMotion();
+  const p = useColorScheme() === 'dark' ? PALETTE.dark : PALETTE.light;
   const [done, setDone] = useState(reduce);
   const title = useSharedValue(0);
   const screen = useSharedValue(1);
 
   useEffect(() => {
     if (reduce) return;
-    title.value = withDelay(MOTION.fast, withTiming(1, { duration: MOTION.base }));
+    title.value = withDelay(MOTION.fast, withTiming(1, { duration: MOTION.base, easing: EASE }));
     screen.value = withDelay(
       MOTION.fast + MOTION.base + HOLD_MS,
-      withTiming(0, { duration: MOTION.slow }, (ok) => { if (ok) scheduleOnRN(setDone, true); }),
+      withTiming(0, { duration: MOTION.slow, easing: EASE }, (ok) => { if (ok) scheduleOnRN(setDone, true); }),
     );
   }, [reduce, title, screen]);
 
@@ -39,22 +41,27 @@ export function LaunchOverlay() {
 
   if (done) return null;
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.screen, screenStyle]} pointerEvents="none">
-      <KhataMark size={MARK} />
+    <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { backgroundColor: p.ground }, screenStyle]} pointerEvents="none">
+      <View style={[styles.ring, { borderColor: p.outline }]}>
+        <View style={[styles.halo, { borderColor: p.primary }]} />
+        <KhataMark size={MARK} />
+      </View>
       <Animated.View style={[styles.title, titleStyle]}>
         {/* Brand wordmark: shown in both scripts in every language, so not translated. */}
-        <Text style={styles.word}>Hisaab</Text>
-        <Text style={styles.wordGu}>હિસાબ</Text>
+        <Text style={[styles.word, { color: p.ink }]}>Hisaab</Text>
+        <Text style={[styles.wordGu, { color: p.muted }]}>હિસાબ</Text>
       </Animated.View>
-      <Animated.Text style={[styles.tagline, titleStyle]}>{t('launch.tagline')}</Animated.Text>
+      <Animated.Text style={[styles.tagline, { color: p.muted }, titleStyle]}>{t('launch.tagline')}</Animated.Text>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: INK, alignItems: 'center', justifyContent: 'center', zIndex: 10 },
-  title: { position: 'absolute', top: '50%', marginTop: MARK / 2 + 22, alignItems: 'center' },
-  word: { fontFamily: 'BalooBhai2_800ExtraBold', fontSize: 48, lineHeight: 54, color: '#FFF7EA' },
-  wordGu: { fontFamily: 'BalooBhai2_600SemiBold', fontSize: 20, lineHeight: 28, color: '#F6B73C' },
-  tagline: { position: 'absolute', bottom: 56, fontSize: 13, letterSpacing: 0.8, color: '#B9B6E6' },
+  screen: { alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  ring: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', width: RING + 52, height: RING + 52, borderRadius: (RING + 52) / 2, borderWidth: 26, opacity: 0.06 },
+  title: { position: 'absolute', top: '50%', marginTop: RING / 2 + 34, alignItems: 'center' },
+  word: { fontFamily: FONTS.en.semibold, fontSize: 42, lineHeight: 48, letterSpacing: -1.2 },
+  wordGu: { fontFamily: FONTS.gu.medium, fontSize: 18, lineHeight: 26, marginTop: 4 },
+  tagline: { position: 'absolute', bottom: 56, fontFamily: FONTS.en.medium, fontSize: 12, letterSpacing: 2.2, textTransform: 'uppercase' },
 });
