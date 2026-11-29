@@ -1,12 +1,12 @@
 import {
   BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput,
-  useBottomSheetSpringConfigs, useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
+  useBottomSheetModal, useBottomSheetSpringConfigs, useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import {
-  createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { IconButton, Text } from 'react-native-paper';
@@ -72,6 +72,14 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
     ref.current?.present();
   }, []);
   const close = useCallback(() => ref.current?.dismiss(), []);
+  // Android Back closes the top-most sheet (the "More" picker first, then this one) instead of navigating.
+  const [open, setOpen] = useState(false);
+  const { dismiss } = useBottomSheetModal();
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => dismiss());
+    return () => sub.remove();
+  }, [open, dismiss]);
   const ctx = useMemo(() => ({ openAddSheet }), [openAddSheet]);
 
   const backdrop = useCallback(
@@ -87,6 +95,8 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
         // Hugs its content, never taller than the screen below the status bar; extra content scrolls.
         maxDynamicContentSize={height - insets.top}
         enablePanDownToClose
+        onChange={(i) => setOpen(i >= 0)}
+        onDismiss={() => setOpen(false)}
         animationConfigs={animationConfigs}
         backdropComponent={backdrop}
         backgroundStyle={{ backgroundColor: colors.surface, borderRadius: RADIUS.sheet }}

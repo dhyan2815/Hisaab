@@ -82,7 +82,8 @@ export default function SettingsScreen() {
           subtitle={t('settings.trackBalanceHint')}
           right={<ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
         />
-        {!!s.balanceEnabled && s.balanceStartDate && (
+        {/* With pots on, Home's balance is Cash + Online, so the single opening would edit nothing visible. */}
+        {!!s.balanceEnabled && s.balanceStartDate && !s.potsEnabled && (
           <Row
             icon="pencil-outline"
             title={t('settings.editBalance')}
@@ -181,6 +182,8 @@ export default function SettingsScreen() {
               onSave={(paise, date) => {
                 save({ balanceEnabled: 1, openingBalancePaise: paise, balanceStartDate: date });
                 setEditBalance(false);
+                // Pots already on but never split (balance came second): ask for cash & online now.
+                if (s.potsEnabled && s.cashStartDate == null) setEditPots(true);
               }}
             />
           </Dialog.Content>
