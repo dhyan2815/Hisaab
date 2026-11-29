@@ -5,7 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
-import { budgets, categories, entries, favorites, paymentModes, settings, type Settings } from '../db/schema';
+import { budgets, categories, entries, favorites, paymentModes, profile, settings, type Profile, type Settings } from '../db/schema';
+import { profileComplete } from '../db/repo/profile';
+import { signInEnabled } from '../auth/config';
 import { seedPresets } from '../db/seed';
 import { purgeUserRows } from '../db/wipe';
 import { loadIdentity, type Identity } from '../auth/identity';
@@ -136,3 +138,17 @@ export function useLiveBudgets() {
 }
 
 export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
+
+/** The signed-in user's saved profile, or undefined before onboarding saves it. */
+export function useLiveProfile(): Profile | undefined {
+  const { db, userId } = useDb();
+  return useLive(db.select().from(profile).where(eq(profile.userId, userId)), 'profile')[0];
+}
+
+/** Onboarding still has steps: settings never finished, or (with sign-in on) not signed in / no name+email. */
+export function useNeedsOnboarding(): boolean {
+  const { identity } = useDb();
+  const { onboarded } = useLiveSettings();
+  const p = useLiveProfile();
+  return !onboarded || (signInEnabled && (!identity.linked || !profileComplete(p)));
+}

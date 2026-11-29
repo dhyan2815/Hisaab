@@ -8,7 +8,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
@@ -107,8 +107,11 @@ function ThemedApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboarded, reminderEnabled, reminderTime, summaryEnabled, language, db, userId]);
   const theme = useAppTheme(themePref, language);
-  // Synchronous (resources are bundled), so a gu user's first frame is already gu.
-  if (i18n.language !== language) i18n.changeLanguage(language);
+  // Not during render: changeLanguage emits synchronously and react-i18next listeners setState.
+  // A layout effect still runs before paint, so a gu user's first frame is already gu.
+  useLayoutEffect(() => {
+    if (i18n.language !== language) i18n.changeLanguage(language);
+  }, [language]);
 
   const navTheme = useMemo(() => {
     const base = theme.dark ? DarkTheme : DefaultTheme;

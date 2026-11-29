@@ -23,3 +23,9 @@ test('mixHex', () => {
   expect(mixHex('#FF0000', '#000000', 0.5)).toBe('#800000');
   expect(mixHex('#FF5C7A', '#111318', 0)).toBe('#111318');
 });
+
+test('default text has no fixed lineHeight, so big amounts are not clipped', () => {
+  const d = buildTheme(true).fonts.default as Record<string, unknown>;
+  expect(d.lineHeight).toBeUndefined();
+  expect(d.fontFamily).toBe('InterTight_400Regular');
+});

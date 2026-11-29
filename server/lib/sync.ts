@@ -22,7 +22,7 @@ export const COLUMNS: Record<string, string[]> = {
 export const PAGE = 1000;
 const MAX_PUSH = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /** Prefix that makes the rest of the transaction run as the RLS-bound role for this user. */
 const asUser = (uid: string, queries: Query[]): Query[] => [
@@ -30,7 +30,7 @@ const asUser = (uid: string, queries: Query[]): Query[] => [
   { sql: 'set local role hisaab_app' },
   ...queries,
 ];
-const run = async (tx: Tx, uid: string, queries: Query[]) => (await tx(asUser(uid, queries))).slice(2);
+export const run = async (tx: Tx, uid: string, queries: Query[]) => (await tx(asUser(uid, queries))).slice(2);
 
 function columnsOf(table: string): string[] {
   if (!Object.hasOwn(COLUMNS, table)) throw new BadRequest(`unknown table ${table}`);

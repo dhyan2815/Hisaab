@@ -6,7 +6,8 @@ import {
   createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { IconButton, Text } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
@@ -57,6 +58,8 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
   const [openCount, setOpenCount] = useState(0);
   const { colors } = useT();
   const { reduce } = useMotion();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   // M01: critically damped spring (700 / 1.0); reduce motion → no animation.
   const spring = useBottomSheetSpringConfigs(MOTION.spring);
   const instant = useBottomSheetTimingConfigs({ duration: 0 });
@@ -80,8 +83,8 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
       {children}
       <BottomSheetModal
         ref={ref}
-        snapPoints={['90%']}
-        enableDynamicSizing={false}
+        // Hugs its content, never taller than the screen below the status bar; extra content scrolls.
+        maxDynamicContentSize={height - insets.top}
         enablePanDownToClose
         animationConfigs={animationConfigs}
         backdropComponent={backdrop}
@@ -97,6 +100,7 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
 function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => void }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const { bottom } = useSafeAreaInsets();
   const { db, userId } = useDb();
   const allCats = useLiveCategories();
   const modes = useLivePaymentModes();
@@ -186,7 +190,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const amountColor = type === 'expense' ? colors.expense : colors.income;
   const added = initial.createdAt ? new Date(initial.createdAt) : null;
   return (
-    <BottomSheetScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <BottomSheetScrollView contentContainerStyle={[styles.body, { paddingBottom: 16 + bottom }]} keyboardShouldPersistTaps="handled">
       {editing && (
         <View style={styles.editHead}>
           <Text style={[styles.editTitle, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.editTitle')}</Text>
@@ -258,19 +262,24 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           placeholderTextColor={colors.muted}
           style={[styles.noteInput, { color: colors.ink, fontFamily: font.medium }]}
         />
-        <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 12 }}>{`${note.length}/${NOTE_MAX}`}</Text>
+        {/* Counter only near the limit; the row's space goes to the date instead. */}
+        {note.length >= NOTE_MAX - 20 && (
+          <Text style={{ color: colors.muted, fontFamily: font.num.medium, fontSize: 12 }}>{`${note.length}/${NOTE_MAX}`}</Text>
+        )}
+        {/* Date, then time. Shares the note row to keep Save on screen. */}
+        <View style={styles.when}>
+          <DateTimeButton
+            mode="date"
+            variant="link"
+            value={occurredAt}
+            onChange={(d) => {
+              setOccurredAt(d);
+              setPicker('time');
+            }}
+            display={`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
+          />
+        </View>
       </View>
-      {/* Date, then time. */}
-      <DateTimeButton
-        mode="date"
-        variant="link"
-        value={occurredAt}
-        onChange={(d) => {
-          setOccurredAt(d);
-          setPicker('time');
-        }}
-        display={`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
-      />
       <IstTimePicker
         visible={picker === 'time'}
         value={toISTHourMinute(occurredAt)}
@@ -311,13 +320,14 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 },
+  body: { paddingHorizontal: 16, paddingTop: 4, gap: 8 },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   editTitle: { fontSize: 20 },
   amount: { textAlign: 'center', fontSize: 52, lineHeight: 60, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 14, borderRadius: RADIUS.button, borderWidth: 1 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.button, borderWidth: 1 },
   noteInput: { flex: 1, fontSize: 15, padding: 0 },
+  when: { marginRight: -12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   side: { width: 52, height: 52, borderRadius: RADIUS.button, margin: 0 },
   save: { flex: 1 },

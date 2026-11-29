@@ -6,6 +6,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
 import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 import { deleteAllMyData, wipeLocal } from '../auth/accountActions';
+import { googleSignOut } from '../auth/googleClient';
 import { resetIdentity } from '../auth/identity';
 import { secureStore } from '../auth/secureStore';
 import { useDb } from '../state/DbProvider';
@@ -41,6 +42,7 @@ export function DeleteDataSection() {
       wipeAndForget: () => restart(async () => {
         await wipeLocal(db, () => Notifications.cancelAllScheduledNotificationsAsync());
         await resetIdentity(secureStore);
+        await googleSignOut();
       }),
     });
     if (!res.ok) {

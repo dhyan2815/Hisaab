@@ -4,6 +4,7 @@ import { budgetAlertsSent, categories, entries } from '../../src/db/schema';
 import { seedPresets } from '../../src/db/seed';
 import type { AppDb } from '../../src/db/types';
 import { upsertBudget } from '../../src/db/repo/budgets';
+import { getProfile, saveProfile } from '../../src/db/repo/profile';
 import { checkBudgetAlerts } from '../../src/notify/budgetAlerts';
 import { presetId } from '../../src/lib/ids';
 import {
@@ -211,5 +212,32 @@ describe('makeRunner', () => {
     await Promise.resolve();
     expect(calls).toBe(2);
     release();
+  });
+});
+
+describe('profile (#16)', () => {
+  it('a dirty profile goes up via pushProfile and turns clean; an edit made meanwhile stays dirty', async () => {
+    const db = device();
+    const sent: unknown[] = [];
+    const remote: Remote = { ...fakeRemote(), pushProfile: async (p) => { sent.push(p); } };
+    saveProfile(db, U, { name: 'Asha', email: 'asha@example.com' });
+    expect(hasUnsyncedChanges(db)).toBeGreaterThan(0);
+    await syncOnce(db, remote);
+    expect(sent).toEqual([{ name: 'Asha', email: 'asha@example.com', phone: null }]);
+    expect(getProfile(db, U)!.dirty).toBe(0);
+    await syncOnce(db, remote);
+    expect(sent).toHaveLength(1); // clean: not sent again
+
+    remote.pushProfile = async (p) => { sent.push(p); saveProfile(db, U, { phone: '+919876543210' }); };
+    saveProfile(db, U, { name: 'Asha P' });
+    await syncOnce(db, remote);
+    expect(getProfile(db, U)!.dirty).toBe(1);
+  });
+
+  it('a failed profile push leaves it dirty and fails the sync', async () => {
+    const db = device();
+    saveProfile(db, U, { name: 'Asha' });
+    await expect(syncOnce(db, { ...fakeRemote(), pushProfile: async () => { throw new Error('500'); } })).rejects.toThrow();
+    expect(getProfile(db, U)!.dirty).toBe(1);
   });
 });

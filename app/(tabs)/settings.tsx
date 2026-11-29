@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Dialog, Portal, Text } from 'react-native-paper';
+import { AccountSection } from '../../src/components/AccountSection';
 import { BalanceForm } from '../../src/components/BalanceForm';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
@@ -62,28 +63,6 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.body}>
-      <Group title={t('settings.theme')}>
-        <View style={styles.pad}>
-          <Segmented
-            value={s.theme}
-            onValueChange={(v) => save({ theme: v as ThemePref })}
-            buttons={[
-              { value: 'system', label: t('settings.themeSystem'), icon: 'check' },
-              { value: 'light', label: t('settings.themeLight'), icon: 'check' },
-              { value: 'dark', label: t('settings.themeDark'), icon: 'check' },
-            ]}
-          />
-        </View>
-      </Group>
-      <Group title={t('settings.language')}>
-        <View style={styles.pad}>
-          <Segmented
-            value={s.language}
-            onValueChange={(v) => save({ language: v as Language })}
-            buttons={[{ value: 'en', label: 'English', icon: 'check' }, { value: 'gu', label: 'ગુજરાતી', icon: 'check' }]}
-          />
-        </View>
-      </Group>
       <Group title={t('settings.balance')}>
         <Row
           icon="scale-balance"
@@ -125,7 +104,30 @@ export default function SettingsScreen() {
       <Group title={t('settings.manage')}>
         {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
       </Group>
+      <AccountSection />
       <BackupStatus />
+      <Group title={t('settings.theme')}>
+        <View style={styles.pad}>
+          <Segmented
+            value={s.theme}
+            onValueChange={(v) => save({ theme: v as ThemePref })}
+            buttons={[
+              { value: 'system', label: t('settings.themeSystem'), icon: 'check' },
+              { value: 'light', label: t('settings.themeLight'), icon: 'check' },
+              { value: 'dark', label: t('settings.themeDark'), icon: 'check' },
+            ]}
+          />
+        </View>
+      </Group>
+      <Group title={t('settings.language')}>
+        <View style={styles.pad}>
+          <Segmented
+            value={s.language}
+            onValueChange={(v) => save({ language: v as Language })}
+            buttons={[{ value: 'en', label: 'English', icon: 'check' }, { value: 'gu', label: 'ગુજરાતી', icon: 'check' }]}
+          />
+        </View>
+      </Group>
       <DeleteDataSection />
       <Text style={[styles.version, { color: colors.muted, fontFamily: font.medium }]}>{`Hisaab ${Constants.expoConfig?.version ?? ''}`}</Text>
 

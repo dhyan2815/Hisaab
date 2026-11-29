@@ -365,5 +365,32 @@
     "title": "This page isn’t in the khata",
     "hint": "The link may be old.",
     "home": "Go to Home"
+  },
+  "signIn": {
+    "headline1": "Every rupee.",
+    "headline2": "Accounted for.",
+    "google": "Continue with Google",
+    "note": "Your khata is backed up to your Google account, so a new phone gets it all back.",
+    "failed": "Couldn't sign in. Check your internet and try again."
+  },
+  "profile": {
+    "title": "Account",
+    "name": "Your name",
+    "nameHint": "Prefilled from Google. Change it if you like.",
+    "nameLabel": "Name",
+    "email": "Your email",
+    "emailHint": "From your Google account.",
+    "emailLabel": "Email",
+    "phone": "Phone number",
+    "phoneHint": "Optional. It isn't verified and never shared.",
+    "phoneLabel": "Mobile number",
+    "add": "Add",
+    "invalidName": "Enter 1 to 60 characters.",
+    "invalidEmail": "Enter a valid email.",
+    "invalidPhone": "Enter 10 digits.",
+    "signOut": "Sign out",
+    "signOutHint": "Backs up, then removes your data from this phone",
+    "signOutBody": "Your entries are backed up first, then removed from this phone. Sign in again to get them back.",
+    "signOutFailed": "Couldn't back up, so nothing was removed. Please try again."
   }
 }

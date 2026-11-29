@@ -1,5 +1,5 @@
 import { and, count, eq, isNotNull, lt } from 'drizzle-orm';
-import { budgetAlertsSent, budgets, categories, entries, favorites, paymentModes, settings, syncState } from '../db/schema';
+import { budgetAlertsSent, budgets, categories, entries, favorites, paymentModes, profile, settings, syncState } from '../db/schema';
 import type { AppDb } from '../db/types';
 
 /** Push/pull order: parents first. */
@@ -12,6 +12,8 @@ type Row = Record<string, unknown>;
 export type Remote = {
   push(table: SyncedTable, rows: Row[]): Promise<void>;
   pull(table: SyncedTable, since: string | null): Promise<{ rows: Row[]; cursor: string | null }>;
+  /** PATCH /api/profile (#16). Absent: profile stays local. */
+  pushProfile?(p: { name?: string; email?: string; phone: string | null }): Promise<void>;
 };
 
 /** Soft-deleted rows stay this long before purge, so the 5 s Undo always finds its row. */
@@ -39,6 +41,11 @@ export async function syncOnce(db: AppDb, remote: Remote, now = new Date()): Pro
       pushed += chunk.length;
     }
   }
+  const prof = remote.pushProfile && db.select().from(profile).where(eq(profile.dirty, 1)).get();
+  if (prof) {
+    await remote.pushProfile!({ ...(prof.name && { name: prof.name }), ...(prof.email && { email: prof.email }), phone: prof.phone });
+    db.update(profile).set({ dirty: 0 }).where(and(eq(profile.userId, prof.userId), eq(profile.updatedAt, prof.updatedAt))).run();
+  }
   for (const name of SYNCED_TABLES) {
     const t = tbl(name);
     const since = db.select().from(syncState).where(eq(syncState.tableName, name)).get()?.lastPulledAt ?? null;
@@ -65,7 +72,8 @@ export async function syncOnce(db: AppDb, remote: Remote, now = new Date()): Pro
 
 /** Rows not yet backed up. */
 export function hasUnsyncedChanges(db: AppDb): number {
-  return SYNCED_TABLES.reduce((n, name) => n + db.select({ c: count() }).from(tbl(name)).where(eq(tbl(name).dirty, 1)).get()!.c, 0);
+  return SYNCED_TABLES.reduce((n, name) => n + db.select({ c: count() }).from(tbl(name)).where(eq(tbl(name).dirty, 1)).get()!.c, 0)
+    + db.select({ c: count() }).from(profile).where(eq(profile.dirty, 1)).get()!.c;
 }
 
 /** First pull after install: entries never pulled and none local. Drives the skeleton placeholder. */

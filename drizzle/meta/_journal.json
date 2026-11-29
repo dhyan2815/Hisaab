@@ -8,6 +8,13 @@
       "when": 1795877815458,
       "tag": "0000_spooky_ben_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795940250128,
+      "tag": "0001_profile",
+      "breakpoints": true
     }
   ]
 }

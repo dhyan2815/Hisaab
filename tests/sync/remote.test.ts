@@ -47,3 +47,11 @@ test('deleteRemoteAccount sends an authorized DELETE and throws unless the serve
   const fail = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
   await expect(deleteRemoteAccount('https://api', id, fail)).rejects.toThrow('500');
 });
+
+test('pushProfile PATCHes /api/profile with the bearer header', async () => {
+  const f = fakeFetch([]);
+  await httpRemote('https://api', id, f.fn).pushProfile!({ name: 'Asha', phone: null });
+  expect(f.calls[0].url).toBe('https://api/api/profile');
+  expect(f.calls[0].init.method).toBe('PATCH');
+  expect(JSON.parse(f.calls[0].init.body as string)).toEqual({ name: 'Asha', phone: null });
+});
