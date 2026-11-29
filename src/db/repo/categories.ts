@@ -3,7 +3,7 @@ import { budgets, categories, entries, type Category, type EntryType } from '../
 import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { newId } from '../../lib/ids';
-import { reorder } from './order';
+import { moveTo, reorder } from './order';
 
 export type { Category };
 
@@ -105,4 +105,13 @@ export function countUsage(db: AppDb, ref: { categoryId: string } | { paymentMod
     ? db.select({ c: count() }).from(budgets).where(and(eq(budgets.categoryId, ref.categoryId), isNull(budgets.deletedAt))).get()!.c
     : 0;
   return { entries: e, budgets: b };
+}
+
+/** Drag-and-drop within one type's live categories (sorted as shown). One transaction; only moved rows get dirty. */
+export function reorderCategories(db: AppDb, type: EntryType, from: number, to: number): void {
+  const changes = moveTo(listCategories(db, { type, includeHidden: true }), from, to);
+  const now = nowIso();
+  db.transaction((tx) => {
+    for (const r of changes) tx.update(categories).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(categories.id, r.id)).run();
+  });
 }

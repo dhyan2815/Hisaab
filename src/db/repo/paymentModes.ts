@@ -3,7 +3,7 @@ import { paymentModes, type PaymentMode } from '../schema';
 import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { newId } from '../../lib/ids';
-import { reorder } from './order';
+import { moveTo, reorder } from './order';
 import { POTS, type Pot } from '../../domain/pots';
 
 export type { PaymentMode };
@@ -72,4 +72,13 @@ export function restorePaymentMode(db: AppDb, id: string): void {
 export function restoreDefaultPaymentModes(db: AppDb): number {
   return db.update(paymentModes).set({ deletedAt: null, updatedAt: nowIso(), dirty: 1 })
     .where(and(eq(paymentModes.isPreset, 1), isNotNull(paymentModes.deletedAt))).returning({ id: paymentModes.id }).all().length;
+}
+
+/** Drag-and-drop over live payment modes (sorted as shown). One transaction; only moved rows get dirty. */
+export function reorderPaymentModes(db: AppDb, from: number, to: number): void {
+  const changes = moveTo(listPaymentModes(db, { includeHidden: true }), from, to);
+  const now = nowIso();
+  db.transaction((tx) => {
+    for (const r of changes) tx.update(paymentModes).set({ sortOrder: r.sortOrder, updatedAt: now, dirty: 1 }).where(eq(paymentModes.id, r.id)).run();
+  });
 }
