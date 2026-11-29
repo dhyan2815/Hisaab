@@ -164,7 +164,8 @@
     "editPaymentMode": "Edit payment mode",
     "new": "New",
     "hiddenHint": "Hidden · stays on old entries",
-    "preview": "Preview in lists and chips"
+    "preview": "Preview in lists and chips",
+    "pot": "Counts as"
   },
   "balance": {
     "opening": "Opening balance",
@@ -214,7 +215,9 @@
     "budgetOverallPlus": "Overall + {{count}} categories",
     "budgetCount": "{{count}} categories",
     "favCount": "{{count}} saved",
-    "backupNow": "Tap to back up now"
+    "backupNow": "Tap to back up now",
+    "trackPots": "Track cash and online separately",
+    "trackPotsHint": "Each payment mode counts as Cash or Online"
   },
   "budgets": {
     "title": "Budgets",
@@ -392,5 +395,10 @@
     "signOutHint": "Backs up, then removes your data from this phone",
     "signOutBody": "Your entries are backed up first, then removed from this phone. Sign in again to get them back.",
     "signOutFailed": "Couldn't back up, so nothing was removed. Please try again."
+  },
+  "pots": {
+    "cash": "Cash",
+    "online": "Online",
+    "all": "All"
   }
 }

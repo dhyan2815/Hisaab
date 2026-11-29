@@ -78,6 +78,12 @@ export default function SettingsScreen() {
             onPress={() => setEditBalance(true)}
           />
         )}
+        <Row
+          icon="wallet-outline"
+          title={t('settings.trackPots')}
+          subtitle={t('settings.trackPotsHint')}
+          right={<ThemedSwitch accessibilityLabel={t('settings.trackPots')} value={!!s.potsEnabled} onValueChange={(on) => save({ potsEnabled: on ? 1 : 0 })} />}
+        />
       </Group>
       <Group title={t('settings.notifications')}>
         <Row
