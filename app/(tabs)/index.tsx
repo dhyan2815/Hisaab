@@ -22,7 +22,7 @@ import { budgetProgress } from '../../src/domain/budgets';
 import { dailySpend, dayRows, type DayRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
-import { byId, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers } from '../../src/state/DbProvider';
+import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT, type AppTheme } from '../../src/theme/theme';
@@ -76,8 +76,9 @@ export default function HomeScreen() {
   // No overall budget → a filter that matches nothing.
   const monthEntries = useLiveEntries(overall ? { from: month.startDate, to: month.endDate } : { from: '9999-12-31' });
   const overallSpent = useMemo(() => (overall ? budgetProgress(overall, monthEntries).spentPaise : 0), [overall, monthEntries]);
-  const cats = byId(useLiveCategories());
-  const modes = byId(useLivePaymentModes());
+  // Lookups include deleted rows: an old entry keeps its category's name and icon (#19).
+  const cats = byId(useLiveCategoriesWithDeleted());
+  const modes = byId(allModes);
 
   const totals = useMemo(() => {
     let inP = 0;

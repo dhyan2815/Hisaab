@@ -116,7 +116,7 @@ export default function BudgetsScreen() {
   const totalSpent = spentBy.get(null) ?? 0;
   const ratio = overall ? totalSpent / overall.limitPaise : 0;
   // Limited categories first (most used budgets on top), then the rest in sort order.
-  const shown = cats.filter((c) => !c.hidden || byCat.has(c.id)).sort((a, b) => Number(byCat.has(b.id)) - Number(byCat.has(a.id)));
+  const shown = [...cats].sort((a, b) => Number(byCat.has(b.id)) - Number(byCat.has(a.id)));
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">

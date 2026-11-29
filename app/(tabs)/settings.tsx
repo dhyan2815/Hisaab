@@ -54,18 +54,16 @@ export default function SettingsScreen() {
     else save({ balanceEnabled: on ? 1 : 0 });
   };
 
-  const visible = (rows: { hidden: number }[]) => rows.filter((r) => !r.hidden).length;
-  const hiddenModes = modes.length - visible(modes);
   const catBudgets = budgets.filter((b) => b.categoryId !== null).length;
   const hasOverall = budgets.some((b) => b.categoryId === null);
   const links: { title: string; icon: string; href: Href; sub: string }[] = [
     {
       title: 'manage.categories', icon: 'shape-outline', href: '/settings/categories',
-      sub: t('settings.catCount', { expense: visible(cats.filter((c) => c.type === 'expense')), income: visible(cats.filter((c) => c.type === 'income')) }),
+      sub: t('settings.catCount', { expense: cats.filter((c) => c.type === 'expense').length, income: cats.filter((c) => c.type === 'income').length }),
     },
     {
       title: 'manage.paymentModes', icon: 'wallet-outline', href: '/settings/payment-modes',
-      sub: hiddenModes ? t('settings.modeCountHidden', { count: modes.length, hidden: hiddenModes }) : t('settings.modeCount', { count: modes.length }),
+      sub: t('settings.modeCount', { count: modes.length }),
     },
     {
       title: 'budgets.title', icon: 'target', href: '/settings/budgets',

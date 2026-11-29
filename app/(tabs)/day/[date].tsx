@@ -12,7 +12,9 @@ import { dayRows } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
-import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes, useLiveSettings, useLiveTransfers } from '../../../src/state/DbProvider';
+import {
+  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers,
+} from '../../../src/state/DbProvider';
 import { useISTToday } from '../../../src/state/useISTToday';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
@@ -34,8 +36,9 @@ export default function DayScreen() {
   const today = useISTToday();
   const { openAddSheet } = useAddSheet();
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
-  const cats = byId(useLiveCategories());
-  const modes = byId(useLivePaymentModes());
+  // Including deleted: old entries keep their category's name and icon (#19).
+  const cats = byId(useLiveCategoriesWithDeleted());
+  const modes = byId(useLivePaymentModesWithDeleted());
   const potsOn = !!useLiveSettings().potsEnabled;
   // Transfers (#19) list with the day's entries but never count in its in/out totals.
   const transfers = useLiveTransfers(date && potsOn ? { from: date, to: date } : NEVER);

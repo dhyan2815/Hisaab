@@ -17,7 +17,7 @@ import { groupByDay } from '../../src/domain/home';
 import { filterTotal } from '../../src/domain/reports';
 import { dayMonth, dayShort, presetName } from '../../src/i18n';
 import { formatINR, formatINRWhole } from '../../src/lib/money';
-import { byId, useLiveCategories, useLiveEntries, useLivePaymentModes } from '../../src/state/DbProvider';
+import { byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
@@ -49,8 +49,9 @@ function SearchScreen() {
   }, [query]);
 
   const results = useLiveEntries(filter);
-  const catList = useLiveCategories();
-  const modeList = useLivePaymentModes();
+  // Including deleted: old entries keep their category's name and icon (#19).
+  const catList = useLiveCategoriesWithDeleted();
+  const modeList = useLivePaymentModesWithDeleted();
   const cats = byId(catList);
   const modes = byId(modeList);
   const total = useMemo(() => filterTotal(results), [results]);

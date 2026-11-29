@@ -103,7 +103,7 @@ export function useLiveTransfers(filter?: TransferFilter) {
   return useLive(q, `transfers:${JSON.stringify(filter ?? {})}`);
 }
 
-/** All categories incl. hidden (rows need names for old entries); filter hidden in pickers. */
+/** Live categories for pickers and lists. Entry rows use the WithDeleted variant so old entries keep names (#19). */
 export function useLiveCategories() {
   const { db } = useDb();
   return useLive(
@@ -115,13 +115,13 @@ export function useLiveCategories() {
 /** Including soft-deleted rows: reports must still name categories that were removed elsewhere. */
 export function useLiveCategoriesWithDeleted() {
   const { db } = useDb();
-  return useLive(db.select().from(categories), 'categoriesWithDeleted');
+  return useLive(db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)), 'categoriesWithDeleted');
 }
 
 /** Including soft-deleted modes: old entries still belong to a pot (#19). */
 export function useLivePaymentModesWithDeleted() {
   const { db } = useDb();
-  return useLive(db.select().from(paymentModes), 'paymentModesWithDeleted');
+  return useLive(db.select().from(paymentModes).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)), 'paymentModesWithDeleted');
 }
 
 export function useLivePaymentModes() {

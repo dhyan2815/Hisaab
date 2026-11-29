@@ -7,7 +7,7 @@ import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react
 import { softDeleteFavorite, updateFavorite, type Favorite } from '../../../src/db/repo/favorites';
 import { presetName } from '../../../src/i18n';
 import { formatINR } from '../../../src/lib/money';
-import { byId, useDb, useLiveCategories, useLiveFavorites, useLivePaymentModes } from '../../../src/state/DbProvider';
+import { byId, useDb, useLiveCategoriesWithDeleted, useLiveFavorites, useLivePaymentModesWithDeleted } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
 import { avatarColors } from '../../../src/ui/avatar';
@@ -22,8 +22,9 @@ export default function FavoritesScreen() {
   const { colors, font, dark } = useT();
   const { db } = useDb();
   const favs = useLiveFavorites();
-  const cats = byId(useLiveCategories());
-  const modes = byId(useLivePaymentModes());
+  // A favorite whose category or mode was deleted still shows its name here, so it can be edited or removed (#19).
+  const cats = byId(useLiveCategoriesWithDeleted());
+  const modes = byId(useLivePaymentModesWithDeleted());
   const [editing, setEditing] = useState<Favorite | null>(null);
   const [label, setLabel] = useState('');
 
