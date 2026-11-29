@@ -4,15 +4,24 @@
     "calendar": "Calendar",
     "add": "Add",
     "reports": "Reports",
-    "settings": "Settings"
+    "settings": "Settings",
+    "back": "Back",
+    "exitHint": "Press back again to exit"
   },
   "home": {
     "today": "Today",
     "in": "In",
     "out": "Out",
     "recent": "Recent entries",
-    "empty": "No entries yet. Tap + to add your first one.",
-    "balance": "Balance"
+    "empty": "No entries yet.",
+    "balance": "Balance",
+    "yesterday": "Yesterday",
+    "emptyHint": "Tap + to add your first one. It takes about 10 seconds.",
+    "budgetNudge": "Set a monthly budget",
+    "budgetNudgeHint": "Hisaab warns you at 80% and again at 100%.",
+    "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
+    "spendTrend": "Spending over the last 14 days",
+    "backupStatus": "{{status}} · open Settings"
   },
   "add": {
     "expense": "Expense",
@@ -27,7 +36,12 @@
     "repeatLast": "Repeat last",
     "delete": "Delete entry",
     "saveFavorite": "Save as favorite",
-    "favorite": "Favorite"
+    "favorite": "Favorite",
+    "more": "More",
+    "allCategories": "All categories",
+    "searchCategories": "Search categories",
+    "addedAt": "Added {{when}}",
+    "addEntry": "Add entry"
   },
   "common": {
     "comingSoon": "Coming soon",
@@ -72,7 +86,8 @@
     "empty": "No favorites yet. Tap the star in the add sheet to save one.",
     "rename": "Rename favorite",
     "label": "Label",
-    "delete": "Delete favorite"
+    "delete": "Delete favorite",
+    "tip": "Save one from the Add sheet with the star. Favourites fill the form; you still tap Save."
   },
   "calendar": {
     "prevMonth": "Previous month",
@@ -85,7 +100,10 @@
       "fri": "Fri",
       "sat": "Sat",
       "sun": "Sun"
-    }
+    },
+    "less": "Less",
+    "more": "More",
+    "todayLabel": "{{date}}, today"
   },
   "day": {
     "empty": "No entries on this day.",
@@ -100,7 +118,13 @@
     "vsLastMonth": "This month vs last month",
     "noExpenses": "No expenses this month.",
     "spent": "Spent",
-    "new": "New"
+    "new": "New",
+    "earned": "Earned",
+    "saved": "Saved",
+    "tapToSee": "Tap to see entries",
+    "peak": "Peak {{amount}} · {{day}}",
+    "avg": "Avg {{amount}}/day",
+    "edit": "Edit"
   },
   "search": {
     "title": "Search",
@@ -118,7 +142,10 @@
     "apply": "Apply",
     "empty": "No matching entries.",
     "count_one": "{{count}} entry",
-    "count_other": "{{count}} entries"
+    "count_other": "{{count}} entries",
+    "filtersActive": "Filters, {{count}} active",
+    "removeFilter": "Remove filter {{name}}",
+    "draftHint": "Nothing changes until Apply"
   },
   "manage": {
     "categories": "Categories",
@@ -134,11 +161,15 @@
     "addCategory": "Add category",
     "editCategory": "Edit category",
     "addPaymentMode": "Add payment mode",
-    "editPaymentMode": "Edit payment mode"
+    "editPaymentMode": "Edit payment mode",
+    "new": "New",
+    "hiddenHint": "Hidden · stays on old entries",
+    "preview": "Preview in lists and chips"
   },
   "balance": {
     "opening": "Opening balance",
-    "startDate": "Counting from"
+    "startDate": "Counting from",
+    "today": "What you have today"
   },
   "onboarding": {
     "step": "Step {{n}} of {{total}}",
@@ -151,7 +182,14 @@
     "reminder": "Daily reminder",
     "reminderHint": "We'll remind you to log the day's expenses at this time.",
     "skip": "Skip",
-    "done": "Done"
+    "done": "Done",
+    "languageHint": "You can switch any time in Settings.",
+    "langHint": "Category names, reports and reminders in English",
+    "shownOnHome": "Shown on Home as",
+    "balanceNote": "One total across all your money. You can turn it on or off later in Settings.",
+    "preview": "Preview",
+    "permissionNote": "Android asks for notification permission after you tap Done, not before.",
+    "changeTime": "Reminder time {{time}}, change"
   },
   "settings": {
     "theme": "Theme",
@@ -166,7 +204,17 @@
     "notifications": "Notifications",
     "dailyReminder": "Daily reminder",
     "monthlySummary": "Monthly summary",
-    "manage": "Manage"
+    "manage": "Manage",
+    "trackBalanceHint": "Shown at the top of Home",
+    "reminderTime": "Reminder time",
+    "monthlySummaryHint": "1st of every month, 9:00 AM",
+    "catCount": "{{expense}} expense · {{income}} income",
+    "modeCount": "{{count}} modes",
+    "modeCountHidden": "{{count}} modes, {{hidden}} hidden",
+    "budgetOverallPlus": "Overall + {{count}} categories",
+    "budgetCount": "{{count}} categories",
+    "favCount": "{{count}} saved",
+    "backupNow": "Tap to back up now"
   },
   "budgets": {
     "title": "Budgets",
@@ -180,7 +228,12 @@
     "alertBody": "Spent {{spent}} of {{limit}} this month.",
     "month": "This month",
     "of": "{{spent}} of {{limit}}",
-    "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%."
+    "hint": "Limits reset on the 1st of every month. You get a notification at 80% and 100%.",
+    "overBy": "Over by {{amount}}",
+    "spentPct": "{{amount}} spent · {{pct}}%",
+    "spentMonth": "{{amount}} spent this month",
+    "overallSpent": "{{amount}} spent this month · {{pct}}% · resets {{date}}",
+    "limitFor": "{{name}} limit"
   },
   "months": {
     "1": "January",
@@ -218,7 +271,8 @@
   },
   "reminder": {
     "title": "Hisaab",
-    "body": "Log today's expenses"
+    "body": "Log today's expenses",
+    "sub": "Takes under 10 seconds."
   },
   "picker": {
     "selectDate": "Select date",
@@ -252,7 +306,9 @@
     "confirmWord": "DELETE",
     "confirm": "Delete forever",
     "offline": "You're offline. Connect to the internet and try again.",
-    "failed": "Couldn't delete. Please try again."
+    "failed": "Couldn't delete. Please try again.",
+    "deleteHint": "From this phone and the cloud backup",
+    "needsInternet": "Needs internet: the cloud copy is deleted first."
   },
   "launch": {
     "tagline": "Rupee-rupee ka hisaab"
@@ -261,7 +317,7 @@
     "title": "Export",
     "from": "From",
     "to": "To",
-    "hint": "Entries in this range are shared via the share sheet.",
+    "hint": "Shared via the share sheet: Files, Drive, WhatsApp or email. Labels follow your app language.",
     "csv": "Export CSV",
     "xlsx": "Export Excel",
     "pdf": "Export PDF",
@@ -282,9 +338,32 @@
     "totalIncome": "Total income",
     "net": "Net",
     "sheetEntries": "Entries",
-    "sheetSummary": "Summary"
+    "sheetSummary": "Summary",
+    "quick": {
+      "month": "This month",
+      "last": "Last month",
+      "year": "This year",
+      "custom": "Custom"
+    },
+    "csvHint": "Opens in any spreadsheet. Notes are safe from formula injection.",
+    "xlsxHint": "Two sheets: Entries and Summary.",
+    "pdfHint": "Summary and entry table, ready to send."
   },
   "widget": {
     "add": "Add"
+  },
+  "weekdays": {
+    "sun": "Sunday",
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday"
+  },
+  "notFound": {
+    "title": "This page isn’t in the khata",
+    "hint": "The link may be old.",
+    "home": "Go to Home"
   }
 }

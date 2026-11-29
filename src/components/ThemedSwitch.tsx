@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { useTheme } from 'react-native-paper';
 import Animated, { interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useT } from '../theme/theme';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 
@@ -9,11 +9,11 @@ const TRACK_W = 52;
 const TRACK_H = 32;
 const BORDER = 2;
 
-/** M3-shaped switch drawn from the Paper theme, instead of Android's native switch. */
+/** M3-shaped switch drawn from the Midnight Ledger theme, instead of Android's native switch. */
 export function ThemedSwitch({ value, onValueChange, accessibilityLabel }: {
   value: boolean; onValueChange: (on: boolean) => void; accessibilityLabel?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors } = useT();
   const { reduce } = useMotion();
   const p = useSharedValue(value ? 1 : 0);
 
@@ -22,7 +22,7 @@ export function ThemedSwitch({ value, onValueChange, accessibilityLabel }: {
   }, [value, reduce, p]);
 
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(p.value, [0, 1], [colors.surfaceVariant, colors.primary]),
+    backgroundColor: interpolateColor(p.value, [0, 1], [colors.container2, colors.primary]),
     borderColor: interpolateColor(p.value, [0, 1], [colors.outline, colors.primary]),
   }));
   const thumb = useAnimatedStyle(() => {
@@ -32,7 +32,7 @@ export function ThemedSwitch({ value, onValueChange, accessibilityLabel }: {
       width: size,
       height: size,
       borderRadius: size / 2,
-      backgroundColor: interpolateColor(p.value, [0, 1], [colors.outline, colors.onPrimary]),
+      backgroundColor: interpolateColor(p.value, [0, 1], [colors.muted, colors.onPrimary]),
       transform: [{ translateX: interpolate(p.value, [0, 1], [(inner - 16) / 2, TRACK_W - 2 * BORDER - 24 - (inner - 24) / 2]) }],
     };
   });

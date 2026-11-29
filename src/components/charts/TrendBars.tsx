@@ -1,9 +1,8 @@
 import { useWindowDimensions } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
-import { useTheme } from 'react-native-paper';
 import type { Money } from '../../domain/reports';
 import { formatINRWhole } from '../../lib/money';
-import { useAppColors } from '../../theme/theme';
+import { useT } from '../../theme/theme';
 import { MOTION, useMotion } from '../../ui/motion';
 
 export type TrendPoint = Money & { label: string };
@@ -13,8 +12,7 @@ export type TrendPoint = Money & { label: string };
  * Bar heights are rupees as floats — display only, never fed back into money math.
  */
 export function TrendBars({ points, paired }: { points: TrendPoint[]; paired: boolean }) {
-  const theme = useTheme();
-  const colors = useAppColors();
+  const { colors, font } = useT();
   const { duration, reduce } = useMotion();
   const { width } = useWindowDimensions();
 
@@ -43,9 +41,10 @@ export function TrendBars({ points, paired }: { points: TrendPoint[]; paired: bo
       animationDuration={duration(MOTION.slow)}
       hideRules
       yAxisThickness={0}
-      xAxisColor={theme.colors.outlineVariant}
-      yAxisTextStyle={{ color: theme.colors.onSurfaceVariant, fontSize: 10 }}
-      xAxisLabelTextStyle={{ color: theme.colors.onSurfaceVariant, fontSize: 10 }}
+      xAxisColor={colors.outline}
+      barBorderRadius={3}
+      yAxisTextStyle={{ color: colors.muted, fontSize: 10, fontFamily: font.num.medium }}
+      xAxisLabelTextStyle={{ color: colors.muted, fontSize: 10, fontFamily: font.num.medium }}
       formatYLabel={(v: string) => formatINRWhole(Math.round(Number(v) * 100))}
       yAxisLabelWidth={56}
     />

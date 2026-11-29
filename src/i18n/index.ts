@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './en.json';
 import gu from './gu.json';
+import { weekdayKey } from '../lib/dates';
 
 export const LANGUAGES = ['en', 'gu'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -24,3 +25,14 @@ const monthNum = (month: string) => Number(month.slice(5));
 export const monthLabel = (month: string, t: (key: string) => string = (k) => i18n.t(k)) => `${t(`months.${monthNum(month)}`)} ${month.slice(0, 4)}`;
 /** "2026-09" → "Sep" / "સપ્ટે" (chart axis). */
 export const monthShort = (month: string, t: (key: string) => string = (k) => i18n.t(k)) => t(`monthsShort.${monthNum(month)}`);
+
+type T = (key: string) => string;
+const tt: T = (k) => i18n.t(k);
+/** "2026-11-29" → "Sun 29 Nov" (day headers). */
+export const dayShort = (ymd: string, t: T = tt) =>
+  `${t(`calendar.weekday.${weekdayKey(ymd)}`)} ${Number(ymd.slice(8))} ${monthShort(ymd.slice(0, 7), t)}`;
+/** "2026-11-29" → "Sunday, 29 Nov 2026" (Home subtitle, Day detail). */
+export const dayLong = (ymd: string, t: T = tt) =>
+  `${t(`weekdays.${weekdayKey(ymd)}`)}, ${Number(ymd.slice(8))} ${monthShort(ymd.slice(0, 7), t)} ${ymd.slice(0, 4)}`;
+/** "2026-11-01" → "1 Nov". */
+export const dayMonth = (ymd: string, t: T = tt) => `${Number(ymd.slice(8))} ${monthShort(ymd.slice(0, 7), t)}`;

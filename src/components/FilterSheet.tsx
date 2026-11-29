@@ -5,14 +5,19 @@ import {
 import { forwardRef, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Button, Chip, HelperText, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Text, TextInput } from 'react-native-paper';
 import type { EntryFilter } from '../db/repo/entries';
 import type { EntryType } from '../db/schema';
 import { presetName } from '../i18n';
 import { formatISTDate, istDateTime, toISTDate } from '../lib/dates';
 import { paiseToInput, parseRupeesToPaise } from '../lib/money';
 import { useLiveCategories, useLivePaymentModes } from '../state/DbProvider';
-import { MOTION, useMotion } from '../ui/motion';
+import { useT } from '../theme/theme';
+import { RADIUS } from '../theme/tokens';
+import { ActionButton } from '../ui/ActionButton';
+import { EASE, MOTION, useMotion } from '../ui/motion';
+import { Pill } from '../ui/Pill';
+import { Segmented } from '../ui/Segmented';
 import { IstDatePicker } from './IstPickers';
 
 type Props = { filter: EntryFilter; onApply: (f: EntryFilter) => void };
@@ -25,10 +30,10 @@ const toggle = (ids: string[] | undefined, id: string) => {
 
 /** Filter editor for Search. Keeps a draft; nothing changes until Apply. */
 export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSheet({ filter, onApply }, ref) {
-  const theme = useTheme();
+  const { colors } = useT();
   const { duration } = useMotion();
   const [openCount, setOpenCount] = useState(0);
-  const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base) });
+  const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });
   const backdrop = useCallback(
     (p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} />,
     [],
@@ -41,8 +46,8 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
       enablePanDownToClose
       animationConfigs={animationConfigs}
       backdropComponent={backdrop}
-      backgroundStyle={{ backgroundColor: theme.colors.surface }}
-      handleIndicatorStyle={{ backgroundColor: theme.colors.outline }}
+      backgroundStyle={{ backgroundColor: colors.surface, borderRadius: RADIUS.sheet }}
+      handleIndicatorStyle={{ backgroundColor: colors.outline, width: 36 }}
       onDismiss={() => setOpenCount((n) => n + 1)}
     >
       {/* Fresh draft per open, starting from the live filter. */}
@@ -53,6 +58,7 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
 
 function Draft({ filter, onApply }: Props) {
   const { t } = useTranslation();
+  const { colors, font } = useT();
   const cats = useLiveCategories();
   const modes = useLivePaymentModes();
   const [type, setType] = useState<EntryType | 'all'>(filter.type ?? 'all');
@@ -100,39 +106,35 @@ function Draft({ filter, onApply }: Props) {
 
   return (
     <BottomSheetScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <SegmentedButtons
+      <View style={styles.head}>
+        <Text variant="titleLarge" style={{ color: colors.ink }}>{t('search.filters')}</Text>
+        <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('search.draftHint')}</Text>
+      </View>
+      <Segmented
         value={type}
         onValueChange={(v) => setType(v as EntryType | 'all')}
         buttons={[
-          { value: 'all', label: t('search.all') },
-          { value: 'expense', label: t('add.expense') },
-          { value: 'income', label: t('add.income') },
+          { value: 'all', label: t('search.all'), icon: 'check' },
+          { value: 'expense', label: t('add.expense'), icon: 'check' },
+          { value: 'income', label: t('add.income'), icon: 'check' },
         ]}
       />
-      <Text variant="titleSmall">{t('add.category')}</Text>
+      <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.category')}</Text>
       <View style={styles.wrap}>
         {shownCats.map((c) => (
-          <Chip key={c.id} icon={c.icon} selected={catIds.includes(c.id)} showSelectedOverlay onPress={() => setCatIds((s) => toggle(s, c.id))}>
-            {presetName('category', c)}
-          </Chip>
+          <Pill key={c.id} icon={c.icon} label={presetName('category', c)} selected={catIds.includes(c.id)} onPress={() => setCatIds((s) => toggle(s, c.id))} />
         ))}
       </View>
-      <Text variant="titleSmall">{t('add.paymentMode')}</Text>
+      <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.paymentMode')}</Text>
       <View style={styles.wrap}>
         {modes.map((m) => (
-          <Chip key={m.id} icon={m.icon} selected={modeIds.includes(m.id)} showSelectedOverlay onPress={() => setModeIds((s) => toggle(s, m.id))}>
-            {presetName('paymentMode', m)}
-          </Chip>
+          <Pill key={m.id} icon={m.icon} label={presetName('paymentMode', m)} selected={modeIds.includes(m.id)} onPress={() => setModeIds((s) => toggle(s, m.id))} />
         ))}
       </View>
-      <Text variant="titleSmall">{t('search.dateRange')}</Text>
+      <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('search.dateRange')}</Text>
       <View style={styles.row}>
-        <Chip icon="calendar" style={styles.flex} onPress={() => setPicker('from')} onClose={from ? () => setFrom(undefined) : undefined}>
-          {from ? formatISTDate(istDateTime(from, '12:00')) : t('search.from')}
-        </Chip>
-        <Chip icon="calendar" style={styles.flex} onPress={() => setPicker('to')} onClose={to ? () => setTo(undefined) : undefined}>
-          {to ? formatISTDate(istDateTime(to, '12:00')) : t('search.to')}
-        </Chip>
+        <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!from} label={from ? formatISTDate(istDateTime(from, '12:00')) : t('search.from')} onPress={() => setPicker('from')} onClose={from ? () => setFrom(undefined) : undefined} />
+        <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!to} label={to ? formatISTDate(istDateTime(to, '12:00')) : t('search.to')} onPress={() => setPicker('to')} onClose={to ? () => setTo(undefined) : undefined} />
       </View>
       <IstDatePicker
         visible={!!picker}
@@ -140,22 +142,24 @@ function Draft({ filter, onApply }: Props) {
         onDismiss={() => setPicker(null)}
         onConfirm={onPick}
       />
-      <Text variant="titleSmall">{t('search.amountRange')}</Text>
+      <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('search.amountRange')}</Text>
       <View style={styles.row}>
         {amountInput(t('search.min'), min, setMin)}
         {amountInput(t('search.max'), max, setMax)}
       </View>
       <HelperText type="error" visible={badAmount}>{t('search.badAmount')}</HelperText>
       <View style={styles.row}>
-        <Button mode="text" style={styles.flex} onPress={reset}>{t('search.reset')}</Button>
-        <Button mode="contained" style={styles.flex} disabled={badAmount} onPress={apply}>{t('search.apply')}</Button>
+        <ActionButton tone="outline" style={styles.flex} onPress={reset}>{t('search.reset')}</ActionButton>
+        <ActionButton style={styles.flex} disabled={badAmount} onPress={apply}>{t('search.apply')}</ActionButton>
       </View>
     </BottomSheetScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { padding: 16, gap: 10 },
+  body: { padding: 16, paddingTop: 4, gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  label: { fontSize: 14, marginTop: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },

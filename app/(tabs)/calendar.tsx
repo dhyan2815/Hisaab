@@ -1,80 +1,107 @@
-import { router } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { useAddSheet } from '../../src/components/AddSheet';
 import { MonthPicker } from '../../src/components/MonthPicker';
-import { dailyTotals, type Money } from '../../src/domain/reports';
+import { MonthSummary } from '../../src/components/MonthSummary';
+import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { istMonthRange, mondayOffset } from '../../src/lib/dates';
 import { formatINRWhole } from '../../src/lib/money';
 import { useLiveEntries } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
-import { useAppColors } from '../../src/theme/theme';
 import { useShowSkeleton } from '../../src/sync/useSync';
+import { useT } from '../../src/theme/theme';
+import { AddFab } from '../../src/ui/AddFab';
+import { mixHex } from '../../src/ui/avatar';
 import { Skeleton } from '../../src/ui/Skeleton';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-
-/** 0..1 → 2-digit hex alpha, for tinting a hex colour. */
-const alpha = (x: number) => Math.round(x * 255).toString(16).padStart(2, '0');
+/** Heat steps: expense blended into the surface by spend relative to the month's top day. */
+const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
+const CELL_RADIUS = 16;
 
 export default function CalendarScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors, font } = useT();
+  const { openAddSheet } = useAddSheet();
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const { startDate, endDate } = istMonthRange(month);
   const entries = useLiveEntries({ from: startDate, to: endDate });
   const skeleton = useShowSkeleton();
 
-  const { days, maxOut } = useMemo(() => {
+  const { days, maxOut, total } = useMemo(() => {
     const totals = dailyTotals(entries, month);
-    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outPaise)) };
+    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outPaise)), total: filterTotal(entries) };
   }, [entries, month]);
 
   const blanks = Array.from({ length: mondayOffset(month) }, (_, i) => <View key={`b${i}`} style={styles.cell} />);
 
-  if (skeleton) return <Skeleton rows={6} />;
   return (
-    <ScrollView style={{ backgroundColor: theme.colors.background }} contentContainerStyle={styles.body}>
-      <MonthPicker month={month} onChange={setMonth} />
-      <View style={styles.grid}>
-        {WEEKDAYS.map((d) => (
-          <Text key={d} variant="labelSmall" style={[styles.weekday, { color: theme.colors.onSurfaceVariant }]}>
-            {t(`calendar.weekday.${d}`)}
-          </Text>
-        ))}
-        {blanks}
-        {days.map(([date, m]) => (
-          <DayCell key={date} date={date} money={m} maxOut={maxOut} isToday={date === today} />
-        ))}
-      </View>
-    </ScrollView>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <Tabs.Screen
+        options={{
+          headerRight: () => (
+            <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+          ),
+        }}
+      />
+      {skeleton ? <Skeleton rows={6} /> : (
+        <ScrollView contentContainerStyle={styles.body}>
+          <MonthPicker month={month} onChange={setMonth} />
+          <MonthSummary money={total} />
+          <View style={styles.gridWrap}>
+            <View style={styles.grid}>
+              {WEEKDAYS.map((d) => (
+                <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
+              ))}
+              {blanks}
+              {days.map(([date, m]) => (
+                <DayCell key={date} date={date} money={m} maxOut={maxOut} isToday={date === today} isFuture={date > today} />
+              ))}
+            </View>
+            <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
+              {HEAT.map((h) => (
+                <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
+              ))}
+              <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
+            </View>
+          </View>
+        </ScrollView>
+      )}
+      <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
+    </View>
   );
 }
 
-const DayCell = memo(function DayCell(
-  { date, money, maxOut, isToday }: { date: string; money: Money; maxOut: number; isToday: boolean },
-) {
-  const theme = useTheme();
-  const colors = useAppColors();
-  const net = money.outPaise - money.inPaise;
-  const shade = maxOut ? money.outPaise / maxOut : 0;
+const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }: {
+  date: string; money: Money; maxOut: number; isToday: boolean; isFuture: boolean;
+}) {
+  const { t } = useTranslation();
+  const { colors, font } = useT();
+  const net = money.inPaise - money.outPaise;
+  const shade = maxOut ? HEAT[Math.ceil((money.outPaise / maxOut) * (HEAT.length - 1))] : 0;
+  const day = Number(date.slice(-2));
+  const has = money.inPaise > 0 || money.outPaise > 0;
   return (
     <View style={styles.cell}>
       <TouchableRipple
+        borderless
         onPress={() => router.push({ pathname: '/day/[date]', params: { date } })}
-        accessibilityLabel={date}
+        accessibilityLabel={isToday ? t('calendar.todayLabel', { date }) : date}
         style={[
           styles.dayCell,
-          { backgroundColor: shade ? `${colors.expense}${alpha(0.08 + shade * 0.42)}` : undefined },
-          isToday && { borderColor: theme.colors.primary },
+          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1 },
+          isFuture && styles.future,
         ]}
       >
-        <View>
-          <Text variant="labelLarge">{Number(date.slice(-2))}</Text>
-          {(money.inPaise > 0 || money.outPaise > 0) && (
-            <Text variant="labelSmall" numberOfLines={1} adjustsFontSizeToFit style={{ color: net > 0 ? colors.expense : colors.income }}>
+        <View style={styles.dayInner}>
+          <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
+          {has && (
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
               {formatINRWhole(Math.abs(net))}
             </Text>
           )}
@@ -85,9 +112,16 @@ const DayCell = memo(function DayCell(
 });
 
 const styles = StyleSheet.create({
-  body: { padding: 8 },
+  screen: { flex: 1 },
+  body: { paddingBottom: 96 },
+  gridWrap: { paddingHorizontal: 12, paddingTop: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 4 },
-  cell: { width: `${100 / 7}%`, aspectRatio: 0.8, padding: 2 },
-  dayCell: { flex: 1, borderRadius: 8, padding: 4, borderColor: 'transparent', borderWidth: 2 },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
+  cell: { width: `${100 / 7}%`, height: 62, padding: 2 },
+  dayCell: { flex: 1, borderRadius: CELL_RADIUS },
+  dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 6, paddingRight: 4 },
+  future: { opacity: 0.45 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10 },
+  legendText: { fontSize: 12 },
+  swatch: { width: 18, height: 12, borderRadius: 4, borderWidth: 1 },
 });

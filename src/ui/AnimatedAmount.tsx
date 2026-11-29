@@ -1,40 +1,38 @@
 import { useEffect } from 'react';
 import { StyleSheet, TextInput, type TextStyle } from 'react-native';
-import { useTheme } from 'react-native-paper';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { formatINR, formatINRWorklet } from '../lib/money';
-import { useAppColors } from '../theme/theme';
-import { MOTION, useMotion } from './motion';
+import { useT } from '../theme/theme';
+import { EASE, MOTION, useMotion } from './motion';
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
-type Props = { paise: number; type?: 'expense' | 'income'; style?: TextStyle };
+type Props = { paise: number; type?: 'expense' | 'income'; style?: TextStyle; prefix?: string };
 
 /** Tweens from the previous value on the UI thread; always lands on exactly formatINR(paise). */
-export function AnimatedAmount({ paise, type, style }: Props) {
-  const theme = useTheme();
-  const colors = useAppColors();
+export function AnimatedAmount({ paise, type, style, prefix = '' }: Props) {
+  const { colors, font } = useT();
   const { duration } = useMotion();
   const value = useSharedValue(paise);
 
   useEffect(() => {
-    value.value = withTiming(paise, { duration: duration(MOTION.slow), easing: Easing.out(Easing.cubic) });
+    value.value = withTiming(paise, { duration: duration(MOTION.base), easing: EASE });
   }, [paise, duration, value]);
 
   const animatedProps = useAnimatedProps(() => {
-    const text = formatINRWorklet(Math.round(value.value));
+    const text = prefix + formatINRWorklet(Math.round(value.value));
     return { text, defaultValue: text } as object;
   });
 
-  const color = type === 'expense' ? colors.expense : type === 'income' ? colors.income : theme.colors.onSurface;
+  const color = type === 'expense' ? colors.expense : type === 'income' ? colors.income : colors.ink;
   return (
     <AnimatedTextInput
       editable={false}
       underlineColorAndroid="transparent"
-      defaultValue={formatINR(paise)}
+      defaultValue={prefix + formatINR(paise)}
       animatedProps={animatedProps}
-      style={[styles.text, { color }, style]}
-      accessibilityLabel={formatINR(paise)}
+      style={[styles.text, { color, fontFamily: font.num.semibold }, style]}
+      accessibilityLabel={prefix + formatINR(paise)}
     />
   );
 }

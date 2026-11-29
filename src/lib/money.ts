@@ -48,3 +48,10 @@ const inrWhole = new Intl.NumberFormat('en-IN', { style: 'currency', currency: '
 export function formatINRWhole(paise: number): string {
   return inrWhole.format(Math.round(paise / 100));
 }
+
+/** Keypad string with en-IN grouping on the rupee part: "124000.5" → "1,24,000.5". String math only. */
+export function groupInput(input: string): string {
+  const [whole, frac] = input.split('.');
+  const grouped = formatINRWorklet(Number(whole || '0') * 100).slice(1, -3);
+  return frac === undefined ? grouped : `${grouped}.${frac}`;
+}
