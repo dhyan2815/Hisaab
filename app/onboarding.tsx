@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Text, TouchableRipple } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -55,6 +55,11 @@ export default function Onboarding() {
     return i < 0 ? steps.length - 1 : i;
   });
   const step = steps[index];
+  // Furthest step reached. Bars up to it are tappable; relaunch resumes at the first unfinished step.
+  const [reached, setReached] = useState(index);
+  useEffect(() => setReached((r) => Math.max(r, index)), [index]);
+  // Sign-in bar stays inert once linked: re-entering it would offer a second sign-in (wipe + restart).
+  const canJump = (i: number) => i !== index && i <= reached && !(steps[i] === 'signin' && identity.linked);
   const [trackBalance, setTrackBalance] = useState(false);
   const [name, setName] = useState(prof?.name ?? identity.draft?.name ?? '');
   const [email, setEmail] = useState(prof?.email ?? identity.draft?.email ?? '');
@@ -283,9 +288,20 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
-        <View style={styles.progress} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.progress}>
           {steps.map((k, i) => (
-            <View key={k} style={[styles.seg, { backgroundColor: i <= index ? colors.primary : colors.container2 }]} />
+            <Pressable
+              key={k}
+              style={styles.flex}
+              hitSlop={{ top: 14, bottom: 14 }}
+              disabled={!canJump(i)}
+              accessibilityRole="button"
+              accessibilityLabel={t('onboarding.goToStep', { n: i + 1 })}
+              accessibilityState={{ disabled: !canJump(i), selected: i === index }}
+              onPress={() => { haptic('selection'); setTrackBalance(false); setIndex(i); }}
+            >
+              <View style={[styles.seg, { backgroundColor: i <= index ? colors.primary : colors.container2 }]} />
+            </Pressable>
           ))}
         </View>
         <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 13 }}>{t('onboarding.step', { n: index + 1, total: steps.length })}</Text>
@@ -356,7 +372,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   top: { paddingTop: 16, paddingHorizontal: 24, gap: 12 },
   progress: { flexDirection: 'row', gap: 6 },
-  seg: { flex: 1, height: 6, borderRadius: 999 },
+  seg: { height: 6, borderRadius: 999 },
   body: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24, gap: 22 },
   heading: { gap: 10 },
   footer: { paddingHorizontal: 24, paddingBottom: 24, paddingTop: 8 },
