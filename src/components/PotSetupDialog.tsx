@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
+import { useKeyboardInset } from '../ui/keyboard';
 import { Dialog, Portal } from 'react-native-paper';
 import type { PotOpenings } from '../domain/balance';
 import { useT } from '../theme/theme';
@@ -15,9 +16,10 @@ export function PotSetupDialog({ visible, initial, onSave, onDismiss }: {
   visible: boolean; initial: PotOpenings; onSave: (o: PotOpenings) => void; onDismiss: () => void;
 }) {
   const { colors } = useT();
+  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { borderColor: colors.hairline }]}>
+      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
         {visible && <Steps initial={initial} onSave={onSave} onDismiss={onDismiss} />}
       </Dialog>
     </Portal>

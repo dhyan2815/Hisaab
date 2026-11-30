@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
+import { useKeyboardInset } from '../ui/keyboard';
 import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 import { deleteAllMyData, wipeLocal } from '../auth/accountActions';
 import { googleSignOut } from '../auth/googleClient';
@@ -19,6 +20,7 @@ import { Field, Group, Row } from '../ui/Group';
 export function DeleteDataSection() {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
   const { db, identity, restart } = useDb();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -55,7 +57,7 @@ export function DeleteDataSection() {
     <Group title={t('account.title')}>
       <Row danger icon="trash-can-outline" title={t('account.delete')} subtitle={t('account.deleteHint')} onPress={() => setOpen(true)} />
       <Portal>
-        <Dialog visible={open} onDismiss={busy ? undefined : close} style={[styles.dialog, { borderColor: colors.hairline }]}>
+        <Dialog visible={open} onDismiss={busy ? undefined : close} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
           <Dialog.Title>{t('account.delete')}</Dialog.Title>
           <Dialog.Content>
             <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 22 }}>{t('account.deleteBody')}</Text>

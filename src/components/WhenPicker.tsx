@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useKeyboardInset } from '../ui/keyboard';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import {
@@ -32,9 +33,10 @@ export function WhenPicker({ visible, mode, value, max, onConfirm, onDismiss }: 
   visible: boolean; mode: WhenMode; value: Date; max?: Date; onConfirm: (d: Date) => void; onDismiss: () => void;
 }) {
   const { colors } = useT();
+  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { borderColor: colors.hairline, backgroundColor: colors.surface }]}>
+      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline, backgroundColor: colors.surface }]}>
         {/* Paper unmounts the body after the dialog hides, so every open starts fresh from `value`. */}
         <Body mode={mode} value={value} max={max} onConfirm={onConfirm} onDismiss={onDismiss} />
       </Dialog>

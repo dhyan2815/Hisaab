@@ -107,7 +107,10 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
         enablePanDownToClose
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"
-        android_keyboardInputMode="adjustResize"
+        // Edge-to-edge (Expo 58) never resizes the window for the keyboard, and in "adjustResize" mode the
+        // sheet waits for that resize, so the note box stayed under the keyboard. "adjustPan" makes the
+        // sheet lift itself by the keyboard height.
+        android_keyboardInputMode="adjustPan"
         onChange={(i) => setOpen(i >= 0)}
         onDismiss={() => setOpen(false)}
         animationConfigs={animationConfigs}
