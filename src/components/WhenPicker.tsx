@@ -114,8 +114,7 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
   const pickDay = (ymd: string) => {
     haptic('selection');
     apply(withDay(draft, ymd, mode === 'date' ? undefined : limit));
-    setMonth(ymd.slice(0, 7));
-    if (mode === 'datetime') setTimeout(() => go('time'), duration(MOTION.fast));
+    setMonth(ymd.slice(0, 7)); // stays on the Date tab; the user opens Time themselves
   };
 
   const dayName = (ymd: string) => t(`calendar.weekday.${weekdayKey(ymd)}`);
