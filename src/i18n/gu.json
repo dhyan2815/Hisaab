@@ -306,22 +306,6 @@
     "body": "આજના ખર્ચ નોંધો",
     "sub": "10 સેકન્ડથી ઓછો સમય લાગે છે."
   },
-  "picker": {
-    "selectDate": "તારીખ પસંદ કરો",
-    "selectTime": "સમય પસંદ કરો",
-    "previous": "પાછળ",
-    "next": "આગળ",
-    "typeInDate": "તારીખ લખો",
-    "pickDateFromCalendar": "કૅલેન્ડરમાંથી તારીખ પસંદ કરો",
-    "close": "બંધ કરો",
-    "hour": "કલાક",
-    "minute": "મિનિટ",
-    "dateIsDisabled": "આ દિવસ માન્ય નથી",
-    "badFormat": "તારીખ {{format}} ફોર્મેટમાં હોવી જોઈએ",
-    "after": "{{date}} પછીની હોવી જોઈએ",
-    "before": "{{date}} પહેલાંની હોવી જોઈએ",
-    "between": "{{start}} - {{end}} વચ્ચે હોવી જોઈએ"
-  },
   "sync": {
     "title": "બેકઅપ",
     "never": "હજુ બેકઅપ થયું નથી",

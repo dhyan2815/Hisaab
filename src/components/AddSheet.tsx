@@ -15,7 +15,8 @@ import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { dayMonth, presetName } from '../i18n';
-import { addDays, formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
+import { addDays, formatISTDate, formatISTTime } from '../lib/dates';
+import { latestAllowed } from '../domain/when';
 import { formatINR, groupInput, rupeesToInput, parseRupees } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
 import { recentNotes } from '../domain/notes';
@@ -29,11 +30,10 @@ import { ActionButton } from '../ui/ActionButton';
 import { avatarColors } from '../ui/avatar';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
-import { DateTimeButton } from './DateTimeButton';
+import { DateTimeButton, FlashText } from './DateTimeButton';
 import { Keypad } from './AmountKeypad';
 import { Pop } from '../ui/Pop';
 import { CategoryPicker } from './CategoryPicker';
-import { IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
 
@@ -148,7 +148,6 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const [modeId, setModeId] = useState(() => initial.paymentModeId ?? last?.paymentModeId);
   const [note, setNote] = useState(initial.note ?? '');
   const [occurredAt, setOccurredAt] = useState(initial.occurredAt ?? new Date());
-  const [picker, setPicker] = useState<'time' | null>(null);
   const [favSaved, setFavSaved] = useState(false);
   const [writing, setWriting] = useState(false);
 
@@ -189,11 +188,6 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const canSave = !!rupees && !!selectedCat && !!selectedMode;
 
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
-
-  const pickedTime = useCallback((hhmm: string) => {
-    setOccurredAt((d) => istDateTime(toISTDate(d), hhmm));
-    setPicker(null);
-  }, []);
 
   // One write per sheet open: the dismiss animation keeps Save tappable for ~220 ms.
   const saved = useRef(false);
@@ -246,7 +240,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   if (!editing) for (const f of favs) quick.push({ key: f.id, icon: 'star-outline', label: `${f.label} ${formatINR(f.amountRupees)}`, onPress: () => prefill(entryFromFavorite(f, new Date())) });
   for (const n of notes) if (n.note !== note.trim()) quick.push({ key: `n${n.note}`, icon: 'history', label: n.note, onPress: () => setNote(n.note) });
 
-  const row = (icon: Icon, avatar: { bg: string; fg: string }, label: string, value: string, onPress: () => void, last = false) => (
+  const row = (icon: Icon, avatar: { bg: string; fg: string }, label: string, value: string, onPress: () => void, last = false, flash = 0) => (
     <TouchableRipple accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
       style={[styles.row, !last && { borderBottomColor: colors.outline, borderBottomWidth: StyleSheet.hairlineWidth }]}>
       <View style={styles.rowIn}>
@@ -254,7 +248,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           <MaterialCommunityIcons name={icon} size={18} color={avatar.fg} />
         </View>
         <Text style={[styles.rowLabel, { color: colors.muted, fontFamily: font.medium }]}>{label}</Text>
-        <Text numberOfLines={1} style={[styles.rowValue, { color: colors.ink, fontFamily: font.semibold }]}>{value}</Text>
+        <FlashText flash={flash} numberOfLines={1} color={colors.ink} style={[styles.rowValue, { fontFamily: font.semibold }]}>{value}</FlashText>
         <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
       </View>
     </TouchableRipple>
@@ -287,9 +281,8 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         onPick={(id) => { setCategoryId(id); catRef.current?.dismiss(); }} />
       <CategoryPicker ref={modeRef} kind="paymentMode" cats={visibleModes} selectedId={selectedMode}
         onPick={(id) => { setModeId(id); modeRef.current?.dismiss(); }} />
-      <IstTimePicker visible={picker === 'time'} value={toISTHourMinute(occurredAt)} onDismiss={() => setPicker(null)} onConfirm={pickedTime} />
     </>
-  ), [pickerCats, selectedCat, visibleModes, selectedMode, picker, occurredAt, pickedTime]);
+  ), [pickerCats, selectedCat, visibleModes, selectedMode]);
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
@@ -356,10 +349,11 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           {row((mode?.icon ?? 'wallet-outline') as Icon, { bg: colors.primaryContainer, fg: colors.onPrimaryContainer }, t('add.paidWith'),
             mode ? presetName('paymentMode', mode) : '—', () => modeRef.current?.present())}
           <DateTimeButton
-            mode="date"
+            mode="datetime"
             value={occurredAt}
-            onChange={(d) => { setOccurredAt(d); setPicker('time'); }}
-            renderTrigger={(_, open) => row('calendar-blank-outline', { bg: colors.container2, fg: colors.ink }, t('add.when'), when, open, true)}
+            max={latestAllowed(new Date(), initial.occurredAt)}
+            onChange={setOccurredAt}
+            renderTrigger={(_, open, flash) => row('calendar-blank-outline', { bg: colors.container2, fg: colors.ink }, t('add.when'), when, open, true, flash)}
           />
         </View>
       )}

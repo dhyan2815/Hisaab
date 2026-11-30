@@ -1,6 +1,6 @@
 import {
-  formatISTDate, formatISTTime, istDateTime, istMonthRange, lastNMonths, localDateToYmd, prevMonth, toISTDate,
-  toISTMonth, ymdToLocalDate,
+  formatISTDate, formatISTTime, istDateTime, istMonthRange, lastNMonths, prevMonth, toISTDate,
+  toISTMonth,
 } from '../../src/lib/dates';
 
 test('host TZ is UTC so IST logic is really exercised', () => {
@@ -43,12 +43,4 @@ test('msUntilNextISTMidnight (Home "today" rollover)', () => {
   const { msUntilNextISTMidnight } = require('../../src/lib/dates');
   expect(msUntilNextISTMidnight(new Date('2026-11-28T18:20:00Z'))).toBe(10 * 60 * 1000); // 23:50 IST
   expect(msUntilNextISTMidnight(new Date('2026-11-28T18:30:00Z'))).toBe(24 * 3600 * 1000); // exactly 00:00 IST
-});
-
-test('calendar picker round-trips the IST day whatever the device timezone', () => {
-  for (const ymd of ['2026-11-28', '2026-12-31', '2027-01-01', '2028-02-29']) {
-    expect(localDateToYmd(ymdToLocalDate(ymd))).toBe(ymd);
-  }
-  // 23:50 IST on the 28th is the 28th in the picker, even though UTC says 18:20.
-  expect(ymdToLocalDate(toISTDate(new Date('2026-11-28T18:20:00Z'))).getDate()).toBe(28);
 });

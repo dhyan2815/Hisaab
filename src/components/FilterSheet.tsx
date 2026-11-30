@@ -20,7 +20,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { Pill } from '../ui/Pill';
 import { Segmented } from '../ui/Segmented';
-import { IstDatePicker } from './IstPickers';
+import { WhenPicker } from './WhenPicker';
 
 type Props = { filter: EntryFilter; onApply: (f: EntryFilter) => void };
 
@@ -79,8 +79,8 @@ function Draft({ filter, onApply }: Props) {
   const badAmount = minRupees === null || maxRupees === null;
   const shownCats = cats.filter((c) => type === 'all' || c.type === type);
 
-  const onPick = (ymd: string) => {
-    (picker === 'from' ? setFrom : setTo)(ymd);
+  const onPick = (d: Date) => {
+    (picker === 'from' ? setFrom : setTo)(toISTDate(d));
     setPicker(null);
   };
 
@@ -147,9 +147,11 @@ function Draft({ filter, onApply }: Props) {
         <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!from} label={from ? formatISTDate(istDateTime(from, '12:00')) : t('search.from')} onPress={() => setPicker('from')} onClose={from ? () => setFrom(undefined) : undefined} />
         <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!to} label={to ? formatISTDate(istDateTime(to, '12:00')) : t('search.to')} onPress={() => setPicker('to')} onClose={to ? () => setTo(undefined) : undefined} />
       </View>
-      <IstDatePicker
+      <WhenPicker
         visible={!!picker}
-        value={(picker === 'from' ? from : to) ?? toISTDate(new Date())}
+        mode="date"
+        value={istDateTime((picker === 'from' ? from : to) ?? toISTDate(new Date()), '12:00')}
+        max={new Date()}
         onDismiss={() => setPicker(null)}
         onConfirm={onPick}
       />

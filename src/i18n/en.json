@@ -306,22 +306,6 @@
     "body": "Log today's expenses",
     "sub": "Takes under 10 seconds."
   },
-  "picker": {
-    "selectDate": "Select date",
-    "selectTime": "Select time",
-    "previous": "Previous",
-    "next": "Next",
-    "typeInDate": "Type in date",
-    "pickDateFromCalendar": "Pick date from calendar",
-    "close": "Close",
-    "hour": "Hour",
-    "minute": "Minute",
-    "dateIsDisabled": "Day is not allowed",
-    "badFormat": "Date format must be {{format}}",
-    "after": "Must be later than {{date}}",
-    "before": "Must be earlier than {{date}}",
-    "between": "Must be between {{start}} - {{end}}"
-  },
   "sync": {
     "title": "Backup",
     "never": "Not backed up yet",
