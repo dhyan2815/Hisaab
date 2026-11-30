@@ -128,8 +128,9 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
       </View>
       <View style={styles.direction}>
         {potBox(from)}
+        {/* From is always on the left, so → reads "from → to"; tapping swaps the two pots. */}
         <IconButton
-          icon="swap-horizontal"
+          icon="arrow-right"
           mode="outlined"
           size={22}
           accessibilityLabel={`${t('move.swap')}: ${t('move.label', { from: potLabel(from), to: potLabel(otherPot(from)) })}`}

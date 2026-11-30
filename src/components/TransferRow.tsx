@@ -18,7 +18,8 @@ export const TransferRow = memo(function TransferRow({ transfer, onPress }: { tr
     <TouchableRipple onPress={onPress && (() => onPress(transfer))} style={[styles.row, { borderBottomColor: colors.hairline }]}>
       <View style={styles.inner}>
         <View style={[styles.avatar, { backgroundColor: colors.container }]}>
-          <MaterialCommunityIcons name="swap-horizontal" size={20} color={colors.muted} />
+          {/* → matches the "From → To" title, so the direction reads one way. */}
+          <MaterialCommunityIcons name="arrow-right" size={20} color={colors.muted} />
         </View>
         <View style={styles.mid}>
           <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>{title}</Text>
