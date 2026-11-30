@@ -86,6 +86,8 @@ export default function TabLayout() {
         ...headerOptions(theme),
         // Hidden tabs skip re-rendering on every live-query change; they catch up when shown.
         freezeOnBlur: true,
+        // Screens now shrink above the keyboard; keep the tab bar out of the way while typing.
+        tabBarHideOnKeyboard: true,
         animation: 'fade',
         transitionSpec: { animation: 'timing', config: { duration: MOTION.fast } },
         tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0 },
