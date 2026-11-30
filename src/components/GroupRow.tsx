@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { memo, useEffect } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
@@ -15,6 +15,17 @@ import { EASE, MOTION, useMotion } from '../ui/motion';
 import { EntryRow } from './EntryRow';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
+
+/** Expanded group keys for one screen (reset on leave) and a stable toggle. */
+export function useExpanded(): [ReadonlySet<string>, (key: string) => void] {
+  const [set, setSet] = useState<ReadonlySet<string>>(() => new Set());
+  const toggle = useCallback((key: string) => setSet((s) => {
+    const n = new Set(s);
+    if (!n.delete(key)) n.add(key);
+    return n;
+  }), []);
+  return [set, toggle];
+}
 
 /** Same-day, same-category accordion header: avatar + count badge, "Food · 3 entries", subtotal, chevron. */
 export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalRupees, category, expanded, onToggle }: {

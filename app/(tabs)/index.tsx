@@ -6,12 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { formatINR } from '../../src/lib/money';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { BudgetBar } from '../../src/components/BudgetBar';
 import { Sparkline } from '../../src/components/charts/Sparkline';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
+import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
 import { computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
@@ -19,7 +20,7 @@ import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { useMoveMoney } from '../../src/components/MoveMoneySheet';
 import { TransferRow } from '../../src/components/TransferRow';
 import { budgetProgress } from '../../src/domain/budgets';
-import { dailySpend, dayRows, type DayRow } from '../../src/domain/home';
+import { dailySpend, dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
 import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers } from '../../src/state/DbProvider';
@@ -37,7 +38,7 @@ const RECENT = 30;
 const TREND_DAYS = 14;
 const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
-type Row = DayRow<Entry>;
+type Row = ListRow<Entry>;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -93,7 +94,8 @@ export default function HomeScreen() {
   // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking is off.
   const oldest = recent.length === RECENT ? recent[recent.length - 1].occurredDate : undefined;
   const transfers = useLiveTransfers(settings.potsEnabled && !todayType ? { from: oldest } : { from: '9999-12-31' });
-  const rows = useMemo<Row[]>(() => dayRows(recent, transfers), [recent, transfers]);
+  const [expanded, toggle] = useExpanded();
+  const rows = useMemo<Row[]>(() => groupRows(dayRows(recent, transfers), expanded), [recent, transfers, expanded]);
   const { openMoveMoney } = useMoveMoney();
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
@@ -104,6 +106,7 @@ export default function HomeScreen() {
 
   const skeleton = useShowSkeleton();
   const entering = FadeIn.duration(duration(MOTION.base));
+  const memberEntering = FadeInUp.duration(duration(MOTION.base));
   const syncLabel = status === 'idle' ? t('sync.title') : t(`sync.${status}`);
 
   const header = (
@@ -169,7 +172,7 @@ export default function HomeScreen() {
       ) : (
         <FlashList
           data={rows}
-          keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.kind === 'entry' ? r.entry.id : `t${r.transfer.id}`)}
+          keyExtractor={rowKey}
           getItemType={(r) => r.kind}
           contentContainerStyle={styles.listPad}
           ListHeaderComponent={header}
@@ -180,6 +183,13 @@ export default function HomeScreen() {
             ) : item.kind === 'transfer' ? (
               <Animated.View entering={entering}>
                 <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
+              </Animated.View>
+            ) : item.kind === 'group' ? (
+              <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
+                category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
+            ) : item.kind === 'member' ? (
+              <Animated.View entering={memberEntering}>
+                <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
               </Animated.View>
             ) : (
               <Animated.View entering={entering}>

@@ -88,3 +88,8 @@ export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<
   }
   return out;
 }
+
+/** FlashList key: `d<date>`, `t<id>`, `g:<group key>`, `m:<id>`, or the entry id. */
+export const rowKey = (r: ListRow<G>): string =>
+  r.kind === 'day' ? `d${r.date}` : r.kind === 'transfer' ? `t${r.transfer.id}` : r.kind === 'group' ? `g:${r.key}`
+  : r.kind === 'member' ? `m:${r.entry.id}` : r.entry.id;

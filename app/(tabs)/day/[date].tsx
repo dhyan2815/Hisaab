@@ -4,11 +4,13 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../../src/components/AddSheet';
 import { EntryRow } from '../../../src/components/EntryRow';
+import { GroupRow, MemberRow, useExpanded } from '../../../src/components/GroupRow';
 import { useMoveMoney } from '../../../src/components/MoveMoneySheet';
 import { TransferRow } from '../../../src/components/TransferRow';
-import { dayRows } from '../../../src/domain/home';
+import { dayRows, groupRows, rowKey } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
@@ -21,6 +23,7 @@ import { RADIUS } from '../../../src/theme/tokens';
 import { AddFab } from '../../../src/ui/AddFab';
 import { AnimatedAmount } from '../../../src/ui/AnimatedAmount';
 import { mixHex } from '../../../src/ui/avatar';
+import { MOTION, useMotion } from '../../../src/ui/motion';
 import { HeaderTitle } from '../../../src/ui/header';
 import { LedgerEmpty } from '../../../src/ui/LedgerEmpty';
 
@@ -42,7 +45,9 @@ export default function DayScreen() {
   const potsOn = !!useLiveSettings().potsEnabled;
   // Transfers (#19) list with the day's entries but never count in its in/out totals.
   const transfers = useLiveTransfers(date && potsOn ? { from: date, to: date } : NEVER);
-  const items = useMemo(() => dayRows(entries, transfers).filter((r) => r.kind !== 'day'), [entries, transfers]);
+  const [expanded, toggle] = useExpanded();
+  const items = useMemo(() => groupRows(dayRows(entries, transfers), expanded).filter((r) => r.kind !== 'day'), [entries, transfers, expanded]);
+  const { duration } = useMotion();
   const { openMoveMoney } = useMoveMoney();
   const totals = useMemo(() => (date ? dailyTotals(entries, date.slice(0, 7))[date] : undefined), [entries, date]);
 
@@ -72,7 +77,7 @@ export default function DayScreen() {
       />
       <FlashList
         data={items}
-        keyExtractor={(r) => (r.kind === 'transfer' ? `t${r.transfer.id}` : r.kind === 'entry' ? r.entry.id : '')}
+        keyExtractor={rowKey}
         getItemType={(r) => r.kind}
         contentContainerStyle={styles.listPad}
         ListHeaderComponent={
@@ -100,6 +105,13 @@ export default function DayScreen() {
         ListEmptyComponent={<LedgerEmpty title={t('day.empty')} />}
         renderItem={({ item }) => (item.kind === 'transfer' ? (
           <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
+        ) : item.kind === 'group' ? (
+          <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
+            category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
+        ) : item.kind === 'member' ? (
+          <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
+            <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+          </Animated.View>
         ) : item.kind === 'entry' ? (
           <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
         ) : null)}
