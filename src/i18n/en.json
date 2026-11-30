@@ -448,5 +448,32 @@
     "deleted": "Transfer deleted",
     "label": "{{from}} → {{to}}",
     "hint": "Not income or spending"
+  },
+  "when": {
+    "date": "Date",
+    "time": "Time",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "now": "Now",
+    "offsetMin": "−{{count}} min",
+    "offsetHour": "−{{count}} h",
+    "meal": {
+      "morning": "Morning 9 AM",
+      "lunch": "Lunch 1 PM",
+      "dinner": "Dinner 8 PM"
+    },
+    "hour": "Hour",
+    "minute": "Minute",
+    "am": "AM",
+    "pm": "PM",
+    "future": "Can't be later than now",
+    "set": "Set",
+    "ago": {
+      "now": "now",
+      "minutes": "{{count}} min ago",
+      "hours": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    }
   }
 }

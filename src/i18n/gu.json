@@ -448,5 +448,32 @@
     "deleted": "ટ્રાન્સફર કાઢી નાખ્યું",
     "label": "{{from}} → {{to}}",
     "hint": "આવક કે ખર્ચ નથી"
+  },
+  "when": {
+    "date": "તારીખ",
+    "time": "સમય",
+    "today": "આજે",
+    "yesterday": "ગઈકાલે",
+    "now": "હમણાં",
+    "offsetMin": "−{{count}} મિનિટ",
+    "offsetHour": "−{{count}} કલાક",
+    "meal": {
+      "morning": "સવાર 9 AM",
+      "lunch": "બપોર 1 PM",
+      "dinner": "રાત 8 PM"
+    },
+    "hour": "કલાક",
+    "minute": "મિનિટ",
+    "am": "AM",
+    "pm": "PM",
+    "future": "હમણાં પછીનો સમય ન ચાલે",
+    "set": "સેટ કરો",
+    "ago": {
+      "now": "હમણાં",
+      "minutes": "{{count}} મિનિટ પહેલાં",
+      "hours": "{{count}} કલાક પહેલાં",
+      "days_one": "{{count}} દિવસ પહેલાં",
+      "days_other": "{{count}} દિવસ પહેલાં"
+    }
   }
 }
