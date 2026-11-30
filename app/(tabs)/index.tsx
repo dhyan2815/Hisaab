@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { formatINR } from '../../src/lib/money';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
@@ -13,6 +14,11 @@ import { BudgetBar } from '../../src/components/BudgetBar';
 import { Sparkline } from '../../src/components/charts/Sparkline';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
+import { FilterSheet } from '../../src/components/FilterSheet';
+import type { EntryFilter } from '../../src/db/repo/entries';
+import { filterTotal } from '../../src/domain/reports';
+import { presetName } from '../../src/i18n';
+import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
 import { computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
@@ -57,15 +63,30 @@ export default function HomeScreen() {
   const trendEntries = useLiveEntries(applyPot({ from: addDays(today, -(TREND_DAYS - 1)), to: today }, pot, allModes));
   // Tapping Today · In / Out narrows the list to today's income / expense; tap again to clear.
   const [todayType, setTodayType] = useState<EntryType | null>(null);
-  const toggleToday = useCallback((ty: EntryType) => setTodayType((v) => (v === ty ? null : ty)), []);
+  // Category filter (header icon): type + categories over all dates. While on, the cards show its
+  // In / Out totals and a card tap narrows its type instead of meaning "today".
+  const [filter, setFilter] = useState<EntryFilter>({});
+  const filtered = !!filter.type || !!filter.categoryIds?.length;
+  const filterSheet = useRef<BottomSheetModal>(null);
+  const applyFilter = useCallback((f: EntryFilter) => {
+    setFilter({ type: f.type, categoryIds: f.categoryIds?.length ? f.categoryIds : undefined });
+    setTodayType(null);
+  }, []);
+  const toggleToday = useCallback((ty: EntryType) => {
+    if (filtered) setFilter((f) => ({ ...f, type: f.type === ty ? undefined : ty }));
+    else setTodayType((v) => (v === ty ? null : ty));
+  }, [filtered]);
+  const todayOnly = filtered ? null : todayType;
   // Paging: about PAGE entries at a time, but a page always finishes the last day it reaches, so day
   // totals and groups are never cut in half. One extra row tells whether anything older exists.
   // The Today filter shows all of today, unpaged. Changing a filter starts again from one page.
-  const listFilter = applyPot(todayType ? { from: today, to: today, type: todayType } : {}, pot, allModes);
+  const listFilter = applyPot(filtered ? filter : todayOnly ? { from: today, to: today, type: todayOnly } : {}, pot, allModes);
   const [want, setWant] = useState(PAGE);
-  useEffect(() => setWant(PAGE), [pot, todayType]);
-  const head = useLiveEntries(listFilter, todayType ? undefined : want + 1);
-  const cut = !todayType && head.length > want ? head[want - 1].occurredDate : undefined;
+  useEffect(() => setWant(PAGE), [pot, todayType, filter]);
+  const head = useLiveEntries(listFilter, todayOnly ? undefined : want + 1);
+  const cut = !todayOnly && head.length > want ? head[want - 1].occurredDate : undefined;
+  // Filtered card totals count every match, not just the loaded page. Off → matches nothing.
+  const filterEntries = useLiveEntries(filtered ? listFilter : { from: '9999-12-31' });
   const fullDays = useLiveEntries(cut ? { ...listFilter, from: cut } : { from: '9999-12-31' });
   const recent = cut ? fullDays : head;
   const { status } = useSync();
@@ -97,13 +118,18 @@ export default function HomeScreen() {
   const totals = useMemo(() => {
     let inP = 0;
     let outP = 0;
+    if (filtered) {
+      const f = filterTotal(filterEntries);
+      return { inP: f.inRupees, outP: f.outRupees };
+    }
     for (const e of trendEntries) if (e.occurredDate === today) e.type === 'income' ? (inP += e.amountRupees) : (outP += e.amountRupees);
     return { inP, outP };
-  }, [trendEntries, today]);
+  }, [filtered, filterEntries, trendEntries, today]);
   const trend = useMemo(() => dailySpend(trendEntries, today, TREND_DAYS), [trendEntries, today]);
 
-  // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking is off.
-  const transfers = useLiveTransfers(settings.potsEnabled && !todayType ? { from: cut } : { from: '9999-12-31' });
+  // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking
+  // is off or a filter is on (a transfer has no type or category).
+  const transfers = useLiveTransfers(settings.potsEnabled && !todayType && !filtered ? { from: cut } : { from: '9999-12-31' });
   const [expanded, toggle] = useExpanded();
   const rows = useMemo<Row[]>(() => groupRows(dayRows(recent, transfers), expanded), [recent, transfers, expanded]);
   const { openMoveMoney } = useMoveMoney();
@@ -113,6 +139,14 @@ export default function HomeScreen() {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
     return prefix ? `${prefix} · ${dayShort(date, t)}` : dayShort(date, t);
   }, [today, t]);
+
+  // Each active filter part as a removable chip; removing the last one turns the filter off.
+  const chips: { key: string; label: string; remove: (f: EntryFilter) => EntryFilter }[] = [];
+  if (filter.type) chips.push({ key: 'type', label: t(`add.${filter.type}`), remove: (f) => ({ ...f, type: undefined }) });
+  for (const id of filter.categoryIds ?? []) {
+    const c = cats.get(id);
+    if (c) chips.push({ key: id, label: presetName('category', c), remove: (f) => ({ ...f, categoryIds: f.categoryIds?.filter((x) => x !== id) }) });
+  }
 
   const skeleton = useShowSkeleton();
   const entering = FadeIn.duration(duration(MOTION.base));
@@ -144,9 +178,25 @@ export default function HomeScreen() {
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
       <View style={styles.cards}>
-        <TodayCard label={`${t('home.today')} · ${t('home.in')}`} rupees={totals.inP} type="income" theme={theme} selected={todayType === 'income'} onPress={toggleToday} />
-        <TodayCard label={`${t('home.today')} · ${t('home.out')}`} rupees={totals.outP} type="expense" theme={theme} selected={todayType === 'expense'} onPress={toggleToday} />
+        <TodayCard label={filtered ? t('home.in') : `${t('home.today')} · ${t('home.in')}`} rupees={totals.inP} type="income" theme={theme}
+          selected={(filtered ? filter.type : todayType) === 'income'} dim={filtered && !totals.inP} onPress={toggleToday} />
+        <TodayCard label={filtered ? t('home.out') : `${t('home.today')} · ${t('home.out')}`} rupees={totals.outP} type="expense" theme={theme}
+          selected={(filtered ? filter.type : todayType) === 'expense'} dim={filtered && !totals.outP} onPress={toggleToday} />
       </View>
+      {filtered && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {chips.map((c) => (
+            <TouchableRipple key={c.key} borderless accessibilityRole="button" accessibilityLabel={t('search.removeFilter', { name: c.label })}
+              onPress={() => { haptic('selection'); setFilter(c.remove); }}
+              style={[styles.chip, { borderColor: colors.primary, backgroundColor: colors.primaryContainer }]}>
+              <View style={styles.chipIn}>
+                <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.semibold, fontSize: 13 }}>{c.label}</Text>
+                <MaterialCommunityIcons name="close" size={16} color={colors.onPrimaryContainer} />
+              </View>
+            </TouchableRipple>
+          ))}
+        </ScrollView>
+      )}
       {overall && (
         <BudgetBar compact label={t('budgets.month')} spentRupees={overallSpent} limitRupees={overall.limitRupees} />
       )}
@@ -165,6 +215,12 @@ export default function HomeScreen() {
                 iconColor={status === 'error' ? colors.expense : colors.ink}
                 accessibilityLabel={t('home.backupStatus', { status: syncLabel })}
                 onPress={() => router.navigate('/settings')}
+              />
+              <IconButton
+                icon={filtered ? 'filter' : 'filter-outline'}
+                iconColor={filtered ? colors.primary : colors.ink}
+                accessibilityLabel={filtered ? t('search.filtersActive', { count: chips.length }) : t('search.filters')}
+                onPress={() => filterSheet.current?.present()}
               />
               <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
             </View>
@@ -205,7 +261,7 @@ export default function HomeScreen() {
               </TouchableRipple>
             </View>
           ) : null}
-          ListEmptyComponent={<LedgerEmpty title={t('home.empty')} hint={t('home.emptyHint')} />}
+          ListEmptyComponent={filtered ? <LedgerEmpty title={t('search.empty')} /> : <LedgerEmpty title={t('home.empty')} hint={t('home.emptyHint')} />}
           renderItem={({ item }) =>
             item.kind === 'day' ? (
               <DayHeader label={dayLabel(item.date)} net={item.net} />
@@ -229,12 +285,13 @@ export default function HomeScreen() {
         />
       )}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
+      <FilterSheet ref={filterSheet} filter={filter} onApply={applyFilter} categoriesOnly />
     </View>
   );
 }
 
-function TodayCard({ label, rupees, type, theme, selected, onPress }: {
-  label: string; rupees: number; type: EntryType; theme: AppTheme; selected: boolean; onPress: (t: EntryType) => void;
+function TodayCard({ label, rupees, type, theme, selected, dim, onPress }: {
+  label: string; rupees: number; type: EntryType; theme: AppTheme; selected: boolean; dim: boolean; onPress: (t: EntryType) => void;
 }) {
   const { colors, font } = theme;
   const accent = type === 'income' ? colors.income : colors.expense;
@@ -248,7 +305,8 @@ function TodayCard({ label, rupees, type, theme, selected, onPress }: {
     >
       <View style={styles.cardIn}>
         <Text style={[styles.caps, { color: selected ? accent : colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
-        <AnimatedAmount rupees={rupees} type={type} prefix={type === 'expense' ? '−' : ''} style={styles.cardAmount} />
+        {/* Filter on but nothing of this type matches: a grey ₹0. */}
+        <AnimatedAmount rupees={rupees} type={type} prefix={type === 'expense' && !dim ? '−' : ''} style={dim ? { ...styles.cardAmount, color: colors.muted } : styles.cardAmount} />
       </View>
     </TouchableRipple>
   );
@@ -266,6 +324,9 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 },
   cardIn: { gap: 8 },
   cardAmount: { fontSize: 19 },
+  chips: { gap: 8 },
+  chip: { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: RADIUS.chip, borderWidth: 1, justifyContent: 'center' },
+  chipIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
   listPad: { paddingBottom: 96 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },

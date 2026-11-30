@@ -22,7 +22,8 @@ import { Pill } from '../ui/Pill';
 import { Segmented } from '../ui/Segmented';
 import { WhenPicker } from './WhenPicker';
 
-type Props = { filter: EntryFilter; onApply: (f: EntryFilter) => void };
+/** categoriesOnly: just type + categories (Home's filter). */
+type Props = { filter: EntryFilter; onApply: (f: EntryFilter) => void; categoriesOnly?: boolean };
 
 const toggle = (ids: string[] | undefined, id: string) => {
   const s = new Set(ids);
@@ -30,8 +31,8 @@ const toggle = (ids: string[] | undefined, id: string) => {
   return [...s];
 };
 
-/** Filter editor for Search. Keeps a draft; nothing changes until Apply. */
-export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSheet({ filter, onApply }, ref) {
+/** Filter editor for Search and Home. Keeps a draft; nothing changes until Apply. */
+export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSheet({ filter, onApply, categoriesOnly }, ref) {
   const { colors } = useT();
   const { duration } = useMotion();
   const [openCount, setOpenCount] = useState(0);
@@ -43,7 +44,7 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
   return (
     <BottomSheetModal
       ref={ref}
-      snapPoints={['85%']}
+      snapPoints={[categoriesOnly ? '60%' : '85%']}
       enableDynamicSizing={false}
       enablePanDownToClose
       animationConfigs={animationConfigs}
@@ -53,12 +54,12 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
       onDismiss={() => setOpenCount((n) => n + 1)}
     >
       {/* Fresh draft per open, starting from the live filter. */}
-      <Draft key={openCount} filter={filter} onApply={(f) => { onApply(f); (ref as { current: BottomSheetModal | null }).current?.dismiss(); }} />
+      <Draft key={openCount} filter={filter} categoriesOnly={categoriesOnly} onApply={(f) => { onApply(f); (ref as { current: BottomSheetModal | null }).current?.dismiss(); }} />
     </BottomSheetModal>
   );
 });
 
-function Draft({ filter, onApply }: Props) {
+function Draft({ filter, onApply, categoriesOnly }: Props) {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const cats = useLiveCategories();
@@ -129,6 +130,7 @@ function Draft({ filter, onApply }: Props) {
           <Pill key={c.id} icon={c.icon} label={presetName('category', c)} selected={catIds.includes(c.id)} onPress={() => setCatIds((s) => toggle(s, c.id))} />
         ))}
       </View>
+      {!categoriesOnly && (<>
       <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.paymentMode')}</Text>
       {/* Cash vs Online (#19): a shortcut that selects every mode in the pot, deleted ones included. */}
       {potsOn && (
@@ -161,6 +163,7 @@ function Draft({ filter, onApply }: Props) {
         {amountInput(t('search.max'), max, setMax)}
       </View>
       <HelperText type="error" visible={badAmount}>{t('search.badAmount')}</HelperText>
+      </>)}
       <View style={styles.row}>
         <ActionButton tone="outline" style={styles.flex} onPress={reset}>{t('search.reset')}</ActionButton>
         <ActionButton style={styles.flex} disabled={badAmount} onPress={apply}>{t('search.apply')}</ActionButton>
