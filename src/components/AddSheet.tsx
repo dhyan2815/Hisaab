@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
@@ -19,9 +19,13 @@ import { addDays, formatISTDate, formatISTTime } from '../lib/dates';
 import { latestAllowed } from '../domain/when';
 import { formatINR, groupInput, rupeesToInput, parseRupees } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
-import { recentNotes } from '../domain/notes';
+import { parseHiddenNotes, recentNotes } from '../domain/notes';
+import { hideRecentNote } from '../db/repo/settings';
+import { useKeyboardInset } from '../ui/keyboard';
 import { defaultModeId, pickableIds, usableFavorites } from '../domain/presets';
-import { useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLiveFavorites, useLivePaymentModesWithDeleted } from '../state/DbProvider';
+import {
+  useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLiveFavorites, useLivePaymentModesWithDeleted, useLiveSettings,
+} from '../state/DbProvider';
 import { useISTToday } from '../state/useISTToday';
 import { Pill } from '../ui/Pill';
 import { useT } from '../theme/theme';
@@ -181,7 +185,11 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const usage = useMemo(() => usageCounts(recent), [recent]);
   const topCats = useMemo(() => topCategories(cats, usage, selectedCat), [cats, usage, selectedCat]);
   const pickerCats = useMemo(() => [...topCats, ...cats.filter((c) => !topCats.includes(c))], [topCats, cats]);
-  const notes = useMemo(() => recentNotes(recent, NOTE_LIST), [recent]);
+  const { hiddenNotes } = useLiveSettings();
+  const notes = useMemo(() => recentNotes(recent, NOTE_LIST, parseHiddenNotes(hiddenNotes)), [recent, hiddenNotes]);
+  // ✕ on a recent note asks first, then hides it from Recent (entries keep it; it returns if used again).
+  const [hideAsk, setHideAsk] = useState<string | null>(null);
+  const askHide = useCallback((n: string) => { haptic('selection'); setHideAsk(n); }, []);
   const catRef = useRef<BottomSheetModal>(null);
   const modeRef = useRef<BottomSheetModal>(null);
 
@@ -238,10 +246,10 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const card = { backgroundColor: colors.container, borderColor: colors.hairline };
 
   // Quick fill: Repeat last and favorites pre-fill the whole entry; recent notes fill only the note.
-  const quick: { key: string; icon: string; label: string; onPress: () => void }[] = [];
+  const quick: { key: string; icon: string; label: string; onPress: () => void; onClose?: () => void }[] = [];
   if (!editing && repeatable && last) quick.push({ key: 'last', icon: 'repeat', label: t('add.repeatLast'), onPress: () => prefill({ ...last, occurredAt: new Date() }) });
   if (!editing) for (const f of favs) quick.push({ key: f.id, icon: 'star-outline', label: `${f.label} ${formatINR(f.amountRupees)}`, onPress: () => prefill(entryFromFavorite(f, new Date())) });
-  for (const n of notes) if (n.note !== note.trim()) quick.push({ key: `n${n.note}`, icon: 'history', label: n.note, onPress: () => setNote(n.note) });
+  for (const n of notes) if (n.note !== note.trim()) quick.push({ key: `n${n.note}`, icon: 'history', label: n.note, onPress: () => setNote(n.note), onClose: () => askHide(n.note) });
 
   const row = (icon: Icon, avatar: { bg: string; fg: string }, label: string, value: string, onPress: () => void, last = false, flash = 0) => (
     <TouchableRipple accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
@@ -367,7 +375,8 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         {!writing && quick.length > 0 && (
           <View style={styles.chips}>
             {quick.slice(0, QUICK_CHIPS).map((q) => (
-              <Pill key={q.key} icon={q.icon} label={q.label} onPress={q.onPress} style={styles.chip} />
+              <Pill key={q.key} icon={q.icon} label={q.label} onPress={q.onPress} style={styles.chip}
+                onClose={q.onClose} closeLabel={t('add.hideNoteA11y', { note: q.label })} />
             ))}
           </View>
         )}
@@ -386,6 +395,8 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
                 <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 12 }}>
                   {n.date === today ? t('home.today') : n.date === addDays(today, -1) ? t('home.yesterday') : dayMonth(n.date, t)}
                 </Text>
+                <IconButton icon="close" size={16} iconColor={colors.muted} style={styles.noteX}
+                  accessibilityLabel={t('add.hideNoteA11y', { note: n.note })} onPress={() => askHide(n.note)} />
               </View>
             </TouchableRipple>
           ))}
@@ -412,7 +423,30 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         </View>
       )}
       {pickers}
+      <HideNoteDialog note={hideAsk} onDismiss={() => setHideAsk(null)}
+        onConfirm={() => { if (hideAsk) hideRecentNote(db, userId, hideAsk); haptic('light'); setHideAsk(null); }} />
     </BottomSheetView>
+  );
+}
+
+/** "Remove 'chai' from recent?" — a Paper dialog above the Add sheet, lifted clear of the keyboard. */
+function HideNoteDialog({ note, onConfirm, onDismiss }: { note: string | null; onConfirm: () => void; onDismiss: () => void }) {
+  const { t } = useTranslation();
+  const { colors, font } = useT();
+  const kb = useKeyboardInset();
+  return (
+    <Portal>
+      <Dialog visible={!!note} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+        <Dialog.Title>{t('add.hideNoteTitle', { note: note ?? '' })}</Dialog.Title>
+        <Dialog.Content>
+          <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 22 }}>{t('add.hideNoteBody')}</Text>
+        </Dialog.Content>
+        <Dialog.Actions>
+          <Button onPress={onDismiss}>{t('common.cancel')}</Button>
+          <Button textColor={colors.expense} onPress={onConfirm}>{t('add.hideNote')}</Button>
+        </Dialog.Actions>
+      </Dialog>
+    </Portal>
   );
 }
 
@@ -448,4 +482,6 @@ const styles = StyleSheet.create({
   done: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.button },
   listHead: { marginTop: 4, marginBottom: 2 },
   noteRow: { paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  noteX: { margin: 0, width: 28, height: 28 },
+  dialog: { borderRadius: RADIUS.dialog, borderWidth: 1 },
 });

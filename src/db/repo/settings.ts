@@ -3,6 +3,7 @@ import { settings, type Settings } from '../schema';
 import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { presetId } from '../../lib/ids';
+import { hideNoteJson } from '../../domain/notes';
 
 export type { Settings };
 export type SettingsPatch = Partial<Omit<Settings, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'dirty'>>;
@@ -32,4 +33,9 @@ export function updateSettings(db: AppDb, userId: string, patch: SettingsPatch):
   check(patch);
   const { id } = getSettings(db, userId);
   return db.update(settings).set({ ...patch, updatedAt: nowIso(), dirty: 1 }).where(eq(settings.id, id)).returning().get();
+}
+
+/** Hides `note` from Recent in the Add sheet (entries keep it); synced with the settings row. */
+export function hideRecentNote(db: AppDb, userId: string, note: string): Settings {
+  return updateSettings(db, userId, { hiddenNotes: hideNoteJson(getSettings(db, userId).hiddenNotes, note, nowIso()) });
 }

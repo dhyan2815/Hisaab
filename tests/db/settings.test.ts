@@ -1,4 +1,4 @@
-import { getSettings, updateSettings } from '../../src/db/repo/settings';
+import { getSettings, hideRecentNote, updateSettings } from '../../src/db/repo/settings';
 import { settings } from '../../src/db/schema';
 import { presetId } from '../../src/lib/ids';
 import { createTestDb } from './testDb';
@@ -25,6 +25,14 @@ test('updateSettings patches, bumps updatedAt, marks dirty', () => {
   expect(s).toMatchObject({ theme: 'dark', balanceEnabled: 1, openingBalanceRupees: 50000, balanceStartDate: '2026-11-01', dirty: 1 });
   expect(s.updatedAt > before.updatedAt).toBe(true);
   expect(getSettings(db, 'u1').theme).toBe('dark');
+});
+
+test('hideRecentNote stores lowercased notes with the hide time and marks dirty', () => {
+  jest.useFakeTimers({ now: new Date('2026-11-30T10:00:00Z') });
+  hideRecentNote(db, 'u1', 'Chai');
+  const s = hideRecentNote(db, 'u1', ' Petrol ');
+  expect(JSON.parse(s.hiddenNotes!)).toEqual({ chai: '2026-11-30T10:00:00.000Z', petrol: '2026-11-30T10:00:00.000Z' });
+  expect(s.dirty).toBe(1);
 });
 
 test('rejects bad reminder time and non-integer opening balance', () => {

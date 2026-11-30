@@ -54,7 +54,11 @@
     "done": "Done",
     "notePrompt": "Add a note: what was it for?",
     "noteRecent": "Note · recent",
-    "recentNotes": "Recent notes"
+    "recentNotes": "Recent notes",
+    "hideNoteTitle": "Remove “{{note}}” from recent?",
+    "hideNoteBody": "Past entries keep this note. It comes back here if you use it again.",
+    "hideNote": "Remove",
+    "hideNoteA11y": "Remove {{note}} from recent notes"
   },
   "common": {
     "comingSoon": "Coming soon",

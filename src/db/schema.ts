@@ -135,6 +135,8 @@ export const settings = sqliteTable('settings', {
   cashStartDate: text(),
   onlineOpeningRupees: integer(),
   onlineStartDate: text(),
+  // Notes hidden from Recent in the Add sheet: JSON { "<lowercased note>": "<ISO hidden at>" }; null = none.
+  hiddenNotes: text(),
 });
 
 /**
