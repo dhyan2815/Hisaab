@@ -6,10 +6,13 @@ import { IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { useAddSheet } from '../../src/components/AddSheet';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
+import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { istMonthRange, mondayOffset } from '../../src/lib/dates';
 import { formatINRWhole } from '../../src/lib/money';
-import { useLiveEntries } from '../../src/state/DbProvider';
+import { useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
+import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
@@ -29,7 +32,13 @@ export default function CalendarScreen() {
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const { startDate, endDate } = istMonthRange(month);
-  const entries = useLiveEntries({ from: startDate, to: endDate });
+  // Cash vs Online (#19): narrows Earned, Spent, Balance and the heat-map to one pot.
+  const potsOn = !!useLiveSettings().potsEnabled;
+  const [potChoice, setPotChoice] = useState<PotChoice>('all');
+  const pot = potsOn ? potChoice : 'all';
+  const allModes = useLivePaymentModesWithDeleted();
+  const entries = useLiveEntries(applyPot({ from: startDate, to: endDate }, pot, allModes));
+  const balance = useBalanceAt(endDate, pot);
   const skeleton = useShowSkeleton();
 
   const { days, maxOut, total } = useMemo(() => {
@@ -51,7 +60,8 @@ export default function CalendarScreen() {
       {skeleton ? <Skeleton rows={6} /> : (
         <ScrollView contentContainerStyle={styles.body}>
           <MonthPicker month={month} onChange={setMonth} />
-          <MonthSummary money={total} />
+          {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
+          <MonthSummary money={total} balance={balance} />
           <View style={styles.gridWrap}>
             <View style={styles.grid}>
               {WEEKDAYS.map((d) => (

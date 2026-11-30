@@ -25,7 +25,9 @@
     "groupTitle_other": "{{name}} · {{count}} entries",
     "groupA11y": "{{name}}, {{count}} entries, {{amount}}, {{state}}",
     "expanded": "expanded",
-    "collapsed": "collapsed"
+    "collapsed": "collapsed",
+    "loadMore": "Load more",
+    "backToTop": "Back to top"
   },
   "add": {
     "expense": "Expense",
@@ -131,11 +133,11 @@
     "spent": "Spent",
     "new": "New",
     "earned": "Earned",
-    "saved": "Saved",
     "tapToSee": "Tap to see entries",
     "peak": "Peak {{amount}} · {{day}}",
     "avg": "Avg {{amount}}/day",
-    "edit": "Edit"
+    "edit": "Edit",
+    "balance": "Balance"
   },
   "search": {
     "title": "Search",

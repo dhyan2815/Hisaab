@@ -25,7 +25,9 @@
     "groupTitle_other": "{{name}} · {{count}} એન્ટ્રીઓ",
     "groupA11y": "{{name}}, {{count}} એન્ટ્રીઓ, {{amount}}, {{state}}",
     "expanded": "ખુલ્લું",
-    "collapsed": "બંધ"
+    "collapsed": "બંધ",
+    "loadMore": "વધુ બતાવો",
+    "backToTop": "ઉપર જાઓ"
   },
   "add": {
     "expense": "ખર્ચ",
@@ -131,11 +133,11 @@
     "spent": "ખર્ચ્યા",
     "new": "નવું",
     "earned": "કમાયા",
-    "saved": "બચત",
     "tapToSee": "એન્ટ્રીઓ જોવા દબાવો",
     "peak": "સૌથી વધુ {{amount}} · {{day}}",
     "avg": "સરેરાશ {{amount}}/દિવસ",
-    "edit": "બદલો"
+    "edit": "બદલો",
+    "balance": "બેલેન્સ"
   },
   "search": {
     "title": "શોધો",

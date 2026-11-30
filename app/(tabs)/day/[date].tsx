@@ -18,6 +18,7 @@ import {
   byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers,
 } from '../../../src/state/DbProvider';
 import { useISTToday } from '../../../src/state/useISTToday';
+import { useBalanceAt } from '../../../src/state/useBalanceAt';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
 import { AddFab } from '../../../src/ui/AddFab';
@@ -50,6 +51,8 @@ export default function DayScreen() {
   const { duration } = useMotion();
   const { openMoveMoney } = useMoveMoney();
   const totals = useMemo(() => (date ? dailyTotals(entries, date.slice(0, 7))[date] : undefined), [entries, date]);
+  // What you held at the end of this day; hidden when balance tracking is off or hadn't started yet.
+  const balance = useBalanceAt(date ?? NEVER.to);
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
 
@@ -100,6 +103,12 @@ export default function DayScreen() {
               <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.out')}</Text>
               <AnimatedAmount rupees={totals.outRupees} type="expense" prefix="−" style={styles.amount} />
             </View>
+            {balance !== null && (
+              <View style={[styles.total, styles.right]}>
+                <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>{t('reports.balance')}</Text>
+                <AnimatedAmount rupees={balance} type={balance < 0 ? 'expense' : undefined} style={styles.amount} />
+              </View>
+            )}
           </View>
         }
         ListEmptyComponent={<LedgerEmpty title={t('day.empty')} />}
@@ -128,6 +137,7 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 16, marginTop: 4, marginBottom: 10, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: RADIUS.card, borderWidth: 1 },
   tile: { width: 64, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   total: { flex: 1, gap: 6 },
+  right: { alignItems: 'flex-end' },
   label: { fontSize: 13 },
   amount: { fontSize: 22 },
 });
