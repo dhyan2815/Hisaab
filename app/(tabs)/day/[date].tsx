@@ -17,13 +17,11 @@ import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../.
 import {
   byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers,
 } from '../../../src/state/DbProvider';
-import { useISTToday } from '../../../src/state/useISTToday';
 import { useBalanceAt } from '../../../src/state/useBalanceAt';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
 import { AddFab } from '../../../src/ui/AddFab';
 import { AnimatedAmount } from '../../../src/ui/AnimatedAmount';
-import { mixHex } from '../../../src/ui/avatar';
 import { MOTION, useMotion } from '../../../src/ui/motion';
 import { HeaderTitle } from '../../../src/ui/header';
 import { LedgerEmpty } from '../../../src/ui/LedgerEmpty';
@@ -37,7 +35,6 @@ export default function DayScreen() {
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
-  const today = useISTToday();
   const { openAddSheet } = useAddSheet();
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
   // Including deleted: old entries keep their category's name and icon (#19).
@@ -64,7 +61,6 @@ export default function DayScreen() {
     );
   }
 
-  const isToday = date === today;
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen
@@ -85,16 +81,7 @@ export default function DayScreen() {
         contentContainerStyle={styles.listPad}
         ListHeaderComponent={
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
-            <View
-              accessibilityElementsHidden
-              style={[styles.tile, {
-                backgroundColor: totals.outRupees ? mixHex(colors.expense, colors.surface, 0.26) : colors.container,
-                borderColor: isToday ? colors.primary : colors.hairline,
-                borderWidth: isToday ? 2 : 1,
-              }]}
-            >
-              <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: font.num.bold, fontSize: 26 }}>{Number(date.slice(-2))}</Text>
-            </View>
+            {/* No date tile: the date is already the header title. */}
             <View style={styles.total}>
               <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.in')}</Text>
               <AnimatedAmount rupees={totals.inRupees} type="income" style={styles.amount} />
@@ -135,7 +122,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   listPad: { paddingBottom: 104 },
   card: { marginHorizontal: 16, marginTop: 4, marginBottom: 10, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: RADIUS.card, borderWidth: 1 },
-  tile: { width: 64, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   total: { flex: 1, gap: 6 },
   right: { alignItems: 'flex-end' },
   label: { fontSize: 13 },
