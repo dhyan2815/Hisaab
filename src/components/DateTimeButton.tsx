@@ -34,8 +34,8 @@ export function FlashText({ flash, color, style, children, numberOfLines }: {
  * `renderTrigger` replaces the trigger; its `flash` counter feeds a FlashText. `max` defaults to
  * now for date modes (no future); time-only mode has no limit.
  */
-export function DateTimeButton({ mode, value, onChange, max, icon, variant = 'pill', prefix, display, renderTrigger }: {
-  mode: WhenMode; value: Date; onChange: (d: Date) => void; max?: Date; icon?: string;
+export function DateTimeButton({ mode, value, onChange, max, title, icon, variant = 'pill', prefix, display, renderTrigger }: {
+  mode: WhenMode; value: Date; onChange: (d: Date) => void; max?: Date; title?: string; icon?: string;
   variant?: 'pill' | 'link'; prefix?: string; display?: string;
   renderTrigger?: (label: string, open: () => void, flash: number) => ReactNode;
 }) {
@@ -67,6 +67,7 @@ export function DateTimeButton({ mode, value, onChange, max, icon, variant = 'pi
         visible={open}
         mode={mode}
         value={value}
+        title={title}
         max={mode === 'time' ? undefined : (max ?? new Date())}
         onDismiss={() => setOpen(false)}
         onConfirm={(d) => { setOpen(false); setFlash((n) => n + 1); onChange(d); }}

@@ -126,6 +126,7 @@ export default function SettingsScreen() {
         {!!s.reminderEnabled && (
           <DateTimeButton
             mode="time"
+            title={t('settings.reminderTime')}
             value={istDateTime(today, s.reminderTime)}
             onChange={(d) => save({ reminderTime: toISTHourMinute(d) })}
             renderTrigger={(label, open) => <Row icon="clock-outline" title={t('settings.reminderTime')} value={label} onPress={open} />}

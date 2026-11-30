@@ -463,6 +463,7 @@
     "am": "AM",
     "pm": "PM",
     "future": "Can't be later than now",
+    "pickTime": "Pick time",
     "set": "Set",
     "ago": {
       "now": "now",

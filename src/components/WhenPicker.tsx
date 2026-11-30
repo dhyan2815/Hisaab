@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View, type AccessibilityActionEvent } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useKeyboardInset } from '../ui/keyboard';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import {
-  agoLabel, atTimeOnDay, dayChips, isFuture, latestAllowed, monthCells, offsetFromNow, withDay, withTime,
+  agoLabel, atTimeOnDay, dayChips, isFuture, latestAllowed, monthCells, offsetFromNow, stepClock, withDay, withTime,
 } from '../domain/when';
 import { dayMonth, monthLabel } from '../i18n';
 import { formatISTTime, nextMonth, prevMonth, toISTDate, toISTHourMinute, toISTMonth, weekdayKey } from '../lib/dates';
@@ -23,14 +24,16 @@ const MEALS = [['morning', '09:00'], ['lunch', '13:00'], ['dinner', '20:00']] as
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const SLIDE = 24;
 const RISE = 16;
+/** Vertical drag distance per clock step. */
+const NOTCH = 16;
 
 /**
  * The one date/time dialog (Midnight Ledger). IST throughout. `max` is the future limit; it is
  * never earlier than the moment the dialog opened, so a stale "now" from the caller can't block
- * the present minute. No `max` = no limit (time-only mode).
+ * the present minute. No `max` = no limit (time-only mode). `title` heads time-only mode.
  */
-export function WhenPicker({ visible, mode, value, max, onConfirm, onDismiss }: {
-  visible: boolean; mode: WhenMode; value: Date; max?: Date; onConfirm: (d: Date) => void; onDismiss: () => void;
+export function WhenPicker({ visible, mode, value, max, title, onConfirm, onDismiss }: {
+  visible: boolean; mode: WhenMode; value: Date; max?: Date; title?: string; onConfirm: (d: Date) => void; onDismiss: () => void;
 }) {
   const { colors } = useT();
   const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
@@ -38,14 +41,14 @@ export function WhenPicker({ visible, mode, value, max, onConfirm, onDismiss }: 
     <Portal>
       <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline, backgroundColor: colors.surface }]}>
         {/* Paper unmounts the body after the dialog hides, so every open starts fresh from `value`. */}
-        <Body mode={mode} value={value} max={max} onConfirm={onConfirm} onDismiss={onDismiss} />
+        <Body mode={mode} value={value} max={max} title={title} onConfirm={onConfirm} onDismiss={onDismiss} />
       </Dialog>
     </Portal>
   );
 }
 
-function Body({ mode, value, max, onConfirm, onDismiss }: {
-  mode: WhenMode; value: Date; max?: Date; onConfirm: (d: Date) => void; onDismiss: () => void;
+function Body({ mode, value, max, title, onConfirm, onDismiss }: {
+  mode: WhenMode; value: Date; max?: Date; title?: string; onConfirm: (d: Date) => void; onDismiss: () => void;
 }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
@@ -55,7 +58,9 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
   const limitYmd = limit && toISTDate(limit);
   const today = toISTDate(now);
 
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraftState] = useState(value);
+  const draftRef = useRef(value); // drag steps can land several per frame; read the latest, not the render's
+  const setDraft = (d: Date) => { draftRef.current = d; setDraftState(d); };
   const [tab, setTab] = useState<Tab>(mode === 'time' ? 'time' : 'date');
   const [month, setMonth] = useState(() => toISTMonth(value));
   const [hh, setHh] = useState(() => h12Text(value));
@@ -83,11 +88,28 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
 
   // Shake the clock row whenever the value becomes future.
   const shake = useSharedValue(0);
-  useEffect(() => {
-    if (!future || reduce) return;
+  const doShake = () => {
+    if (reduce) return;
     const step = { duration: MOTION.fast / 3, easing: EASE };
     shake.value = withSequence(withTiming(-8, step), withTiming(8, step), withTiming(-4, step), withTiming(0, step));
-  }, [future, reduce, shake]);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (future) doShake(); }, [future]);
+
+  /** One drag/a11y step on a clock field. Stops at the future limit (one warning per drag). */
+  const blocked = useRef(false);
+  const step = (field: 'h' | 'm', delta: number) => {
+    const d = draftRef.current;
+    const [H, M] = toISTHourMinute(d).split(':').map(Number);
+    const next = stepClock(field, H % 12 || 12, M, delta);
+    const res = withTime(d, next.h12, next.min, H >= 12, limit);
+    if (res.future) {
+      if (!blocked.current) { blocked.current = true; haptic('warning'); doShake(); }
+      return;
+    }
+    haptic('selection');
+    apply(res.value);
+  };
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
 
   // Open: scale 0.94 → 1 with a small rise.
@@ -120,7 +142,7 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
   const dayName = (ymd: string) => t(`calendar.weekday.${weekdayKey(ymd)}`);
   const dYmd = toISTDate(draft);
   const header =
-    mode === 'time' ? formatISTTime(draft)
+    mode === 'time' ? (title ?? t('when.pickTime'))
     : mode === 'date' ? `${dayName(dYmd)}, ${dayMonth(dYmd)} ${dYmd.slice(0, 4)}`
     : `${dayName(dYmd)}, ${dayMonth(dYmd)} · ${formatISTTime(draft)}`;
   const ago = agoLabel(now, draft);
@@ -134,7 +156,7 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
   return (
     <Animated.View style={openStyle}>
       <View style={styles.header}>
-        <Text accessibilityLiveRegion="polite" style={[ink, { fontSize: 22 }]}>{header}</Text>
+        <Text accessibilityLiveRegion="polite" style={[ink, { fontSize: mode === 'time' ? 18 : 22 }]}>{header}</Text>
         {mode === 'datetime' && <Text style={[muted, { fontSize: 13 }]}>{t(`when.ago.${ago.key}`, { count: ago.count })}</Text>}
       </View>
 
@@ -192,7 +214,7 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
         ) : (
           <>
             {mode === 'datetime' && (
-              <View style={styles.wrapChips}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.timeChips} keyboardShouldPersistTaps="handled">
                 <Pill label={t('when.now')} onPress={() => apply(now)} />
                 {OFFSETS.map((min) => (
                   <Pill key={min} onPress={() => apply(offsetFromNow(now, min))}
@@ -201,37 +223,45 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
                 {MEALS.map(([k, hhmm]) => (
                   <Pill key={k} label={t(`when.meal.${k}`)} onPress={() => apply(atTimeOnDay(draft, hhmm))} />
                 ))}
-              </View>
+              </ScrollView>
             )}
             <Animated.View style={[styles.clock, shakeStyle]}>
-              <TextInput
+              <ClockField
                 value={hh}
-                accessibilityLabel={t('when.hour')}
-                keyboardType="number-pad"
-                maxLength={2}
-                selectTextOnFocus
+                label={t('when.hour')}
+                error={future}
+                onStep={(n) => step('h', n)}
+                onDragStart={() => { blocked.current = false; }}
                 onChangeText={(v) => {
                   const d = v.replace(/\D/g, '');
                   setHh(d);
                   typed(d, mm, pm);
                   if (d.length === 2 || /^[2-9]$/.test(d)) minRef.current?.focus();
                 }}
-                style={[styles.field, ink, { borderColor: future ? colors.expense : colors.outline, backgroundColor: colors.container }]}
               />
-              <Text style={[ink, { fontSize: 28 }]}>:</Text>
-              <TextInput
-                ref={minRef}
+              <Text style={[ink, styles.colon]}>:</Text>
+              <ClockField
+                inputRef={minRef}
                 value={mm}
-                accessibilityLabel={t('when.minute')}
-                keyboardType="number-pad"
-                maxLength={2}
-                selectTextOnFocus
+                label={t('when.minute')}
+                error={future}
+                onStep={(n) => step('m', n)}
+                onDragStart={() => { blocked.current = false; }}
                 onChangeText={(v) => { const d = v.replace(/\D/g, ''); setMm(d); typed(hh, d, pm); }}
-                style={[styles.field, ink, { borderColor: future ? colors.expense : colors.outline, backgroundColor: colors.container }]}
               />
-              <View style={styles.ampm}>
-                <Pill label={t('when.am')} selected={!pm} onPress={() => { setPm(false); typed(hh, mm, false); }} />
-                <Pill label={t('when.pm')} selected={pm} onPress={() => { setPm(true); typed(hh, mm, true); }} />
+              <View accessibilityRole="radiogroup" style={[styles.seg, { borderColor: colors.outline, backgroundColor: colors.container }]}>
+                {([false, true] as const).map((isPm) => {
+                  const on = pm === isPm;
+                  return (
+                    <TouchableRipple key={String(isPm)} borderless accessibilityRole="radio" accessibilityState={{ selected: on }}
+                      onPress={() => { if (on) return; haptic('selection'); setPm(isPm); typed(hh, mm, isPm); }}
+                      style={[styles.segItem, on && { backgroundColor: colors.primary }]}>
+                      <Text style={{ color: on ? colors.onPrimary : colors.ink, fontFamily: on ? font.bold : font.medium, fontSize: 14 }}>
+                        {t(isPm ? 'when.pm' : 'when.am')}
+                      </Text>
+                    </TouchableRipple>
+                  );
+                })}
               </View>
             </Animated.View>
           </>
@@ -244,6 +274,53 @@ function Body({ mode, value, max, onConfirm, onDismiss }: {
         <Button mode="contained" disabled={future || !timeValid} onPress={set} style={{ borderRadius: RADIUS.button }}>{t('when.set')}</Button>
       </Dialog.Actions>
     </Animated.View>
+  );
+}
+
+/**
+ * A typed hour/minute box. Tap to type; drag up/down to step it one notch per 16 dp. Also an
+ * adjustable for screen readers (swipe up/down).
+ */
+function ClockField({ value, label, error, inputRef, onChangeText, onStep, onDragStart }: {
+  value: string; label: string; error: boolean; inputRef?: Ref<ComponentRef<typeof TextInput>>;
+  onChangeText: (v: string) => void; onStep: (delta: number) => void; onDragStart: () => void;
+}) {
+  const { colors, font } = useT();
+  const last = useRef(0);
+  // Plain JS callbacks (runOnJS): each step sets React state, so nothing needs the UI thread.
+  const onActivate = () => { last.current = 0; onDragStart(); };
+  const onUpdate = (e: { translationY: number }) => {
+    const target = Math.round(-e.translationY / NOTCH);
+    while (last.current !== target) {
+      const d = target > last.current ? 1 : -1;
+      last.current += d;
+      onStep(d);
+    }
+  };
+  // A small vertical move activates; a tap or sideways move leaves the touch to the TextInput.
+  const pan = usePanGesture({ runOnJS: true, activeOffsetY: [-8, 8], failOffsetX: [-24, 24], onActivate, onUpdate });
+  const onA11y = (e: AccessibilityActionEvent) => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1);
+  return (
+    <View style={styles.fieldWrap}>
+      <GestureDetector gesture={pan}>
+        <View>
+          <TextInput
+            ref={inputRef}
+            value={value}
+            accessibilityLabel={label}
+            accessibilityRole="adjustable"
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={onA11y}
+            keyboardType="number-pad"
+            maxLength={2}
+            selectTextOnFocus
+            onChangeText={onChangeText}
+            style={[styles.field, { color: colors.ink, fontFamily: font.semibold, borderColor: error ? colors.expense : colors.outline, backgroundColor: colors.container }]}
+          />
+        </View>
+      </GestureDetector>
+      <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 12 }}>{label}</Text>
+    </View>
   );
 }
 
@@ -276,18 +353,22 @@ const h12Text = (d: Date) => String(Number(toISTHourMinute(d).slice(0, 2)) % 12 
 
 const styles = StyleSheet.create({
   dialog: { borderRadius: RADIUS.dialog, borderWidth: 1, maxHeight: '92%' },
-  header: { paddingHorizontal: 24, gap: 2 },
+  // Paper's first-child top padding doesn't reach through <Body>, so the header carries its own.
+  header: { paddingHorizontal: 24, paddingTop: 24, gap: 2 },
   tabs: { flexDirection: 'row', marginHorizontal: 24, marginTop: 16, padding: 4, borderRadius: RADIUS.button, borderWidth: StyleSheet.hairlineWidth },
   indicator: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: RADIUS.button },
   tab: { flex: 1, height: 36, borderRadius: RADIUS.button, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 24, paddingTop: 16 },
   chips: { gap: 8, paddingBottom: 4 },
-  wrapChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  timeChips: { marginBottom: 12, flexGrow: 0 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
   day: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  clock: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  field: { width: 64, height: 56, borderWidth: 1, borderRadius: RADIUS.button, textAlign: 'center', fontSize: 28 },
-  ampm: { gap: 6, marginLeft: 8 },
+  clock: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 6, paddingVertical: 8 },
+  fieldWrap: { alignItems: 'center', gap: 6 },
+  field: { width: 72, height: 60, borderWidth: 1, borderRadius: RADIUS.button, textAlign: 'center', fontSize: 30, fontVariant: ['tabular-nums'], padding: 0 },
+  colon: { fontSize: 28, height: 60, lineHeight: 60 },
+  seg: { flexDirection: 'row', height: 60, marginLeft: 10, padding: 4, borderWidth: 1, borderRadius: RADIUS.button },
+  segItem: { width: 44, borderRadius: RADIUS.button, alignItems: 'center', justifyContent: 'center' },
 });

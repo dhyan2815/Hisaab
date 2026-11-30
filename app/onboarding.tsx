@@ -246,6 +246,7 @@ export default function Onboarding() {
         {heading(t('onboarding.reminder'), t('onboarding.reminderHint'))}
         <DateTimeButton
           mode="time"
+          title={t('settings.reminderTime')}
           value={at}
           onChange={(d) => save({ reminderTime: toISTHourMinute(d) })}
           renderTrigger={(label, open) => (

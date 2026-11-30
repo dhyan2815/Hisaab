@@ -1,6 +1,6 @@
 import { toISTDate, toISTHourMinute } from '../../src/lib/dates';
 import {
-  agoLabel, atTimeOnDay, dayChips, isFuture, latestAllowed, monthCells, offsetFromNow, withDay, withTime,
+  agoLabel, atTimeOnDay, dayChips, isFuture, latestAllowed, monthCells, offsetFromNow, stepClock, withDay, withTime,
 } from '../../src/domain/when';
 
 // 2026-11-30 23:50 IST = 18:20 UTC; the device clock is UTC (tests/setup.ts).
@@ -85,4 +85,13 @@ test('ago label', () => {
   expect(agoLabel(now, offsetFromNow(now, 45))).toEqual({ key: 'minutes', count: 45 });
   expect(agoLabel(now, offsetFromNow(now, 125))).toEqual({ key: 'hours', count: 2 });
   expect(agoLabel(now, offsetFromNow(now, 3 * 1440 + 10))).toEqual({ key: 'days', count: 3 });
+});
+
+test('stepClock wraps each field on its own, no carry', () => {
+  expect(stepClock('h', 12, 5, 1)).toEqual({ h12: 1, min: 5 });
+  expect(stepClock('h', 1, 5, -1)).toEqual({ h12: 12, min: 5 });
+  expect(stepClock('h', 11, 5, 1)).toEqual({ h12: 12, min: 5 });
+  expect(stepClock('m', 9, 59, 1)).toEqual({ h12: 9, min: 0 });
+  expect(stepClock('m', 9, 0, -1)).toEqual({ h12: 9, min: 59 });
+  expect(stepClock('m', 9, 30, 1)).toEqual({ h12: 9, min: 31 });
 });

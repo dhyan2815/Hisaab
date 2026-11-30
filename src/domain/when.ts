@@ -32,6 +32,13 @@ export function withTime(picked: Date, h12: number, min: number, pm: boolean, ma
 
 export const isFuture = isAfter;
 
+/** One drag notch on the clock: hour wraps 12↔1, minute wraps 59↔00, no carry, AM/PM untouched. */
+export function stepClock(field: 'h' | 'm', h12: number, min: number, delta: number): { h12: number; min: number } {
+  return field === 'h'
+    ? { h12: (((h12 - 1 + delta) % 12) + 12) % 12 + 1, min }
+    : { h12, min: (((min + delta) % 60) + 60) % 60 };
+}
+
 export type DayChip = { ymd: string; kind: 'today' | 'yesterday' | WeekdayKey };
 
 /** Today, Yesterday, then the 5 earlier weekdays. */
