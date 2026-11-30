@@ -135,7 +135,8 @@ create table settings (
   cash_opening_rupees bigint,
   cash_start_date text check (cash_start_date ~ '^\d{4}-\d\d-\d\d$'),
   online_opening_rupees bigint,
-  online_start_date text check (online_start_date ~ '^\d{4}-\d\d-\d\d$')
+  online_start_date text check (online_start_date ~ '^\d{4}-\d\d-\d\d$'),
+  hidden_notes text -- JSON {"<lowercased note>": "<ISO hidden at>"}: notes hidden from Recent in the Add sheet
 );
 
 -- #19 money moved between pots (ATM withdrawal = online → cash). Never income or spending.

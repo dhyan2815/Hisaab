@@ -20,7 +20,14 @@
     "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
     "spendTrend": "Spending over the last 14 days",
     "backupStatus": "{{status}} · open Settings",
-    "potSplit": "Cash {{cash}} · Online {{online}}"
+    "potSplit": "Cash {{cash}} · Online {{online}}",
+    "groupTitle_one": "{{name}} · {{count}} entry",
+    "groupTitle_other": "{{name}} · {{count}} entries",
+    "groupA11y": "{{name}}, {{count}} entries, {{amount}}, {{state}}",
+    "expanded": "expanded",
+    "collapsed": "collapsed",
+    "loadMore": "Load more",
+    "backToTop": "Back to top"
   },
   "add": {
     "expense": "Expense",
@@ -47,7 +54,11 @@
     "done": "Done",
     "notePrompt": "Add a note: what was it for?",
     "noteRecent": "Note · recent",
-    "recentNotes": "Recent notes"
+    "recentNotes": "Recent notes",
+    "hideNoteTitle": "Remove “{{note}}” from recent?",
+    "hideNoteBody": "Past entries keep this note. It comes back here if you use it again.",
+    "hideNote": "Remove",
+    "hideNoteA11y": "Remove {{note}} from recent notes"
   },
   "common": {
     "comingSoon": "Coming soon",
@@ -126,11 +137,11 @@
     "spent": "Spent",
     "new": "New",
     "earned": "Earned",
-    "saved": "Saved",
     "tapToSee": "Tap to see entries",
     "peak": "Peak {{amount}} · {{day}}",
     "avg": "Avg {{amount}}/day",
-    "edit": "Edit"
+    "edit": "Edit",
+    "balance": "Balance"
   },
   "search": {
     "title": "Search",
@@ -306,22 +317,6 @@
     "body": "Log today's expenses",
     "sub": "Takes under 10 seconds."
   },
-  "picker": {
-    "selectDate": "Select date",
-    "selectTime": "Select time",
-    "previous": "Previous",
-    "next": "Next",
-    "typeInDate": "Type in date",
-    "pickDateFromCalendar": "Pick date from calendar",
-    "close": "Close",
-    "hour": "Hour",
-    "minute": "Minute",
-    "dateIsDisabled": "Day is not allowed",
-    "badFormat": "Date format must be {{format}}",
-    "after": "Must be later than {{date}}",
-    "before": "Must be earlier than {{date}}",
-    "between": "Must be between {{start}} - {{end}}"
-  },
   "sync": {
     "title": "Backup",
     "never": "Not backed up yet",
@@ -343,7 +338,7 @@
     "needsInternet": "Needs internet: the cloud copy is deleted first."
   },
   "launch": {
-    "tagline": "Rupee-rupee ka hisaab"
+    "tagline": "Every rupee, in its place"
   },
   "export": {
     "title": "Export",
@@ -404,8 +399,8 @@
     "home": "Go to Home"
   },
   "signIn": {
-    "headline1": "Every rupee.",
-    "headline2": "Accounted for.",
+    "headline1": "Your money.",
+    "headline2": "Your hisaab.",
     "google": "Continue with Google",
     "note": "Your khata is backed up to your Google account, so a new phone gets it all back.",
     "failed": "Couldn't sign in. Check your internet and try again."
@@ -448,5 +443,32 @@
     "deleted": "Transfer deleted",
     "label": "{{from}} → {{to}}",
     "hint": "Not income or spending"
+  },
+  "when": {
+    "date": "Date",
+    "time": "Time",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "now": "Now",
+    "offsetMin": "−{{count}} min",
+    "offsetHour": "−{{count}} h",
+    "meal": {
+      "morning": "Morning 9 AM",
+      "lunch": "Lunch 1 PM",
+      "dinner": "Dinner 8 PM"
+    },
+    "hour": "Hour",
+    "minute": "Minute",
+    "am": "AM",
+    "pm": "PM",
+    "future": "Can't be later than now",
+    "set": "Set",
+    "ago": {
+      "now": "now",
+      "minutes": "{{count}} min ago",
+      "hours": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    }
   }
 }

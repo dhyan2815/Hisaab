@@ -7,22 +7,34 @@ import { formatINRWhole } from '../lib/money';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 
-/** Spent / Earned / Saved strip for a month (Calendar, Reports). Saved < 0 shows as a red minus. */
-export const MonthSummary = memo(function MonthSummary({ money }: { money: Money }) {
+const ALIGN = ['flex-start', 'center', 'flex-end'] as const;
+
+/**
+ * Earned / Spent / Balance strip for a month (Calendar, Reports). Balance is the closing balance
+ * (useBalanceAt); null hides the column (balance tracking off, or the month is before it began).
+ * The first column hugs the left edge, the last the right edge.
+ */
+export const MonthSummary = memo(function MonthSummary({ money, balance }: { money: Money; balance: number | null }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const saved = money.inRupees - money.outRupees;
-  const cell = (label: string, value: string, color: string) => (
-    <View style={styles.cell} accessible accessibilityLabel={`${label} ${value}`}>
-      <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{label}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.num, { color, fontFamily: font.num.bold }]}>{value}</Text>
-    </View>
-  );
+  const cells: [string, string, string][] = [
+    [t('reports.earned'), formatINRWhole(money.inRupees), colors.income],
+    [t('reports.spent'), formatINRWhole(money.outRupees), colors.expense],
+  ];
+  if (balance !== null) {
+    cells.push([t('reports.balance'), `${balance < 0 ? '−' : ''}${formatINRWhole(Math.abs(balance))}`, balance < 0 ? colors.expense : colors.ink]);
+  }
   return (
     <View style={[styles.strip, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
-      {cell(t('reports.spent'), formatINRWhole(money.outRupees), colors.expense)}
-      {cell(t('reports.earned'), formatINRWhole(money.inRupees), colors.income)}
-      {cell(t('reports.saved'), `${saved < 0 ? '−' : ''}${formatINRWhole(Math.abs(saved))}`, saved < 0 ? colors.expense : colors.ink)}
+      {cells.map(([label, value, color], i) => {
+        const align = i === 0 ? ALIGN[0] : i === cells.length - 1 ? ALIGN[2] : ALIGN[1];
+        return (
+          <View key={label} style={[styles.cell, { alignItems: align }]} accessible accessibilityLabel={`${label} ${value}`}>
+            <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.num, { color, fontFamily: font.num.bold }]}>{value}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 });

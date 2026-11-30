@@ -18,7 +18,7 @@ export const COLUMNS: Record<string, string[]> = {
   favorites: [...SYNC, 'label', 'type', 'amount_rupees', 'category_id', 'payment_mode_id', 'note', 'sort_order'],
   settings: [...SYNC, 'language', 'theme', 'balance_enabled', 'opening_balance_rupees', 'balance_start_date',
     'reminder_enabled', 'reminder_time', 'summary_enabled', 'onboarded', 'pots_enabled',
-    'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date'],
+    'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date', 'hidden_notes'],
 };
 
 /**
@@ -27,7 +27,7 @@ export const COLUMNS: Record<string, string[]> = {
  */
 export const KEEP_IF_MISSING: Record<string, string[]> = {
   payment_modes: ['pot'],
-  settings: ['pots_enabled', 'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date'],
+  settings: ['pots_enabled', 'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date', 'hidden_notes'],
 };
 
 export const PAGE = 1000;

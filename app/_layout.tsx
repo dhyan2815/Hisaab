@@ -8,13 +8,15 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
 import { MoveMoneyProvider } from '../src/components/MoveMoneySheet';
 import { LaunchOverlay } from '../src/components/LaunchOverlay';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
+import { useKeyboardInset } from '../src/ui/keyboard';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
 import { registerAfterWrite } from '../src/events/afterEntryWrite';
@@ -37,7 +39,8 @@ SplashScreen.preventAutoHideAsync();
 
 if (__DEV__) {
   // Jest runs on Node's ICU; this proves Hermes formats INR and honours Asia/Kolkata too.
-  if (formatINR(10000000) !== '₹1,00,000.00') console.error('Hermes Intl: INR format wrong', formatINR(10000000));
+  // Whole rupees: 1 crore, en-IN grouping, no decimals.
+  if (formatINR(10000000) !== '₹1,00,00,000') console.error('Hermes Intl: INR format wrong', formatINR(10000000));
   if (toISTDate(new Date('2026-11-28T18:31:00Z')) !== '2026-11-29') console.error('Hermes Intl: IST timezone ignored');
 }
 
@@ -144,10 +147,13 @@ function ThemedApp() {
           <BottomSheetModalProvider>
             <AddSheetProvider>
               <MoveMoneyProvider>
+              {/* Screens only: sheets and dialogs portal outside this and make room themselves. */}
+              <KeyboardRoom>
               <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               </Stack>
+              </KeyboardRoom>
               </MoveMoneyProvider>
             </AddSheetProvider>
           </BottomSheetModalProvider>
@@ -155,4 +161,13 @@ function ThemedApp() {
       </ThemeProvider>
     </PaperProvider>
   );
+}
+
+/**
+ * Edge-to-edge (Expo 58) never shrinks the window for the keyboard. Padding the screens by its
+ * height brings back "adjustResize": scroll views shrink and keep the focused field in view.
+ */
+function KeyboardRoom({ children }: { children: ReactNode }) {
+  const kb = useKeyboardInset();
+  return <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>;
 }

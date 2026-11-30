@@ -13,6 +13,7 @@ import { budgetProgress } from '../../src/domain/budgets';
 import { filterToParams } from '../../src/domain/filterParams';
 import { modeIdsForPot } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { categoryBreakdown, dailyTotals, filterTotal, monthlyTrend, monthVsMonth } from '../../src/domain/reports';
 import { dayMonth, monthShort, presetName } from '../../src/i18n';
 import { istMonthRange, lastNMonths, prevMonth } from '../../src/lib/dates';
@@ -41,6 +42,7 @@ export default function ReportsScreen() {
   const [potChoice, setPotChoice] = useState<PotChoice>('all');
   const pot = potsOn ? potChoice : 'all';
   const allModes = useLivePaymentModesWithDeleted();
+  const balance = useBalanceAt(istMonthRange(month).endDate, pot);
 
   // One query covers the 12-month trend, this month and last month.
   const months12 = lastNMonths(month, 12);
@@ -94,7 +96,7 @@ export default function ReportsScreen() {
         <ScrollView contentContainerStyle={styles.body}>
           <MonthPicker month={month} onChange={setMonth} />
           {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
-          <MonthSummary money={total} />
+          <MonthSummary money={total} balance={balance} />
 
           <Section title={t('reports.byCategory')} right={breakdown.length > 0 && accessory(t('reports.tapToSee'))}>
             <CategoryDonut

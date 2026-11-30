@@ -14,7 +14,8 @@ import type { Transfer } from '../db/schema';
 import { otherPot, transferInput } from '../domain/moveMoney';
 import type { Pot } from '../domain/pots';
 import { afterEntryWrite } from '../events/afterEntryWrite';
-import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../lib/dates';
+import { formatISTDate, formatISTTime } from '../lib/dates';
+import { latestAllowed } from '../domain/when';
 import { formatINR, groupInput, rupeesToInput } from '../lib/money';
 import { useDb } from '../state/DbProvider';
 import { useT } from '../theme/theme';
@@ -24,7 +25,6 @@ import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 import { Keypad } from './AmountKeypad';
 import { DateTimeButton } from './DateTimeButton';
-import { IstTimePicker } from './IstPickers';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { Pop } from '../ui/Pop';
 import { useUndoDelete } from './UndoSnackbar';
@@ -91,7 +91,6 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
   const [amount, setAmount] = useState(transfer ? rupeesToInput(transfer.amountRupees) : '');
   const [note, setNote] = useState(transfer?.note ?? '');
   const [occurredAt, setOccurredAt] = useState(() => (transfer ? new Date(transfer.occurredAt) : new Date()));
-  const [picker, setPicker] = useState(false);
   const input = transferInput(amount, from, occurredAt, note);
   const onKey = useCallback((k: KeypadKey) => setAmount((v) => keypadReducer(v, k)), []);
   const potLabel = (p: Pot) => t(`pots.${p}`);
@@ -129,8 +128,9 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
       </View>
       <View style={styles.direction}>
         {potBox(from)}
+        {/* From is always on the left, so → reads "from → to"; tapping swaps the two pots. */}
         <IconButton
-          icon="swap-horizontal"
+          icon="arrow-right"
           mode="outlined"
           size={22}
           accessibilityLabel={`${t('move.swap')}: ${t('move.label', { from: potLabel(from), to: potLabel(otherPot(from)) })}`}
@@ -164,26 +164,15 @@ function MoveForm({ transfer, onDone }: { transfer?: Transfer; onDone: () => voi
         />
         <View style={styles.when}>
           <DateTimeButton
-            mode="date"
+            mode="datetime"
             variant="link"
             value={occurredAt}
-            onChange={(d) => {
-              setOccurredAt(d);
-              setPicker(true);
-            }}
+            max={latestAllowed(new Date(), transfer ? new Date(transfer.occurredAt) : undefined)}
+            onChange={setOccurredAt}
             display={`${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`}
           />
         </View>
       </View>
-      <IstTimePicker
-        visible={picker}
-        value={toISTHourMinute(occurredAt)}
-        onDismiss={() => setPicker(false)}
-        onConfirm={(hhmm) => {
-          setOccurredAt(istDateTime(toISTDate(occurredAt), hhmm));
-          setPicker(false);
-        }}
-      />
       <Keypad onKey={onKey} />
       <View style={styles.actions}>
         {transfer && (

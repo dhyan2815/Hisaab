@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useKeyboardInset } from '../../src/ui/keyboard';
 import { Dialog, Portal, Text } from 'react-native-paper';
 import { AccountSection } from '../../src/components/AccountSection';
 import { BalanceForm } from '../../src/components/BalanceForm';
@@ -30,6 +31,7 @@ const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', 
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
   const { db, userId } = useDb();
   const s = useLiveSettings();
   const cats = useLiveCategories();
@@ -176,7 +178,7 @@ export default function SettingsScreen() {
         }}
       />
       <Portal>
-        <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)} style={[styles.dialog, { borderColor: colors.hairline }]}>
+        <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
           <Dialog.Title>{t('settings.editBalance')}</Dialog.Title>
           <Dialog.Content>
             <BalanceForm

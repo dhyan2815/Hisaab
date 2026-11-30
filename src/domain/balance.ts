@@ -83,3 +83,36 @@ export function potOpenings(s: PotSettings): PotOpenings | null {
   if (!s.balanceStartDate) return null;
   return { cashOpeningRupees: 0, cashStartDate: s.balanceStartDate, onlineOpeningRupees: s.openingBalanceRupees, onlineStartDate: s.balanceStartDate };
 }
+
+/** The first IST day balances count from (earliest pot start), or null when balance tracking is off. */
+export function balanceStart(s: PotSettings): string | null {
+  const o = potOpenings(s);
+  if (o) return o.cashStartDate < o.onlineStartDate ? o.cashStartDate : o.onlineStartDate;
+  return s.balanceEnabled && s.balanceStartDate ? s.balanceStartDate : null;
+}
+
+/**
+ * Closing balance at the end of IST day `upTo` (everything when undefined), for one pot or both.
+ * null = not shown: tracking is off, or `upTo` is before that balance started counting.
+ * With pots off, `pot` is ignored and the single balance is used.
+ */
+export function balanceAt(
+  s: PotSettings,
+  modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[],
+  entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate' | 'paymentModeId'>[],
+  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountRupees' | 'occurredDate'>[],
+  pot: Pot | 'all',
+  upTo?: string,
+): number | null {
+  const until = <T extends { occurredDate: string }>(xs: T[]) => (upTo ? xs.filter((x) => x.occurredDate <= upTo) : xs);
+  const o = potOpenings(s);
+  if (o) {
+    const start = pot === 'all' ? balanceStart(s)! : pot === 'cash' ? o.cashStartDate : o.onlineStartDate;
+    if (upTo && upTo < start) return null;
+    const b = computePotBalances(o, modes, until(entries), until(transfers));
+    return pot === 'all' ? b.total : b[pot];
+  }
+  const start = balanceStart(s);
+  if (!start || (upTo && upTo < start)) return null;
+  return computeBalance(s.openingBalanceRupees, start, until(entries));
+}

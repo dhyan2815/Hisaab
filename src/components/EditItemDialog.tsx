@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useKeyboardInset } from '../ui/keyboard';
 import { Button, Dialog, Portal, Text, TouchableRipple } from 'react-native-paper';
 import type { Pot } from '../domain/pots';
 import type { DeleteState } from '../domain/presets';
@@ -37,9 +38,10 @@ type Props = {
 /** Name + icon (+ colour) editor shared by Categories and Payment modes. */
 export function EditItemDialog(props: Props) {
   const { colors } = useT();
+  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={!!props.initial} onDismiss={props.onDismiss} style={[styles.dialog, { borderColor: colors.hairline }]}>
+      <Dialog visible={!!props.initial} onDismiss={props.onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
         {props.initial && <Body {...props} initial={props.initial} />}
       </Dialog>
     </Portal>

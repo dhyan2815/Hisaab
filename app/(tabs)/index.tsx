@@ -1,17 +1,19 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { formatINR } from '../../src/lib/money';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
+import { haptic } from '../../src/ui/haptics';
 import { BudgetBar } from '../../src/components/BudgetBar';
 import { Sparkline } from '../../src/components/charts/Sparkline';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
+import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
 import { computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
@@ -19,7 +21,7 @@ import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { useMoveMoney } from '../../src/components/MoveMoneySheet';
 import { TransferRow } from '../../src/components/TransferRow';
 import { budgetProgress } from '../../src/domain/budgets';
-import { dailySpend, dayRows, type DayRow } from '../../src/domain/home';
+import { dailySpend, dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
 import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers } from '../../src/state/DbProvider';
@@ -33,17 +35,18 @@ import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
 
-const RECENT = 30;
+const PAGE = 15;
 const TREND_DAYS = 14;
 const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
-type Row = DayRow<Entry>;
+type Row = ListRow<Entry>;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
-  const { duration } = useMotion();
+  const { duration, reduce } = useMotion();
+  const listRef = useRef<FlashListRef<Row>>(null);
   const { openAddSheet } = useAddSheet();
   const today = useISTToday();
   const settings = useLiveSettings();
@@ -55,7 +58,16 @@ export default function HomeScreen() {
   // Tapping Today · In / Out narrows the list to today's income / expense; tap again to clear.
   const [todayType, setTodayType] = useState<EntryType | null>(null);
   const toggleToday = useCallback((ty: EntryType) => setTodayType((v) => (v === ty ? null : ty)), []);
-  const recent = useLiveEntries(applyPot(todayType ? { from: today, to: today, type: todayType } : {}, pot, allModes), todayType ? undefined : RECENT);
+  // Paging: about PAGE entries at a time, but a page always finishes the last day it reaches, so day
+  // totals and groups are never cut in half. One extra row tells whether anything older exists.
+  // The Today filter shows all of today, unpaged. Changing a filter starts again from one page.
+  const listFilter = applyPot(todayType ? { from: today, to: today, type: todayType } : {}, pot, allModes);
+  const [want, setWant] = useState(PAGE);
+  useEffect(() => setWant(PAGE), [pot, todayType]);
+  const head = useLiveEntries(listFilter, todayType ? undefined : want + 1);
+  const cut = !todayType && head.length > want ? head[want - 1].occurredDate : undefined;
+  const fullDays = useLiveEntries(cut ? { ...listFilter, from: cut } : { from: '9999-12-31' });
+  const recent = cut ? fullDays : head;
   const { status } = useSync();
   const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
   // Cash vs Online set up (#19): per-pot balances, each from its own start date; else the single total.
@@ -91,9 +103,9 @@ export default function HomeScreen() {
   const trend = useMemo(() => dailySpend(trendEntries, today, TREND_DAYS), [trendEntries, today]);
 
   // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking is off.
-  const oldest = recent.length === RECENT ? recent[recent.length - 1].occurredDate : undefined;
-  const transfers = useLiveTransfers(settings.potsEnabled && !todayType ? { from: oldest } : { from: '9999-12-31' });
-  const rows = useMemo<Row[]>(() => dayRows(recent, transfers), [recent, transfers]);
+  const transfers = useLiveTransfers(settings.potsEnabled && !todayType ? { from: cut } : { from: '9999-12-31' });
+  const [expanded, toggle] = useExpanded();
+  const rows = useMemo<Row[]>(() => groupRows(dayRows(recent, transfers), expanded), [recent, transfers, expanded]);
   const { openMoveMoney } = useMoveMoney();
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
@@ -104,6 +116,7 @@ export default function HomeScreen() {
 
   const skeleton = useShowSkeleton();
   const entering = FadeIn.duration(duration(MOTION.base));
+  const memberEntering = FadeInUp.duration(duration(MOTION.base));
   const syncLabel = status === 'idle' ? t('sync.title') : t(`sync.${status}`);
 
   const header = (
@@ -168,11 +181,30 @@ export default function HomeScreen() {
         </View>
       ) : (
         <FlashList
+          ref={listRef}
           data={rows}
-          keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.kind === 'entry' ? r.entry.id : `t${r.transfer.id}`)}
+          keyExtractor={rowKey}
           getItemType={(r) => r.kind}
           contentContainerStyle={styles.listPad}
           ListHeaderComponent={header}
+          ListFooterComponent={recent.length >= PAGE ? (
+            <View style={styles.footer}>
+              {!!cut && (
+                // Next page counts from what's shown, so a long last day can't swallow the tap.
+                <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
+                  onPress={() => { haptic('selection'); setWant(recent.length + PAGE); }}>
+                  {t('home.loadMore')}
+                </Button>
+              )}
+              <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
+                onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
+                <View style={styles.toTopRow}>
+                  <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
+                  <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
+                </View>
+              </TouchableRipple>
+            </View>
+          ) : null}
           ListEmptyComponent={<LedgerEmpty title={t('home.empty')} hint={t('home.emptyHint')} />}
           renderItem={({ item }) =>
             item.kind === 'day' ? (
@@ -180,6 +212,13 @@ export default function HomeScreen() {
             ) : item.kind === 'transfer' ? (
               <Animated.View entering={entering}>
                 <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
+              </Animated.View>
+            ) : item.kind === 'group' ? (
+              <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
+                category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
+            ) : item.kind === 'member' ? (
+              <Animated.View entering={memberEntering}>
+                <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
               </Animated.View>
             ) : (
               <Animated.View entering={entering}>
@@ -229,6 +268,9 @@ const styles = StyleSheet.create({
   cardAmount: { fontSize: 19 },
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
   listPad: { paddingBottom: 96 },
+  footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
+  toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  toTopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });
 
 /** A pot can go below zero (more cash spent than recorded): show it with a minus sign. */

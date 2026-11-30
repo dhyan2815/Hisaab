@@ -20,7 +20,14 @@
     "restoring": "બેકઅપમાંથી તમારી એન્ટ્રીઓ પાછી લાવી રહ્યા છીએ. ત્યાં સુધી નવી ઉમેરી શકો છો.",
     "spendTrend": "છેલ્લા 14 દિવસનો ખર્ચ",
     "backupStatus": "{{status}} · સેટિંગ્સ ખોલો",
-    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}}"
+    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}}",
+    "groupTitle_one": "{{name}} · {{count}} એન્ટ્રી",
+    "groupTitle_other": "{{name}} · {{count}} એન્ટ્રીઓ",
+    "groupA11y": "{{name}}, {{count}} એન્ટ્રીઓ, {{amount}}, {{state}}",
+    "expanded": "ખુલ્લું",
+    "collapsed": "બંધ",
+    "loadMore": "વધુ બતાવો",
+    "backToTop": "ઉપર જાઓ"
   },
   "add": {
     "expense": "ખર્ચ",
@@ -47,7 +54,11 @@
     "done": "થઈ ગયું",
     "notePrompt": "નોંધ ઉમેરો: શેના માટે?",
     "noteRecent": "નોંધ · તાજેતરની",
-    "recentNotes": "તાજેતરની નોંધો"
+    "recentNotes": "તાજેતરની નોંધો",
+    "hideNoteTitle": "“{{note}}” તાજેતરમાંથી દૂર કરીએ?",
+    "hideNoteBody": "જૂની એન્ટ્રીઓમાં આ નોંધ રહેશે. ફરી વાપરશો તો તે અહીં પાછી આવશે.",
+    "hideNote": "દૂર કરો",
+    "hideNoteA11y": "{{note}} તાજેતરની નોંધોમાંથી દૂર કરો"
   },
   "common": {
     "comingSoon": "જલ્દી આવી રહ્યું છે",
@@ -126,11 +137,11 @@
     "spent": "ખર્ચ્યા",
     "new": "નવું",
     "earned": "કમાયા",
-    "saved": "બચત",
     "tapToSee": "એન્ટ્રીઓ જોવા દબાવો",
     "peak": "સૌથી વધુ {{amount}} · {{day}}",
     "avg": "સરેરાશ {{amount}}/દિવસ",
-    "edit": "બદલો"
+    "edit": "બદલો",
+    "balance": "બેલેન્સ"
   },
   "search": {
     "title": "શોધો",
@@ -306,22 +317,6 @@
     "body": "આજના ખર્ચ નોંધો",
     "sub": "10 સેકન્ડથી ઓછો સમય લાગે છે."
   },
-  "picker": {
-    "selectDate": "તારીખ પસંદ કરો",
-    "selectTime": "સમય પસંદ કરો",
-    "previous": "પાછળ",
-    "next": "આગળ",
-    "typeInDate": "તારીખ લખો",
-    "pickDateFromCalendar": "કૅલેન્ડરમાંથી તારીખ પસંદ કરો",
-    "close": "બંધ કરો",
-    "hour": "કલાક",
-    "minute": "મિનિટ",
-    "dateIsDisabled": "આ દિવસ માન્ય નથી",
-    "badFormat": "તારીખ {{format}} ફોર્મેટમાં હોવી જોઈએ",
-    "after": "{{date}} પછીની હોવી જોઈએ",
-    "before": "{{date}} પહેલાંની હોવી જોઈએ",
-    "between": "{{start}} - {{end}} વચ્ચે હોવી જોઈએ"
-  },
   "sync": {
     "title": "બેકઅપ",
     "never": "હજુ બેકઅપ થયું નથી",
@@ -343,7 +338,7 @@
     "needsInternet": "ઇન્ટરનેટ જોઈએ: પહેલાં ક્લાઉડ નકલ કાઢી નખાશે."
   },
   "launch": {
-    "tagline": "રૂપિયે-રૂપિયાનો હિસાબ"
+    "tagline": "દરેક રૂપિયો, તેની જગ્યાએ"
   },
   "export": {
     "title": "એક્સપોર્ટ",
@@ -404,8 +399,8 @@
     "home": "હોમ પર જાઓ"
   },
   "signIn": {
-    "headline1": "દરેક રૂપિયો.",
-    "headline2": "પૂરેપૂરો હિસાબમાં.",
+    "headline1": "તમારા પૈસા.",
+    "headline2": "તમારો હિસાબ.",
     "google": "Google વડે આગળ વધો",
     "note": "તમારું ખાતું તમારા Google એકાઉન્ટમાં બેકઅપ થાય છે, એટલે નવા ફોનમાં બધું પાછું મળે.",
     "failed": "સાઇન ઇન થઈ શક્યું નહીં. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો."
@@ -448,5 +443,32 @@
     "deleted": "ટ્રાન્સફર કાઢી નાખ્યું",
     "label": "{{from}} → {{to}}",
     "hint": "આવક કે ખર્ચ નથી"
+  },
+  "when": {
+    "date": "તારીખ",
+    "time": "સમય",
+    "today": "આજે",
+    "yesterday": "ગઈકાલે",
+    "now": "હમણાં",
+    "offsetMin": "−{{count}} મિનિટ",
+    "offsetHour": "−{{count}} કલાક",
+    "meal": {
+      "morning": "સવાર 9 AM",
+      "lunch": "બપોર 1 PM",
+      "dinner": "રાત 8 PM"
+    },
+    "hour": "કલાક",
+    "minute": "મિનિટ",
+    "am": "AM",
+    "pm": "PM",
+    "future": "હમણાં પછીનો સમય ન ચાલે",
+    "set": "સેટ કરો",
+    "ago": {
+      "now": "હમણાં",
+      "minutes": "{{count}} મિનિટ પહેલાં",
+      "hours": "{{count}} કલાક પહેલાં",
+      "days_one": "{{count}} દિવસ પહેલાં",
+      "days_other": "{{count}} દિવસ પહેલાં"
+    }
   }
 }
