@@ -51,3 +51,40 @@ export function dayRows<T extends E & Pick<Entry, 'occurredAt'>>(entries: T[], t
   }
   return out;
 }
+
+type G = E & Pick<Entry, 'occurredAt' | 'id' | 'categoryId'>;
+
+export type ListRow<T extends G> =
+  | DayRow<T>
+  | { kind: 'group'; key: string; date: string; type: Entry['type']; categoryId: string; count: number; totalRupees: number; entries: T[] }
+  | { kind: 'member'; key: string; entry: T };
+
+/**
+ * Same-day accordion: 2+ entries of one day with the same type and category fold into a group row
+ * keyed `date:type:categoryId`, placed where its newest member was. Expanded groups are followed by
+ * their members (newest first). Transfers, single entries and day headers pass through unchanged.
+ */
+export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<string>): ListRow<T>[] {
+  const keyOf = (e: T) => `${e.occurredDate}:${e.type}:${e.categoryId}`;
+  const members = new Map<string, T[]>();
+  for (const r of rows) if (r.kind === 'entry') {
+    const k = keyOf(r.entry);
+    members.set(k, [...(members.get(k) ?? []), r.entry]);
+  }
+  const out: ListRow<T>[] = [];
+  const done = new Set<string>();
+  for (const r of rows) {
+    if (r.kind !== 'entry') { out.push(r); continue; }
+    const k = keyOf(r.entry);
+    const list = members.get(k)!;
+    if (list.length < 2) { out.push(r); continue; }
+    if (done.has(k)) continue;
+    done.add(k);
+    out.push({
+      kind: 'group', key: k, date: r.entry.occurredDate, type: r.entry.type, categoryId: r.entry.categoryId,
+      count: list.length, totalRupees: list.reduce((s, e) => s + e.amountRupees, 0), entries: list,
+    });
+    if (expanded.has(k)) for (const entry of list) out.push({ kind: 'member', key: k, entry });
+  }
+  return out;
+}

@@ -1,4 +1,4 @@
-import { dailySpend, groupByDay } from '../../src/domain/home';
+import { dailySpend, dayRows, groupByDay, groupRows } from '../../src/domain/home';
 import { groupInput } from '../../src/lib/money';
 
 const e = (occurredDate: string, type: 'expense' | 'income', amountRupees: number) => ({ occurredDate, type, amountRupees });
@@ -16,4 +16,40 @@ test('daily spend counts expenses only, inside the window', () => {
 test('keypad input grouping', () => {
   expect(groupInput('')).toBe('0');
   expect(groupInput('1240')).toBe('1,240');
+});
+
+describe('groupRows', () => {
+  let n = 0;
+  const en = (occurredAt: string, type: 'expense' | 'income', categoryId: string, amountRupees = 100) =>
+    ({ id: `e${++n}`, occurredAt, occurredDate: occurredAt.slice(0, 10), type, categoryId, amountRupees });
+  const tr = (occurredAt: string) => ({ id: 't', occurredAt, occurredDate: occurredAt.slice(0, 10) }) as never;
+  const shape = (rows: ReturnType<typeof groupRows>) => rows.map((r) =>
+    r.kind === 'day' ? `day ${r.date} ${r.net}` : r.kind === 'group' ? `group ${r.key} ${r.count} ${r.totalRupees}`
+    : r.kind === 'member' ? `  ${r.entry.id}` : r.kind === 'entry' ? `entry ${r.entry.id}` : 'transfer');
+
+  const food1 = en('2026-11-30T13:00', 'expense', 'food', 120);
+  const tea = en('2026-11-30T12:00', 'expense', 'tea', 20);
+  const food2 = en('2026-11-30T10:00', 'expense', 'food', 300);
+  const foodIn = en('2026-11-30T09:00', 'income', 'food', 50);
+  const foodYday = en('2026-11-29T20:00', 'expense', 'food', 70);
+  const rows = dayRows([food1, tea, food2, foodIn, foodYday], [tr('2026-11-30T11:00')]);
+
+  test('collapsed: 2+ same-day same-type same-category fold at the newest member', () => {
+    expect(shape(groupRows(rows, new Set()))).toEqual([
+      'day 2026-11-30 -390', 'group 2026-11-30:expense:food 2 420', `entry ${tea.id}`, 'transfer', `entry ${foodIn.id}`,
+      'day 2026-11-29 -70', `entry ${foodYday.id}`,
+    ]);
+  });
+
+  test('expanded: members follow the group, newest first', () => {
+    expect(shape(groupRows(rows, new Set(['2026-11-30:expense:food']))).slice(1, 4)).toEqual([
+      'group 2026-11-30:expense:food 2 420', `  ${food1.id}`, `  ${food2.id}`,
+    ]);
+  });
+
+  test('a group of 2 that loses one entry becomes a plain row; output is stable', () => {
+    const fewer = dayRows([food1, tea], []);
+    expect(shape(groupRows(fewer, new Set(['2026-11-30:expense:food'])))).toEqual(['day 2026-11-30 -140', `entry ${food1.id}`, `entry ${tea.id}`]);
+    expect(groupRows(rows, new Set())).toEqual(groupRows(rows, new Set()));
+  });
 });
