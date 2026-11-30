@@ -20,7 +20,12 @@
     "restoring": "બેકઅપમાંથી તમારી એન્ટ્રીઓ પાછી લાવી રહ્યા છીએ. ત્યાં સુધી નવી ઉમેરી શકો છો.",
     "spendTrend": "છેલ્લા 14 દિવસનો ખર્ચ",
     "backupStatus": "{{status}} · સેટિંગ્સ ખોલો",
-    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}}"
+    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}}",
+    "groupTitle_one": "{{name}} · {{count}} એન્ટ્રી",
+    "groupTitle_other": "{{name}} · {{count}} એન્ટ્રીઓ",
+    "groupA11y": "{{name}}, {{count}} એન્ટ્રીઓ, {{amount}}, {{state}}",
+    "expanded": "ખુલ્લું",
+    "collapsed": "બંધ"
   },
   "add": {
     "expense": "ખર્ચ",

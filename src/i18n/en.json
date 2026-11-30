@@ -20,7 +20,12 @@
     "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
     "spendTrend": "Spending over the last 14 days",
     "backupStatus": "{{status}} · open Settings",
-    "potSplit": "Cash {{cash}} · Online {{online}}"
+    "potSplit": "Cash {{cash}} · Online {{online}}",
+    "groupTitle_one": "{{name}} · {{count}} entry",
+    "groupTitle_other": "{{name}} · {{count}} entries",
+    "groupA11y": "{{name}}, {{count}} entries, {{amount}}, {{state}}",
+    "expanded": "expanded",
+    "collapsed": "collapsed"
   },
   "add": {
     "expense": "Expense",
