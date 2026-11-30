@@ -39,7 +39,8 @@ SplashScreen.preventAutoHideAsync();
 
 if (__DEV__) {
   // Jest runs on Node's ICU; this proves Hermes formats INR and honours Asia/Kolkata too.
-  if (formatINR(10000000) !== '₹1,00,000.00') console.error('Hermes Intl: INR format wrong', formatINR(10000000));
+  // Whole rupees: 1 crore, en-IN grouping, no decimals.
+  if (formatINR(10000000) !== '₹1,00,00,000') console.error('Hermes Intl: INR format wrong', formatINR(10000000));
   if (toISTDate(new Date('2026-11-28T18:31:00Z')) !== '2026-11-29') console.error('Hermes Intl: IST timezone ignored');
 }
 
