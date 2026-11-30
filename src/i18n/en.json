@@ -334,7 +334,7 @@
     "needsInternet": "Needs internet: the cloud copy is deleted first."
   },
   "launch": {
-    "tagline": "Rupee-rupee ka hisaab"
+    "tagline": "Every rupee, in its place"
   },
   "export": {
     "title": "Export",
@@ -395,8 +395,8 @@
     "home": "Go to Home"
   },
   "signIn": {
-    "headline1": "Every rupee.",
-    "headline2": "Accounted for.",
+    "headline1": "Your money.",
+    "headline2": "Your hisaab.",
     "google": "Continue with Google",
     "note": "Your khata is backed up to your Google account, so a new phone gets it all back.",
     "failed": "Couldn't sign in. Check your internet and try again."
