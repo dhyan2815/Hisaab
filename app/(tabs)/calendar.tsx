@@ -1,9 +1,10 @@
-import { FlashList } from '@shopify/flash-list';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { DayHeader } from '../../src/components/DayHeader';
@@ -15,7 +16,7 @@ import { useMoveMoney } from '../../src/components/MoveMoneySheet';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { TransferRow } from '../../src/components/TransferRow';
 import type { Entry } from '../../src/db/schema';
-import { dayRows, groupRows, rowKey } from '../../src/domain/home';
+import { dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
@@ -29,6 +30,7 @@ import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
 import { AddFab } from '../../src/ui/AddFab';
+import { haptic } from '../../src/ui/haptics';
 import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
@@ -38,6 +40,7 @@ const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** Heat steps: expense blended into the surface by spend relative to the month's top day. */
 const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
 const CELL_RADIUS = 16;
+const PAGE = 15;
 
 export default function CalendarScreen() {
   const { t } = useTranslation();
@@ -67,9 +70,19 @@ export default function CalendarScreen() {
   const cats = byId(useLiveCategoriesWithDeleted());
   const modes = byId(allModes);
   const [expanded, toggle] = useExpanded();
-  const rows = useMemo(() => groupRows(dayRows(entries, transfers), expanded), [entries, transfers, expanded]);
+  // Paging like Home: about PAGE entries, but a page always finishes the last day it reaches.
+  // The month is already loaded for the grid, so this only limits what's rendered.
+  const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
+  const [want, setWant] = useState(PAGE);
+  useEffect(() => setWant(PAGE), [month, pot]);
+  const cut = entries.length > want ? entries[want - 1].occurredDate : undefined;
+  const rows = useMemo(() => {
+    const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
+    const shownTransfers = cut ? transfers.filter((tr) => tr.occurredDate >= cut) : transfers;
+    return groupRows(dayRows(shown, shownTransfers), expanded);
+  }, [entries, transfers, expanded, cut]);
   const { openMoveMoney } = useMoveMoney();
-  const { duration } = useMotion();
+  const { duration, reduce } = useMotion();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
@@ -113,11 +126,30 @@ export default function CalendarScreen() {
       />
       {skeleton ? <Skeleton rows={6} /> : (
         <FlashList
+          ref={listRef}
           data={rows}
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
           contentContainerStyle={styles.body}
           ListHeaderComponent={header}
+          ListFooterComponent={entries.length >= PAGE ? (
+            <View style={styles.footer}>
+              {!!cut && (
+                <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
+                  // Next page counts from what's shown (newest first, so the first older entry's index).
+                  onPress={() => { haptic('selection'); setWant(entries.findIndex((e) => e.occurredDate < cut) + PAGE); }}>
+                  {t('home.loadMore')}
+                </Button>
+              )}
+              <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
+                onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
+                <View style={styles.toTopRow}>
+                  <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
+                  <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
+                </View>
+              </TouchableRipple>
+            </View>
+          ) : null}
           ListEmptyComponent={<LedgerEmpty title={t('calendar.empty')} />}
           renderItem={({ item }) =>
             item.kind === 'day' ? (
@@ -189,4 +221,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10 },
   legendText: { fontSize: 12 },
   swatch: { width: 18, height: 12, borderRadius: 4, borderWidth: 1 },
+  footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
+  toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  toTopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });
