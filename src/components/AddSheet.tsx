@@ -301,7 +301,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       {writing && (
         <View style={[styles.summary, card]}>
           <Text numberOfLines={1} style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 14 }]}>
-            <Text style={{ color: amountColor, fontFamily: font.num.semibold }}>{`${type === 'expense' ? '−' : '+'}₹${groupInput(amount) || '0'}`}</Text>
+            <Text style={{ color: amountColor, fontFamily: font.num.semibold }}>{`₹${groupInput(amount) || '0'}`}</Text>
             {[cat && presetName('category', cat), mode && presetName('paymentMode', mode)].filter(Boolean).map((v) => ` · ${v}`).join('')}
           </Text>
           <TouchableRipple borderless accessibilityRole="button" onPress={() => Keyboard.dismiss()} style={styles.done}>

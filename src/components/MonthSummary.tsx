@@ -17,19 +17,22 @@ const ALIGN = ['flex-start', 'center', 'flex-end'] as const;
 export const MonthSummary = memo(function MonthSummary({ money, balance }: { money: Money; balance: number | null }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const cells: [string, string, string][] = [
-    [t('reports.earned'), formatINRWhole(money.inRupees), colors.income],
-    [t('reports.spent'), formatINRWhole(money.outRupees), colors.expense],
+  // [label, shown value, colour, spoken value]
+  const cells: [string, string, string, string][] = [
+    [t('reports.earned'), formatINRWhole(money.inRupees), colors.income, formatINRWhole(money.inRupees)],
+    [t('reports.spent'), formatINRWhole(money.outRupees), colors.expense, formatINRWhole(money.outRupees)],
   ];
   if (balance !== null) {
-    cells.push([t('reports.balance'), `${balance < 0 ? '−' : ''}${formatINRWhole(Math.abs(balance))}`, balance < 0 ? colors.expense : colors.ink]);
+    // Below zero: unsigned in the expense colour; screen readers still hear "minus".
+    const v = formatINRWhole(Math.abs(balance));
+    cells.push([t('reports.balance'), v, balance < 0 ? colors.expense : colors.ink, balance < 0 ? t('common.minus', { amount: v }) : v]);
   }
   return (
     <View style={[styles.strip, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
-      {cells.map(([label, value, color], i) => {
+      {cells.map(([label, value, color, spoken], i) => {
         const align = i === 0 ? ALIGN[0] : i === cells.length - 1 ? ALIGN[2] : ALIGN[1];
         return (
-          <View key={label} style={[styles.cell, { alignItems: align }]} accessible accessibilityLabel={`${label} ${value}`}>
+          <View key={label} style={[styles.cell, { alignItems: align }]} accessible accessibilityLabel={`${label} ${spoken}`}>
             <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{label}</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.num, { color, fontFamily: font.num.bold }]}>{value}</Text>
           </View>

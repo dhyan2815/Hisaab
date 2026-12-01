@@ -93,7 +93,7 @@ export default function DayScreen() {
             {balance !== null && (
               <View style={[styles.total, styles.right]}>
                 <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>{t('reports.balance')}</Text>
-                <AnimatedAmount rupees={balance} type={balance < 0 ? 'expense' : undefined} style={styles.amount} />
+                <AnimatedAmount rupees={balance} style={styles.amount} />
               </View>
             )}
           </View>

@@ -62,6 +62,7 @@
   },
   "common": {
     "comingSoon": "જલ્દી આવી રહ્યું છે",
+    "minus": "માઇનસ {{amount}}",
     "undo": "પાછું લાવો",
     "entryDeleted": "એન્ટ્રી કાઢી નાખી",
     "cancel": "રદ કરો",

@@ -62,6 +62,7 @@
   },
   "common": {
     "comingSoon": "Coming soon",
+    "minus": "minus {{amount}}",
     "undo": "Undo",
     "entryDeleted": "Entry deleted",
     "cancel": "Cancel",

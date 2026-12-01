@@ -158,13 +158,8 @@ export default function HomeScreen() {
       {balanceOn && (
         <View>
           <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
-          {/* Overdraft shows in the expense colour with a minus sign. */}
-          <AnimatedAmount
-            rupees={Math.abs(balance)}
-            prefix={balance < 0 ? '−' : ''}
-            type={balance < 0 ? 'expense' : undefined}
-            style={styles.balance}
-          />
+          {/* Overdraft shows unsigned in the expense colour (AnimatedAmount handles negatives). */}
+          <AnimatedAmount rupees={balance} style={styles.balance} />
           {potBalances && (
             <View style={styles.potRow}>
               <Text style={[styles.flex, { color: colors.muted, fontFamily: font.num.medium, fontSize: 14 }]}>
