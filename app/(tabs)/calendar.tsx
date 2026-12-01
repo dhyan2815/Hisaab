@@ -1,29 +1,46 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { IconButton, Text, TouchableRipple } from 'react-native-paper';
-import { useAddSheet } from '../../src/components/AddSheet';
+import { StyleSheet, View } from 'react-native';
+import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { editInitial, useAddSheet } from '../../src/components/AddSheet';
+import { DayHeader } from '../../src/components/DayHeader';
+import { EntryRow } from '../../src/components/EntryRow';
+import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
+import { useMoveMoney } from '../../src/components/MoveMoneySheet';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import { TransferRow } from '../../src/components/TransferRow';
+import type { Entry } from '../../src/db/schema';
+import { dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
-import { istMonthRange, mondayOffset } from '../../src/lib/dates';
+import { dayShort } from '../../src/i18n';
+import { addDays, istMonthRange, mondayOffset } from '../../src/lib/dates';
 import { formatINRWhole } from '../../src/lib/money';
-import { useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
+import {
+  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers,
+} from '../../src/state/DbProvider';
 import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
 import { AddFab } from '../../src/ui/AddFab';
+import { haptic } from '../../src/ui/haptics';
 import { mixHex } from '../../src/ui/avatar';
+import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
+import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** Heat steps: expense blended into the surface by spend relative to the month's top day. */
 const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
 const CELL_RADIUS = 16;
+const PAGE = 15;
 
 export default function CalendarScreen() {
   const { t } = useTranslation();
@@ -48,6 +65,56 @@ export default function CalendarScreen() {
 
   const blanks = Array.from({ length: mondayOffset(month) }, (_, i) => <View key={`b${i}`} style={styles.cell} />);
 
+  // The month's entries under the grid, listed like Home. Transfers (#19) show when Cash/Online is on.
+  const transfers = useLiveTransfers(potsOn ? { from: startDate, to: endDate } : { from: '9999-12-31' });
+  const cats = byId(useLiveCategoriesWithDeleted());
+  const modes = byId(allModes);
+  const [expanded, toggle] = useExpanded();
+  // Paging like Home: about PAGE entries, but a page always finishes the last day it reaches.
+  // The month is already loaded for the grid, so this only limits what's rendered.
+  const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
+  const [want, setWant] = useState(PAGE);
+  useEffect(() => setWant(PAGE), [month, pot]);
+  const cut = entries.length > want ? entries[want - 1].occurredDate : undefined;
+  const rows = useMemo(() => {
+    const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
+    const shownTransfers = cut ? transfers.filter((tr) => tr.occurredDate >= cut) : transfers;
+    return groupRows(dayRows(shown, shownTransfers), expanded);
+  }, [entries, transfers, expanded, cut]);
+  const { openMoveMoney } = useMoveMoney();
+  const { duration, reduce } = useMotion();
+  const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
+  const dayLabel = useCallback((date: string) => {
+    const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
+    return prefix ? `${prefix} · ${dayShort(date, t)}` : dayShort(date, t);
+  }, [today, t]);
+
+  const header = (
+    <View>
+      <MonthPicker month={month} onChange={setMonth} />
+      {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
+      <MonthSummary money={total} balance={balance} />
+      <View style={styles.gridWrap}>
+        <View style={styles.grid}>
+          {WEEKDAYS.map((d) => (
+            <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
+          ))}
+          {blanks}
+          {days.map(([date, m]) => (
+            <DayCell key={date} date={date} money={m} maxOut={maxOut} isToday={date === today} isFuture={date > today} />
+          ))}
+        </View>
+        <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
+          {HEAT.map((h) => (
+            <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
+          ))}
+          <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
+        </View>
+      </View>
+    </View>
+  );
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Tabs.Screen
@@ -58,29 +125,49 @@ export default function CalendarScreen() {
         }}
       />
       {skeleton ? <Skeleton rows={6} /> : (
-        <ScrollView contentContainerStyle={styles.body}>
-          <MonthPicker month={month} onChange={setMonth} />
-          {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
-          <MonthSummary money={total} balance={balance} />
-          <View style={styles.gridWrap}>
-            <View style={styles.grid}>
-              {WEEKDAYS.map((d) => (
-                <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
-              ))}
-              {blanks}
-              {days.map(([date, m]) => (
-                <DayCell key={date} date={date} money={m} maxOut={maxOut} isToday={date === today} isFuture={date > today} />
-              ))}
+        <FlashList
+          ref={listRef}
+          data={rows}
+          keyExtractor={rowKey}
+          getItemType={(r) => r.kind}
+          contentContainerStyle={styles.body}
+          ListHeaderComponent={header}
+          ListFooterComponent={entries.length >= PAGE ? (
+            <View style={styles.footer}>
+              {!!cut && (
+                <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
+                  // Next page counts from what's shown (newest first, so the first older entry's index).
+                  onPress={() => { haptic('selection'); setWant(entries.findIndex((e) => e.occurredDate < cut) + PAGE); }}>
+                  {t('home.loadMore')}
+                </Button>
+              )}
+              <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
+                onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
+                <View style={styles.toTopRow}>
+                  <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
+                  <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
+                </View>
+              </TouchableRipple>
             </View>
-            <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
-              {HEAT.map((h) => (
-                <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
-              ))}
-              <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
-            </View>
-          </View>
-        </ScrollView>
+          ) : null}
+          ListEmptyComponent={<LedgerEmpty title={t('calendar.empty')} />}
+          renderItem={({ item }) =>
+            item.kind === 'day' ? (
+              <DayHeader label={dayLabel(item.date)} net={item.net} />
+            ) : item.kind === 'transfer' ? (
+              <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
+            ) : item.kind === 'group' ? (
+              <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
+                category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
+            ) : item.kind === 'member' ? (
+              <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
+                <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+              </Animated.View>
+            ) : (
+              <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+            )
+          }
+        />
       )}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
@@ -124,7 +211,7 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { paddingBottom: 96 },
-  gridWrap: { paddingHorizontal: 12, paddingTop: 8 },
+  gridWrap: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
   cell: { width: `${100 / 7}%`, height: 62, padding: 2 },
@@ -134,4 +221,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10 },
   legendText: { fontSize: 12 },
   swatch: { width: 18, height: 12, borderRadius: 4, borderWidth: 1 },
+  footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
+  toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  toTopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

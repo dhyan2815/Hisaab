@@ -57,7 +57,7 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
         <View style={[styles.avatar, { backgroundColor: av.bg }]}>
           <MaterialCommunityIcons name={(category?.icon ?? 'help') as Icon} size={20} color={av.fg} />
           <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
-            <Text style={{ color: colors.onPrimary, fontFamily: font.num.bold, fontSize: 11 }}>{count}</Text>
+            <Text style={[styles.badgeText, { color: colors.onPrimary, fontFamily: font.num.bold }]}>{count}</Text>
           </View>
         </View>
         <View style={styles.mid}>
@@ -89,7 +89,9 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: 20, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth },
   inner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', right: -4, bottom: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', right: -5, bottom: -5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  // Fixed line box + no Android font padding, so the digit fits the 16px inner height uncropped.
+  badgeText: { fontSize: 11, lineHeight: 14, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
   mid: { flex: 1, gap: 2 },
   title: { fontSize: 16, lineHeight: 20 },
   sub: { fontSize: 13, lineHeight: 17 },
