@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
 import type { Category, Entry, PaymentMode } from '../db/schema';
@@ -20,6 +21,7 @@ type Props = {
 
 /** Ledger row: tinted category avatar, name, "note · mode · time", signed amount. Hairline below. */
 export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress }: Props) {
+  useTranslation(); // memo skips re-renders on unchanged props; this subscribes the row to language changes
   const { colors, font, dark } = useT();
   const av = avatarColors(category?.color ?? colors.muted, dark);
   const sub = [entry.note, mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
