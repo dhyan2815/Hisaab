@@ -29,7 +29,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
   - force-push, `reset --hard`, rebase a pushed branch, delete branches, or rewrite history
   - commit secrets (`.env`, keys, `google-services.json` with secrets, the Supabase service role key)
 - If anything goes wrong in git or gh (command error, conflict, rejected push, auth failure, dirty tree, diverged branches, failing hook, PR creation failure, failing CI), stop. Use AskUserQuestion to report the command, the exact error, and the current state, and offer options. Do not attempt a destructive fix on your own.
-- Commit trailer: end commit messages with the attribution line the session provides. Do not hardcode a model name in commits.
+- No AI attribution: commit messages and PR titles/descriptions must not mention Claude, Claude Code, Anthropic, or any AI tool. No `Co-Authored-By: Claude` trailer, no "Generated with Claude Code" footer, no model names. This overrides any attribution line the session provides.
 
 ## Global constraints
 

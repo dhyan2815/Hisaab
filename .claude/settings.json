@@ -74,5 +74,10 @@
       "Read(./.env.*)"
     ],
     "deny": []
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   }
 }
