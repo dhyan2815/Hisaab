@@ -1,6 +1,8 @@
 import { asc, desc, eq, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
+import { openDatabaseAsync } from 'expo-sqlite';
+import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
@@ -16,7 +18,11 @@ import { secureStore } from '../auth/secureStore';
 
 type ExpoDb = ReturnType<typeof openDb>;
 
-const db = openDb();
+// Web: the sync API throws until the SQLite worker has loaded, so open lazily after awaiting it once.
+let db: ExpoDb;
+const dbReady = (Platform.OS === 'web' ? openDatabaseAsync('hisaab.db').then(() => {}) : Promise.resolve()).then(() => {
+  db = openDb();
+});
 type Ctx = {
   db: ExpoDb;
   userId: string;
@@ -32,7 +38,7 @@ export function DbProvider({ children, onReady }: { children: ReactNode; onReady
   const [error, setError] = useState<Error | null>(null);
   const restarted = useRef(false);
   const start = useCallback(() => {
-    Promise.all([loadIdentity(secureStore), migrateDb(db)])
+    Promise.all([loadIdentity(secureStore), dbReady.then(() => migrateDb(db))])
       .then(([id]) => {
         purgeUserRows(db, 'local'); // pre-sync dev builds wrote rows as 'local'; they can never sync
         seedPresets(db, id.userId);

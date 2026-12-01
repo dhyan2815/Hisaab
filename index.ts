@@ -1,8 +1,9 @@
 import 'expo-router/entry';
+import { Platform } from 'react-native';
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { widgetTaskHandler } from './src/widget/widgetTaskHandler';
 
-registerWidgetTaskHandler(widgetTaskHandler);
+if (Platform.OS === 'android') registerWidgetTaskHandler(widgetTaskHandler);
 
 // @gorhom/bottom-sheet passes dependency arrays to Reanimated hooks; harmless on native, but spams the dev log.
 if (__DEV__) {
