@@ -120,7 +120,8 @@
     },
     "less": "Less",
     "more": "More",
-    "todayLabel": "{{date}}, today"
+    "todayLabel": "{{date}}, today",
+    "empty": "No entries this month."
   },
   "day": {
     "empty": "No entries on this day.",
