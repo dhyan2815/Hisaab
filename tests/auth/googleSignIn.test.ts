@@ -36,6 +36,7 @@ describe('planSignIn', () => {
       identity: { userId: 'dev-1', token: 'b'.repeat(64), linked: true, draft: google },
       wipe: false,
       restore: null,
+      restoreSettings: null,
     });
   });
 
@@ -47,6 +48,14 @@ describe('planSignIn', () => {
     const p = planSignIn(res({ userId: 'acct-9', profile: { name: 'Asha P', email: 'asha@example.com', phone: '+919876543210', confirmed: true } }), device, google);
     expect(p.identity.draft).toBeUndefined();
     expect(p.restore).toEqual({ name: 'Asha P', email: 'asha@example.com', phone: '+919876543210' });
+  });
+
+  it('passes the server settings through camelCased; null when the server sends none (old server, new user)', () => {
+    const s = { id: 's', user_id: 'acct-9', updated_at: 't', onboarded: 1, reminder_time: '22:00', opening_balance_rupees: 5000 };
+    expect(planSignIn(res({ userId: 'acct-9', settings: s }), device, google).restoreSettings)
+      .toEqual({ id: 's', userId: 'acct-9', updatedAt: 't', onboarded: 1, reminderTime: '22:00', openingBalanceRupees: 5000 });
+    expect(planSignIn(res({ settings: null }), device, google).restoreSettings).toBeNull();
+    expect(planSignIn(res(), device, google).restoreSettings).toBeNull();
   });
 
   it('falls back to Google when the server has no name', () => {

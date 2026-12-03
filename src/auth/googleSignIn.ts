@@ -1,7 +1,9 @@
+import { camelRow } from '../sync/remote';
 import { authHeader, type Identity } from './identity';
 
 export type ServerProfile = { name: string | null; email: string | null; phone: string | null; confirmed: boolean };
-export type SignInResponse = { userId: string; token: string; profile: ServerProfile };
+/** settings: the account's row as the sync pull returns it (snake_case); absent from an older server. */
+export type SignInResponse = { userId: string; token: string; profile: ServerProfile; settings?: Record<string, unknown> | null };
 
 /**
  * Trades a Google ID token for this app's identity. The current (device) identity goes along so the
@@ -37,5 +39,6 @@ export function planSignIn(res: SignInResponse, current: Identity, google: { nam
     identity,
     wipe: res.userId !== current.userId,
     restore: p.confirmed ? { name: p.name, email: p.email, phone: p.phone } : null,
+    restoreSettings: res.settings ? camelRow(res.settings) : null,
   };
 }

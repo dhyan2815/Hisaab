@@ -106,6 +106,21 @@ describe('sign-in against Postgres', () => {
     expect(await authenticate(tx, bearer(a))).toBeNull(); // rotated
   });
 
+  it('returns the account settings with sign-in (null for a new user), so onboarding can be skipped', async () => {
+    const a = await signInWithGoogle(tx, google, null);
+    expect(a.settings).toBeNull();
+    const row = {
+      id: '66666666-6666-4666-8666-666666666666', user_id: a.userId, created_at: ts, updated_at: ts, deleted_at: null,
+      language: 'gu', theme: 'dark', balance_enabled: 1, opening_balance_rupees: 5000, balance_start_date: '2026-11-01',
+      reminder_enabled: 1, reminder_time: '22:00', summary_enabled: 1, onboarded: 1, pots_enabled: 1,
+      cash_opening_rupees: 100, cash_start_date: '2026-11-01', online_opening_rupees: 200, online_start_date: '2026-11-01', hidden_notes: null,
+    };
+    await pushRows(tx, a.userId, 'settings', [row]);
+    const b = await signInWithGoogle(tx, google, null);
+    expect(b.settings).toEqual(row);
+    expect(b.settings).toEqual((await pullRows(tx, a.userId, 'settings', null)).rows[0]);
+  });
+
   it('links an unlinked device identity in place, keeping its rows', async () => {
     expect(await authenticate(tx, devAuth)).toBe(DEV);
     await pushRows(tx, DEV, 'entries', [entry('55555555-5555-4555-8555-555555555555', DEV)]);
