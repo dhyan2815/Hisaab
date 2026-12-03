@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
@@ -45,8 +46,10 @@ type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 /** Share of the screen the sheet takes while entering the amount. */
 const SHEET_SHARE = 0.76;
-/** Quick-fill chips under the note (repeat last, favorites, recent notes): one tidy row, never cut off. */
-const QUICK_CHIPS = 4;
+/** Quick-fill chips under the note (repeat last, favorites, recent notes): one fixed-height row that scrolls sideways. */
+const QUICK_CHIPS = 6;
+/** 4 rows of 44 + 3 gaps of 8: the keypad never gets squeezed below this. */
+const KEYPAD_MIN = 4 * 44 + 3 * 8;
 const NOTE_LIST = 4;
 
 export type AddSheetInitial = Partial<EntryInput> & { id?: string; createdAt?: string };
@@ -297,7 +300,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
-    <BottomSheetView style={[styles.body, writing ? { paddingBottom: 12 } : { height: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }]}>
+    <BottomSheetView style={[styles.body, writing ? { paddingBottom: 12 } : { minHeight: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }]}>
       {writing && (
         <View style={[styles.summary, card]}>
           <Text numberOfLines={1} style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 14 }]}>
@@ -344,6 +347,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
                 style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
                 accessibilityLiveRegion="polite"
                 adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.2}
                 numberOfLines={1}
               >
                 ₹{groupInput(amount) || '0'}
@@ -373,12 +377,13 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         <Text style={caps}>{writing ? t('add.note') : t('add.noteRecent')}</Text>
         {noteBox}
         {!writing && quick.length > 0 && (
-          <View style={styles.chips}>
+          <GHScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+            style={styles.chipsScroll} contentContainerStyle={styles.chips}>
             {quick.slice(0, QUICK_CHIPS).map((q) => (
               <Pill key={q.key} icon={q.icon} label={q.label} onPress={q.onPress} style={styles.chip}
                 onClose={q.onClose} closeLabel={t('add.hideNoteA11y', { note: q.label })} />
             ))}
-          </View>
+          </GHScrollView>
         )}
       </View>
 
@@ -404,7 +409,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       )}
 
       {!writing && (
-        <View style={styles.flex}>
+        <View style={[styles.flex, { minHeight: KEYPAD_MIN }]}>
           <Keypad onKey={onKey} fill />
         </View>
       )}
@@ -474,8 +479,9 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: RADIUS.button, borderWidth: 1 },
   noteInput: { flex: 1, fontSize: 15, padding: 0, maxHeight: 96 },
   noteInputOpen: { minHeight: 64, paddingVertical: 10, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { maxWidth: '100%' },
+  chipsScroll: { flexGrow: 0, height: 36 },
+  chips: { flexDirection: 'row', gap: 6, paddingRight: 16 },
+  chip: { maxWidth: 240 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   side: { width: 52, height: 52, borderRadius: RADIUS.button, margin: 0 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: RADIUS.button, borderWidth: 1, paddingLeft: 14, paddingRight: 4, minHeight: 48 },
