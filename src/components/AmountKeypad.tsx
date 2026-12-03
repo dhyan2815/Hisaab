@@ -73,7 +73,7 @@ const Key = memo(function Key({ k, onKey, fill }: { k: KeypadKey; onKey: (k: Key
         {k === 'back' ? (
           <MaterialCommunityIcons name="backspace-outline" size={24} color={colors.ink} />
         ) : (
-          <Text style={[styles.digit, { color: colors.ink, fontFamily: font.num.semibold }]}>{k}</Text>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.digit, { color: colors.ink, fontFamily: font.num.semibold }]}>{k}</Text>
         )}
       </Animated.View>
     </Pressable>
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   key: { flex: 1, borderRadius: RADIUS.key, alignItems: 'center', justifyContent: 'center' },
   keyFixed: { height: 54 },
-  keyFill: { minHeight: 40 },
+  keyFill: { minHeight: 44 },
   digit: { fontSize: 24 },
   flex: { flex: 1 },
 });
