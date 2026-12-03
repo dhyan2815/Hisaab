@@ -6,6 +6,7 @@ export const PULL_PAGE = 1000;
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+export const camelRow = (r: Record<string, unknown>) => keys(r, camel);
 const keys = (r: Record<string, unknown>, f: (k: string) => string) => Object.fromEntries(Object.entries(r).map(([k, v]) => [f(k), v]));
 
 /** Deletes this identity and all its cloud rows. Throws unless the server confirms. */

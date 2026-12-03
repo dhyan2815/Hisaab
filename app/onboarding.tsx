@@ -16,7 +16,7 @@ import { secureStore } from '../src/auth/secureStore';
 import { BalanceForm } from '../src/components/BalanceForm';
 import { DateTimeButton } from '../src/components/DateTimeButton';
 import { profileComplete, restoreProfile, saveProfile } from '../src/db/repo/profile';
-import { updateSettings, type SettingsPatch } from '../src/db/repo/settings';
+import { restoreSettings, updateSettings, type SettingsPatch } from '../src/db/repo/settings';
 import type { Language } from '../src/i18n';
 import { formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../src/lib/dates';
 import { formatINR } from '../src/lib/money';
@@ -96,6 +96,7 @@ export default function Onboarding() {
         if (plan.wipe) await wipeLocal(db, () => Notifications.cancelAllScheduledNotificationsAsync());
         await saveIdentity(secureStore, plan.identity);
         if (plan.restore) restoreProfile(db, plan.identity.userId, plan.restore);
+        if (plan.restoreSettings) restoreSettings(db, plan.identity.userId, plan.restoreSettings);
       });
     } catch (e) {
       console.warn('sign-in failed', e);

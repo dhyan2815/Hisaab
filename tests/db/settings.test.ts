@@ -1,4 +1,4 @@
-import { getSettings, hideRecentNote, updateSettings } from '../../src/db/repo/settings';
+import { getSettings, hideRecentNote, restoreSettings, updateSettings } from '../../src/db/repo/settings';
 import { settings } from '../../src/db/schema';
 import { presetId } from '../../src/lib/ids';
 import { createTestDb } from './testDb';
@@ -48,4 +48,11 @@ test('pot openings (#19): integers and YYYY-MM-DD only', () => {
   expect(() => updateSettings(db, 'u', { onlineOpeningRupees: 2.25 })).toThrow();
   expect(() => updateSettings(db, 'u', { cashStartDate: '15/11/2026' })).toThrow();
   expect(() => updateSettings(db, 'u', { onlineStartDate: '2026-11-1' })).toThrow();
+});
+
+test('restoreSettings stores the server row clean with its updatedAt; getSettings keeps it', () => {
+  const server = { createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-20T00:00:00.000Z', deletedAt: null, language: 'gu', onboarded: 1, reminderTime: '22:00', balanceEnabled: 1 };
+  restoreSettings(db, 'u1', { ...server, id: 'ignored', userId: 'ignored' });
+  expect(getSettings(db, 'u1')).toMatchObject({ id: presetId('u1', 'settings'), userId: 'u1', ...server, dirty: 0 });
+  expect(db.select().from(settings).all()).toHaveLength(1);
 });

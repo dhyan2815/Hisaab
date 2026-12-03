@@ -7,7 +7,7 @@ import type { AppDb } from '../../src/db/types';
 import { upsertBudget } from '../../src/db/repo/budgets';
 import { getProfile, saveProfile } from '../../src/db/repo/profile';
 import { listPaymentModes } from '../../src/db/repo/paymentModes';
-import { getSettings } from '../../src/db/repo/settings';
+import { getSettings, restoreSettings } from '../../src/db/repo/settings';
 import { checkBudgetAlerts } from '../../src/notify/budgetAlerts';
 import { presetId } from '../../src/lib/ids';
 import {
@@ -183,6 +183,17 @@ describe('syncOnce', () => {
     await syncOnce(a, r);
     await syncOnce(b, r); // would hit the (budget, month, threshold) unique index with random ids
     expect(b.select().from(budgetAlertsSent).all()).toHaveLength(1);
+  });
+});
+
+describe('restoreSettings after sign-in', () => {
+  it('one syncOnce pushes no settings row, so the server copy is never overwritten', async () => {
+    const db = createTestDb();
+    const remote = fakeRemote();
+    restoreSettings(db, U, { createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-20T00:00:00.000Z', deletedAt: null, language: 'gu', onboarded: 1 });
+    await syncOnce(db, remote);
+    expect(remote.tables.get('settings')?.size ?? 0).toBe(0);
+    expect(getSettings(db, U)).toMatchObject({ language: 'gu', onboarded: 1, dirty: 0 });
   });
 });
 

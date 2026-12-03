@@ -84,12 +84,13 @@ export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown
   }]);
 }
 
+/** Select list for a table's whitelisted columns; bigint rupees come back as exact float8 numbers. */
+export const selectList = (table: string) => columnsOf(table).map((c) => (c.endsWith('_rupees') ? `${c}::float8 as ${c}` : c)).join(', ');
+
 /** Rows changed after `since` (a server_seq), oldest first, at most PAGE. cursor = last row's seq. */
 export async function pullRows(tx: Tx, uid: string, table: string, since: string | null) {
-  const cols = columnsOf(table);
+  const list = selectList(table);
   if (since !== null && !/^\d{1,18}$/.test(since)) throw new BadRequest('bad cursor');
-  // bigint arrives as a string from pg drivers; rupees are < 2^53, so float8 is exact.
-  const list = cols.map((c) => (c.endsWith('_rupees') ? `${c}::float8 as ${c}` : c)).join(', ');
   const [rows] = await run(tx, uid, [{
     sql: `select ${list}, server_seq::text as seq from ${table}
       where user_id = $1 and server_seq > $2::bigint order by server_seq limit ${PAGE}`,
