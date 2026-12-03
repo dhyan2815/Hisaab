@@ -213,6 +213,8 @@
   "onboarding": {
     "step": "પગલું {{n}} / {{total}}",
     "goToStep": "પગલું {{n}} પર જાઓ",
+    "prevStep": "પાછલું પગલું",
+    "nextStep": "આગલું પગલું",
     "language": "તમારી ભાષા પસંદ કરો",
     "next": "આગળ",
     "trackBalance": "બેલેન્સ ટ્રેક કરવું છે?",

@@ -213,6 +213,8 @@
   "onboarding": {
     "step": "Step {{n}} of {{total}}",
     "goToStep": "Go to step {{n}}",
+    "prevStep": "Previous step",
+    "nextStep": "Next step",
     "language": "Choose your language",
     "next": "Next",
     "trackBalance": "Track your balance?",

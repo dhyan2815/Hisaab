@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, Text, TouchableRipple } from 'react-native-paper';
+import { HelperText, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { wipeLocal } from '../src/auth/accountActions';
@@ -20,6 +20,7 @@ import { restoreSettings, updateSettings, type SettingsPatch } from '../src/db/r
 import type { Language } from '../src/i18n';
 import { formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../src/lib/dates';
 import { formatINR } from '../src/lib/money';
+import { canGoBack, canGoForward, canJump as canJumpTo, pendingEdit } from '../src/lib/onboarding';
 import { isEmail, isName, NAME_MAX, phoneDigits, toPhone } from '../src/lib/profile';
 import { useDb, useLiveProfile, useLiveSettings } from '../src/state/DbProvider';
 import { useT, type AppTheme } from '../src/theme/theme';
@@ -58,12 +59,19 @@ export default function Onboarding() {
   // Furthest step reached. Bars up to it are tappable; relaunch resumes at the first unfinished step.
   const [reached, setReached] = useState(index);
   useEffect(() => setReached((r) => Math.max(r, index)), [index]);
-  // Sign-in bar stays inert once linked: re-entering it would offer a second sign-in (wipe + restart).
-  const canJump = (i: number) => i !== index && i <= reached && !(steps[i] === 'signin' && identity.linked);
+  const nav = { steps, index, reached, linked: !!identity.linked };
+  const canJump = (i: number) => canJumpTo(i, nav);
   const [trackBalance, setTrackBalance] = useState(false);
   const [name, setName] = useState(prof?.name ?? identity.draft?.name ?? '');
   const [email, setEmail] = useState(prof?.email ?? identity.draft?.email ?? '');
   const [digits, setDigits] = useState(phoneDigits(prof?.phone ?? null));
+  const goTo = (i: number) => { haptic('selection'); setTrackBalance(false); setIndex(i); };
+  // › saves an edited name/email/phone first, as Next does; an invalid edit keeps › off.
+  const edit = pendingEdit(step, { name, email, digits }, prof);
+  const forward = () => {
+    if (edit && edit !== 'invalid') saveProfile(db, userId, edit);
+    goTo(index + 1);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = toISTDate(new Date());
@@ -300,13 +308,31 @@ export default function Onboarding() {
               accessibilityRole="button"
               accessibilityLabel={t('onboarding.goToStep', { n: i + 1 })}
               accessibilityState={{ disabled: !canJump(i), selected: i === index }}
-              onPress={() => { haptic('selection'); setTrackBalance(false); setIndex(i); }}
+              onPress={() => goTo(i)}
             >
               <View style={[styles.seg, { backgroundColor: i <= index ? colors.primary : colors.container2 }]} />
             </Pressable>
           ))}
         </View>
-        <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 13 }}>{t('onboarding.step', { n: index + 1, total: steps.length })}</Text>
+        <View style={styles.stepRow}>
+          <IconButton
+            icon="chevron-left"
+            iconColor={colors.ink}
+            style={styles.arrow}
+            disabled={!canGoBack(nav)}
+            accessibilityLabel={t('onboarding.prevStep')}
+            onPress={() => goTo(index - 1)}
+          />
+          <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 13 }}>{t('onboarding.step', { n: index + 1, total: steps.length })}</Text>
+          <IconButton
+            icon="chevron-right"
+            iconColor={colors.ink}
+            style={styles.arrow}
+            disabled={!canGoForward(nav) || edit === 'invalid'}
+            accessibilityLabel={t('onboarding.nextStep')}
+            onPress={forward}
+          />
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{body}</ScrollView>
       {footer && <View style={styles.footer}>{footer}</View>}
@@ -374,6 +400,9 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   top: { paddingTop: 16, paddingHorizontal: 24, gap: 12 },
   progress: { flexDirection: 'row', gap: 6 },
+  // Negative margin lines the chevrons up with the bar edges; 48dp touch targets.
+  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -12, marginVertical: -8 },
+  arrow: { width: 48, height: 48, margin: 0 },
   seg: { height: 6, borderRadius: 999 },
   body: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24, gap: 22 },
   heading: { gap: 10 },
