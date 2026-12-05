@@ -1,4 +1,4 @@
-import type { Entry, PaymentMode, Transfer } from '../db/schema';
+import type { Entry, PaymentMode } from '../db/schema';
 import { potOf, type Pot } from './pots';
 
 /**
@@ -13,27 +13,29 @@ export function computeBalance(openingRupees: number, entries: Pick<Entry, 'type
 
 export type PotOpenings = { cashOpeningRupees: number; cashStartDate: string; onlineOpeningRupees: number; onlineStartDate: string };
 
+export type PotBalances = { cash: number; online: number; total: number; in: Record<Pot, number>; out: Record<Pot, number> };
+
 /**
- * Per-pot balance (#19): opening(p) + income(p) − expense(p) − transfers out of p + transfers into p.
- * Every entry and transfer counts, whatever its date (#40). Integer rupees; total = cash + online.
+ * Per-pot balance (#19): opening(p) + income(p) − expense(p), with each pot's income and expense totals
+ * (Home's Cash / Online rows). Every entry counts, whatever its date (#40); transfers no longer count (#40).
+ * Integer rupees; total = cash + online.
  */
 export function computePotBalances(
   s: PotOpenings,
   modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[],
   entries: Pick<Entry, 'type' | 'amountRupees' | 'paymentModeId'>[],
-  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountRupees'>[],
-): { cash: number; online: number; total: number } {
-  const bal: Record<Pot, number> = { cash: s.cashOpeningRupees, online: s.onlineOpeningRupees };
+): PotBalances {
+  const inR: Record<Pot, number> = { cash: 0, online: 0 };
+  const outR: Record<Pot, number> = { cash: 0, online: 0 };
   const potById = new Map(modes.map((m) => [m.id, potOf(m)]));
   for (const e of entries) {
     const p = potById.get(e.paymentModeId) ?? 'online';
-    bal[p] += e.type === 'income' ? e.amountRupees : -e.amountRupees;
+    if (e.type === 'income') inR[p] += e.amountRupees;
+    else outR[p] += e.amountRupees;
   }
-  for (const t of transfers) {
-    bal[t.fromPot] -= t.amountRupees;
-    bal[t.toPot] += t.amountRupees;
-  }
-  return { cash: bal.cash, online: bal.online, total: bal.cash + bal.online };
+  const cash = s.cashOpeningRupees + inR.cash - outR.cash;
+  const online = s.onlineOpeningRupees + inR.online - outR.online;
+  return { cash, online, total: cash + online, in: inR, out: outR };
 }
 
 /** "Set up cash & online" prefill: the last saved split, else ₹0 / today for both. The single balance is ignored. */
@@ -91,15 +93,14 @@ export function balanceAt(
   s: PotSettings,
   modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[],
   entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate' | 'paymentModeId'>[],
-  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountRupees' | 'occurredDate'>[],
   pot: Pot | 'all',
   upTo?: string,
 ): number | null {
-  const until = <T extends { occurredDate: string }>(xs: T[]) => (upTo ? xs.filter((x) => x.occurredDate <= upTo) : xs);
+  const shown = upTo ? entries.filter((x) => x.occurredDate <= upTo) : entries;
   const o = potOpenings(s);
   if (o) {
-    const b = computePotBalances(o, modes, until(entries), until(transfers));
+    const b = computePotBalances(o, modes, shown);
     return pot === 'all' ? b.total : b[pot];
   }
-  return balanceOn(s) ? computeBalance(s.openingBalanceRupees, until(entries)) : null;
+  return balanceOn(s) ? computeBalance(s.openingBalanceRupees, shown) : null;
 }

@@ -4,7 +4,6 @@ import { categories, paymentModes } from '../db/schema';
 import type { AppDb } from '../db/types';
 import { buildMonthlySummary, summaryTriggerFor } from '../domain/summary';
 import { computePotBalances, potOpenings } from '../domain/balance';
-import { listTransfers } from '../db/repo/transfers';
 import i18n from '../i18n';
 import { istMonthRange, prevMonth, toISTMonth } from '../lib/dates';
 import type { Scheduler } from './scheduler';
@@ -32,7 +31,7 @@ export async function rescheduleMonthlySummary(db: AppDb, userId: string, now: D
     const { startDate, endDate } = istMonthRange(month);
     // Pot balances at the month's end (#19), only once both pots are set up. Every entry up to then counts (#40).
     const closing = pots && open
-      ? computePotBalances(open, pots.modes, listEntries(db, { to: endDate }), listTransfers(db, { to: endDate }))
+      ? computePotBalances(open, pots.modes, listEntries(db, { to: endDate }))
       : undefined;
     const { title, body } = buildMonthlySummary(month, listEntries(db, { from: startDate, to: endDate }), cats, t, pots && { ...pots, closing });
     await scheduler.schedule(summaryId(month), title, body, summaryTriggerFor(month));

@@ -1,5 +1,5 @@
 import type { Category, Entry } from '../../src/db/schema';
-import { categoryBreakdown, monthlyTrend, monthVsMonth } from '../../src/domain/reports';
+import { categoryBreakdown } from '../../src/domain/reports';
 
 const cat = (id: string, name: string, extra: Partial<Category> = {}) =>
   ({ id, name, color: `#${id}`, presetKey: null, hidden: 0, deletedAt: null, type: 'expense', ...extra }) as Category;
@@ -26,26 +26,14 @@ describe('categoryBreakdown', () => {
   test('empty month → empty list', () => expect(categoryBreakdown([], cats)).toEqual([]));
 });
 
-test('monthlyTrend fills months without entries with zeros', () => {
-  const t = monthlyTrend(
-    [e('f00', 100, '2026-09-30'), e('f00', 500, '2026-11-01', 'income'), e('f00', 200, '2026-11-30'), e('f00', 7, '2026-12-01')],
-    ['2026-09', '2026-10', '2026-11'],
-  );
-  expect(t).toEqual([
-    { month: '2026-09', inRupees: 0, outRupees: 100 },
-    { month: '2026-10', inRupees: 0, outRupees: 0 },
-    { month: '2026-11', inRupees: 500, outRupees: 200 },
-  ]);
-});
-
-describe('monthVsMonth', () => {
-  const rows = monthVsMonth([e('f00', 1320), e('f11', 500)], [e('f00', 1000), e('f22', 300)], cats);
-  test('+32 for 1320 vs 1000', () => expect(rows.find((r) => r.categoryId === 'f00')?.pctChange).toBe(32));
-  test('null when prev is 0', () => expect(rows.find((r) => r.categoryId === 'f11')?.pctChange).toBeNull());
-  test('category only in prev month shows −100', () => {
-    expect(rows.find((r) => r.categoryId === 'f22')).toMatchObject({ name: 'Rent', currRupees: 0, prevRupees: 300, pctChange: -100 });
+describe('categoryBreakdown income (#40)', () => {
+  const salary = cat('a00', 'Salary', { type: 'income' });
+  const gift = cat('a11', 'Gift', { type: 'income' });
+  const list = [e('a00', 30000, undefined, 'income'), e('a11', 10000, undefined, 'income'), e('f00', 9999)];
+  test('income only, sorted desc, shares sum to 1', () => {
+    const rows = categoryBreakdown(list, [...cats, salary, gift], 'income');
+    expect(rows.map((r) => [r.name, r.rupees])).toEqual([['Salary', 30000], ['Gift', 10000]]);
+    expect(rows.reduce((s, r) => s + r.share, 0)).toBeCloseTo(1);
   });
-  test('income ignored', () => {
-    expect(monthVsMonth([e('f00', 5, undefined, 'income')], [], cats)).toEqual([]);
-  });
+  test('a month with no income → empty list', () => expect(categoryBreakdown([e('f00', 500)], cats, 'income')).toEqual([]));
 });

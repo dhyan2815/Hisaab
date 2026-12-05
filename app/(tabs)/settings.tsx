@@ -10,7 +10,6 @@ import { BalanceForm } from '../../src/components/BalanceForm';
 import { PotSetupDialog } from '../../src/components/PotSetupDialog';
 import { carryOpening, computePotBalances, potOpenings, potSetupInitial, potSetupPatch } from '../../src/domain/balance';
 import { listEntries } from '../../src/db/repo/entries';
-import { listTransfers } from '../../src/db/repo/transfers';
 import { paymentModes } from '../../src/db/schema';
 import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
@@ -50,7 +49,7 @@ export default function SettingsScreen() {
     else if (!on && pots) {
       // Back to one balance: carry today's Cash + Online total so Home's number doesn't jump.
       const all = listEntries(db);
-      const { total } = computePotBalances(pots, db.select().from(paymentModes).all(), all, listTransfers(db));
+      const { total } = computePotBalances(pots, db.select().from(paymentModes).all(), all);
       save({ potsEnabled: 0, openingBalanceRupees: carryOpening(total, all), balanceStartDate: today });
     } else save({ potsEnabled: on ? 1 : 0 });
   };

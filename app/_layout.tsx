@@ -13,7 +13,6 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
-import { MoveMoneyProvider } from '../src/components/MoveMoneySheet';
 import { LaunchOverlay } from '../src/components/LaunchOverlay';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { useKeyboardInset } from '../src/ui/keyboard';
@@ -146,7 +145,6 @@ function ThemedApp() {
         <UndoDeleteProvider>
           <BottomSheetModalProvider>
             <AddSheetProvider>
-              <MoveMoneyProvider>
               {/* Screens only: sheets and dialogs portal outside this and make room themselves. */}
               <KeyboardRoom>
               <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
@@ -154,7 +152,6 @@ function ThemedApp() {
                 <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               </Stack>
               </KeyboardRoom>
-              </MoveMoneyProvider>
             </AddSheetProvider>
           </BottomSheetModalProvider>
         </UndoDeleteProvider>

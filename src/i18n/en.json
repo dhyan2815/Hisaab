@@ -18,9 +18,7 @@
     "yesterday": "Yesterday",
     "emptyHint": "Tap + to add your first one. It takes about 10 seconds.",
     "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
-    "spendTrend": "Spending over the last 14 days",
     "backupStatus": "{{status}} · open Settings",
-    "potSplit": "Cash {{cash}} · Online {{online}}",
     "groupTitle_one": "{{name}} · {{count}} entry",
     "groupTitle_other": "{{name}} · {{count}} entries",
     "groupA11y": "{{name}}, {{count}} entries, {{amount}}, {{state}}",
@@ -130,18 +128,12 @@
   },
   "reports": {
     "byCategory": "Spending by category",
-    "trend": "Trend",
-    "daily": "Daily",
-    "months6": "6M",
-    "months12": "12M",
-    "vsLastMonth": "This month vs last month",
+    "byIncomeCategory": "Income by category",
+    "noIncome": "No income this month.",
     "noExpenses": "No expenses this month.",
     "spent": "Spent",
-    "new": "New",
     "earned": "Earned",
     "tapToSee": "Tap to see entries",
-    "peak": "Peak {{amount}} · {{day}}",
-    "avg": "Avg {{amount}}/day",
     "edit": "Edit",
     "balance": "Balance"
   },
@@ -383,8 +375,7 @@
     "xlsxHint": "Two sheets: Entries and Summary.",
     "pdfHint": "Summary and entry table, ready to send.",
     "cash": "Cash",
-    "online": "Online",
-    "transfer": "Transfer"
+    "online": "Online"
   },
   "widget": {
     "add": "Add",
@@ -440,16 +431,6 @@
     "onlineToday": "Bank / online balance",
     "cashToday": "Cash in hand",
     "next": "Next"
-  },
-  "move": {
-    "title": "Move money",
-    "editTitle": "Edit transfer",
-    "swap": "Swap direction",
-    "save": "Save",
-    "delete": "Delete transfer",
-    "deleted": "Transfer deleted",
-    "label": "{{from}} → {{to}}",
-    "hint": "Not income or spending"
   },
   "when": {
     "date": "Date",

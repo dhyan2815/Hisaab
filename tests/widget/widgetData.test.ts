@@ -62,16 +62,16 @@ describe('pot balances (#19)', () => {
     createTransfer(db, 'u', { fromPot: 'online', toPot: 'cash', amountRupees: 200000, occurredAt: istDateTime('2026-11-12', '12:00') });
     return db;
   };
-  test('pots + balance set up: balances by pot, transfers included', () => {
-    expect(widgetData(setup({}), now).balances).toEqual({ cash: 270000, online: 4800000 });
+  test('pots + balance set up: balances by pot; transfers no longer count (#40)', () => {
+    expect(widgetData(setup({}), now).balances).toEqual({ cash: 70000, online: 5000000 });
   });
-  test('entries and transfers before a pot start date still count (#40)', () => {
-    expect(widgetData(setup({ cashStartDate: '2026-11-15', onlineStartDate: '2026-11-15' }), now).balances).toEqual({ cash: 270000, online: 4800000 });
+  test('entries before a pot start date still count (#40)', () => {
+    expect(widgetData(setup({ cashStartDate: '2026-11-15', onlineStartDate: '2026-11-15' }), now).balances).toEqual({ cash: 70000, online: 5000000 });
   });
   test('balance off: no balances', () => {
     expect(widgetData(setup({ balanceEnabled: 0 }), now).balances).toBeUndefined();
   });
   test('pots never set up: single opening (₹0) counts as online, cash from ₹0', () => {
-    expect(widgetData(setup({ cashStartDate: null }), now).balances).toEqual({ cash: 170000, online: -200000 });
+    expect(widgetData(setup({ cashStartDate: null }), now).balances).toEqual({ cash: -30000, online: 0 });
   });
 });

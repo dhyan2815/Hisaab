@@ -6,9 +6,8 @@ import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
-import { transferFilterWhere, type TransferFilter } from '../db/repo/transfers';
 import { getSettings } from '../db/repo/settings';
-import { budgets, categories, entries, favorites, paymentModes, profile, settings, transfers, type Profile, type Settings } from '../db/schema';
+import { budgets, categories, entries, favorites, paymentModes, profile, settings, type Profile, type Settings } from '../db/schema';
 import { profileComplete } from '../db/repo/profile';
 import { signInEnabled } from '../auth/config';
 import { seedPresets } from '../db/seed';
@@ -100,13 +99,6 @@ export function useLiveEntries(filter?: EntryFilter, limit?: number) {
   const q = db.select().from(entries).where(entryFilterWhere(filter))
     .orderBy(desc(entries.occurredAt), desc(entries.createdAt));
   return useLive(limit ? q.limit(limit) : q, filterKey(filter, limit));
-}
-
-/** Live, non-deleted transfers between pots (#19), newest first. */
-export function useLiveTransfers(filter?: TransferFilter) {
-  const { db } = useDb();
-  const q = db.select().from(transfers).where(transferFilterWhere(filter)).orderBy(desc(transfers.occurredAt), desc(transfers.createdAt));
-  return useLive(q, `transfers:${JSON.stringify(filter ?? {})}`);
 }
 
 /** Live categories for pickers and lists. Entry rows use the WithDeleted variant so old entries keep names (#19). */
