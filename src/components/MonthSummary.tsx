@@ -11,7 +11,7 @@ const ALIGN = ['flex-start', 'center', 'flex-end'] as const;
 
 /**
  * Earned / Spent / Balance strip for a month (Calendar, Reports). Balance is the closing balance
- * (useBalanceAt); null hides the column (balance tracking off, or the month is before it began).
+ * (useBalanceAt); null hides the column (balance tracking off).
  * The first column hugs the left edge, the last the right edge.
  */
 export const MonthSummary = memo(function MonthSummary({ money, balance }: { money: Money; balance: number | null }) {

@@ -12,7 +12,7 @@ import { keypadReducer, type KeypadKey } from './keypad';
 import { Pop } from '../ui/Pop';
 
 /**
- * Opening balance (keypad, ₹0 allowed) + start date. Onboarding (S05): big amount, full-width
+ * Starting amount (keypad, ₹0 allowed) + the date it was set (shown only; every entry counts, #40). Onboarding (S05): big amount, full-width
  * Next. Settings dialog (S22): `onCancel` given → compact amount, Cancel + Save on the right.
  */
 export function BalanceForm({ initialRupees, initialDate, onSave, saveLabel, onCancel, label }: {
@@ -42,6 +42,7 @@ export function BalanceForm({ initialRupees, initialDate, onSave, saveLabel, onC
             {formatINR(rupees ?? 0)}
           </Text>
         </Pop>
+        {compact && <Text style={[styles.hint, { color: colors.muted, fontFamily: font.regular }]}>{t('balance.openingHint')}</Text>}
         <DateTimeButton mode="date" prefix={t('balance.startDate')} value={istDateTime(date, '12:00')} onChange={(d) => setDate(toISTDate(d))} />
       </View>
       <Keypad onKey={onKey} />
@@ -62,5 +63,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: 12, paddingTop: 18, paddingBottom: 8 },
   centerCompact: { gap: 10, paddingTop: 0, paddingBottom: 0 },
   label: { fontSize: 14 },
+  hint: { fontSize: 13, textAlign: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
 });

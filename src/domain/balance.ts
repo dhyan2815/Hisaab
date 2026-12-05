@@ -1,42 +1,37 @@
 import type { Entry, PaymentMode, Transfer } from '../db/schema';
 import { potOf, type Pot } from './pots';
 
-/** Opening + Σ income − Σ expense, counting entries on/after startDate (IST dates compare as strings). */
-export function computeBalance(
-  openingRupees: number,
-  startDate: string,
-  entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>[],
-): number {
+/**
+ * Starting amount + Σ income − Σ expense. Every entry counts, whatever its date (#40): the start date is only
+ * shown next to the amount and never filters entries out.
+ */
+export function computeBalance(openingRupees: number, entries: Pick<Entry, 'type' | 'amountRupees'>[]): number {
   let total = openingRupees;
-  for (const e of entries) {
-    if (e.occurredDate < startDate) continue;
-    total += e.type === 'income' ? e.amountRupees : -e.amountRupees;
-  }
+  for (const e of entries) total += e.type === 'income' ? e.amountRupees : -e.amountRupees;
   return total;
 }
 
 export type PotOpenings = { cashOpeningRupees: number; cashStartDate: string; onlineOpeningRupees: number; onlineStartDate: string };
 
 /**
- * Per-pot balance (#19): opening(p) + income(p) − expense(p) − transfers out of p + transfers into p,
- * each counted only on/after p's own start date. Integer rupees; total = cash + online.
+ * Per-pot balance (#19): opening(p) + income(p) − expense(p) − transfers out of p + transfers into p.
+ * Every entry and transfer counts, whatever its date (#40). Integer rupees; total = cash + online.
  */
 export function computePotBalances(
   s: PotOpenings,
   modes: Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>[],
-  entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate' | 'paymentModeId'>[],
-  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountRupees' | 'occurredDate'>[],
+  entries: Pick<Entry, 'type' | 'amountRupees' | 'paymentModeId'>[],
+  transfers: Pick<Transfer, 'fromPot' | 'toPot' | 'amountRupees'>[],
 ): { cash: number; online: number; total: number } {
   const bal: Record<Pot, number> = { cash: s.cashOpeningRupees, online: s.onlineOpeningRupees };
-  const start: Record<Pot, string> = { cash: s.cashStartDate, online: s.onlineStartDate };
   const potById = new Map(modes.map((m) => [m.id, potOf(m)]));
   for (const e of entries) {
     const p = potById.get(e.paymentModeId) ?? 'online';
-    if (e.occurredDate >= start[p]) bal[p] += e.type === 'income' ? e.amountRupees : -e.amountRupees;
+    bal[p] += e.type === 'income' ? e.amountRupees : -e.amountRupees;
   }
   for (const t of transfers) {
-    if (t.occurredDate >= start[t.fromPot]) bal[t.fromPot] -= t.amountRupees;
-    if (t.occurredDate >= start[t.toPot]) bal[t.toPot] += t.amountRupees;
+    bal[t.fromPot] -= t.amountRupees;
+    bal[t.toPot] += t.amountRupees;
   }
   return { cash: bal.cash, online: bal.online, total: bal.cash + bal.online };
 }
@@ -59,11 +54,11 @@ export const potSetupPatch = (o: PotOpenings) => ({
 });
 
 /**
- * Pots switched off: a single opening dated `today` that keeps Home's balance at `totalRupees`. Entries dated today
- * or later are already in the total and computeBalance adds them again, so they come off the opening.
+ * Pots switched off: a single starting amount that keeps Home's balance at `totalRupees`. Every entry is already in
+ * the total and computeBalance adds them all again, so their net comes off the starting amount.
  */
-export const carryOpening = (totalRupees: number, today: string, entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>[]) =>
-  totalRupees - computeBalance(0, today, entries);
+export const carryOpening = (totalRupees: number, entries: Pick<Entry, 'type' | 'amountRupees'>[]) =>
+  totalRupees - computeBalance(0, entries);
 
 type PotSettings = {
   potsEnabled: number | null; balanceEnabled: number; openingBalanceRupees: number; balanceStartDate: string | null;
@@ -84,17 +79,13 @@ export function potOpenings(s: PotSettings): PotOpenings | null {
   return { cashOpeningRupees: 0, cashStartDate: s.balanceStartDate, onlineOpeningRupees: s.openingBalanceRupees, onlineStartDate: s.balanceStartDate };
 }
 
-/** The first IST day balances count from (earliest pot start), or null when balance tracking is off. */
-export function balanceStart(s: PotSettings): string | null {
-  const o = potOpenings(s);
-  if (o) return o.cashStartDate < o.onlineStartDate ? o.cashStartDate : o.onlineStartDate;
-  return s.balanceEnabled && s.balanceStartDate ? s.balanceStartDate : null;
-}
+/** Whether a balance is shown at all: tracking on and a starting amount saved (single or per pot). */
+export const balanceOn = (s: PotSettings): boolean => !!potOpenings(s) || (!!s.balanceEnabled && !!s.balanceStartDate);
 
 /**
- * Closing balance at the end of IST day `upTo` (everything when undefined), for one pot or both.
- * null = not shown: tracking is off, or `upTo` is before that balance started counting.
- * With pots off, `pot` is ignored and the single balance is used.
+ * Closing balance at the end of IST day `upTo` (everything when undefined), for one pot or both: the starting
+ * amount plus every entry up to and including that day, even days before the start date (#40).
+ * null = not shown: tracking is off. With pots off, `pot` is ignored and the single balance is used.
  */
 export function balanceAt(
   s: PotSettings,
@@ -107,12 +98,8 @@ export function balanceAt(
   const until = <T extends { occurredDate: string }>(xs: T[]) => (upTo ? xs.filter((x) => x.occurredDate <= upTo) : xs);
   const o = potOpenings(s);
   if (o) {
-    const start = pot === 'all' ? balanceStart(s)! : pot === 'cash' ? o.cashStartDate : o.onlineStartDate;
-    if (upTo && upTo < start) return null;
     const b = computePotBalances(o, modes, until(entries), until(transfers));
     return pot === 'all' ? b.total : b[pot];
   }
-  const start = balanceStart(s);
-  if (!start || (upTo && upTo < start)) return null;
-  return computeBalance(s.openingBalanceRupees, start, until(entries));
+  return balanceOn(s) ? computeBalance(s.openingBalanceRupees, until(entries)) : null;
 }

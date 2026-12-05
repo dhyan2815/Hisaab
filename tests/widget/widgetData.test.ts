@@ -65,6 +65,9 @@ describe('pot balances (#19)', () => {
   test('pots + balance set up: balances by pot, transfers included', () => {
     expect(widgetData(setup({}), now).balances).toEqual({ cash: 270000, online: 4800000 });
   });
+  test('entries and transfers before a pot start date still count (#40)', () => {
+    expect(widgetData(setup({ cashStartDate: '2026-11-15', onlineStartDate: '2026-11-15' }), now).balances).toEqual({ cash: 270000, online: 4800000 });
+  });
   test('balance off: no balances', () => {
     expect(widgetData(setup({ balanceEnabled: 0 }), now).balances).toBeUndefined();
   });

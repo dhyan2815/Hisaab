@@ -49,9 +49,9 @@ export default function SettingsScreen() {
     if (on && s.balanceEnabled) setEditPots(true);
     else if (!on && pots) {
       // Back to one balance: carry today's Cash + Online total so Home's number doesn't jump.
-      const from = [pots.cashStartDate, pots.onlineStartDate].sort()[0];
-      const { total } = computePotBalances(pots, db.select().from(paymentModes).all(), listEntries(db, { from }), listTransfers(db, { from }));
-      save({ potsEnabled: 0, openingBalanceRupees: carryOpening(total, today, listEntries(db, { from: today })), balanceStartDate: today });
+      const all = listEntries(db);
+      const { total } = computePotBalances(pots, db.select().from(paymentModes).all(), all, listTransfers(db));
+      save({ potsEnabled: 0, openingBalanceRupees: carryOpening(total, all), balanceStartDate: today });
     } else save({ potsEnabled: on ? 1 : 0 });
   };
 
@@ -108,10 +108,9 @@ export default function SettingsScreen() {
           <Row
             icon="pencil-outline"
             title={t('settings.potBalances')}
-            subtitle={pots ? t('settings.potBalancesSub', {
-              cash: formatINR(pots.cashOpeningRupees), cashDate: formatISTDate(istDateTime(pots.cashStartDate, '12:00')),
-              online: formatINR(pots.onlineOpeningRupees), onlineDate: formatISTDate(istDateTime(pots.onlineStartDate, '12:00')),
-            }) : t('settings.potBalancesNotSet')}
+            subtitle={pots
+              ? t('settings.potBalancesSub', { cash: formatINR(pots.cashOpeningRupees), online: formatINR(pots.onlineOpeningRupees) })
+              : t('settings.potBalancesNotSet')}
             onPress={() => setEditPots(true)}
           />
         )}

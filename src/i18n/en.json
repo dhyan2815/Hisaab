@@ -206,8 +206,9 @@
     }
   },
   "balance": {
-    "opening": "Opening balance",
-    "startDate": "Counting from",
+    "opening": "Starting amount",
+    "openingHint": "Money you had before your first entry",
+    "startDate": "Set on",
     "today": "What you have today"
   },
   "onboarding": {
@@ -241,8 +242,8 @@
     "language": "Language",
     "balance": "Balance",
     "trackBalance": "Track balance",
-    "editBalance": "Opening balance",
-    "balanceFrom": "{{amount}} from {{date}}",
+    "editBalance": "Starting amount",
+    "balanceFrom": "{{amount}} · set on {{date}}",
     "notifications": "Notifications",
     "dailyReminder": "Daily reminder",
     "monthlySummary": "Monthly summary",
@@ -259,7 +260,7 @@
     "trackPots": "Track cash and online separately",
     "trackPotsHint": "Each payment mode counts as Cash or Online",
     "potBalances": "Cash & online balances",
-    "potBalancesSub": "Cash {{cash}} from {{cashDate}} · Online {{online}} from {{onlineDate}}",
+    "potBalancesSub": "Cash {{cash}} · Online {{online}}",
     "potBalancesNotSet": "Tap to set up"
   },
   "budgets": {

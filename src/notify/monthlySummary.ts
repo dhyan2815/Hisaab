@@ -30,10 +30,9 @@ export async function rescheduleMonthlySummary(db: AppDb, userId: string, now: D
     await scheduler.cancel(summaryId(month));
     if (!summaryEnabled) continue;
     const { startDate, endDate } = istMonthRange(month);
-    // Pot balances at the month's end (#19), only once both pots are set up.
-    const from = open && [open.cashStartDate, open.onlineStartDate].sort()[0];
-    const closing = pots && open && from! <= endDate
-      ? computePotBalances(open, pots.modes, listEntries(db, { from: from!, to: endDate }), listTransfers(db, { from: from!, to: endDate }))
+    // Pot balances at the month's end (#19), only once both pots are set up. Every entry up to then counts (#40).
+    const closing = pots && open
+      ? computePotBalances(open, pots.modes, listEntries(db, { to: endDate }), listTransfers(db, { to: endDate }))
       : undefined;
     const { title, body } = buildMonthlySummary(month, listEntries(db, { from: startDate, to: endDate }), cats, t, pots && { ...pots, closing });
     await scheduler.schedule(summaryId(month), title, body, summaryTriggerFor(month));

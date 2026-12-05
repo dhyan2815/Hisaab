@@ -29,8 +29,7 @@ export function widgetData(db: AppDb, now: Date): {
   // Balances set up (#19): the pot balances; otherwise this month's spend by pot.
   const open = potOpenings(s);
   if (open) {
-    const from = [open.cashStartDate, open.onlineStartDate].sort()[0];
-    const { cash, online } = computePotBalances(open, modes, listEntries(db, { from }), listTransfers(db, { from }));
+    const { cash, online } = computePotBalances(open, modes, listEntries(db), listTransfers(db)); // every entry counts (#40)
     return { ...out, balances: { cash, online } };
   }
   const cash = sumExpenses(db, startDate, endDate, modeIdsForPot(modes, 'cash'));
