@@ -21,7 +21,7 @@ import { presetName } from '../../src/i18n';
 import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
-import { computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
+import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { useMoveMoney } from '../../src/components/MoveMoneySheet';
@@ -90,20 +90,20 @@ export default function HomeScreen() {
   const fullDays = useLiveEntries(cut ? { ...listFilter, from: cut } : { from: '9999-12-31' });
   const recent = cut ? fullDays : head;
   const { status } = useSync();
-  const balanceOn = !!settings.balanceEnabled && !!settings.balanceStartDate;
-  // Cash vs Online set up (#19): per-pot balances, each from its own start date; else the single total.
+  const balanceOn = isBalanceOn(settings);
+  // Cash vs Online set up (#19): per-pot balances; else the single total. Every entry counts, whatever its date (#40).
   const pots = useMemo(() => potOpenings(settings), [settings]);
-  const balanceFrom = pots ? [pots.cashStartDate, pots.onlineStartDate].sort()[0] : balanceOn ? settings.balanceStartDate! : null;
   // Off → a filter that matches nothing, so no rows are loaded for the balance.
-  const balanceEntries = useLiveEntries(balanceFrom ? { from: balanceFrom } : { from: '9999-12-31' });
-  const balanceTransfers = useLiveTransfers(pots ? { from: balanceFrom! } : { from: '9999-12-31' });
+  // ponytail: loads every entry to sum in JS; switch to a SQL SUM if history grows into the tens of thousands.
+  const balanceEntries = useLiveEntries(balanceOn ? {} : { from: '9999-12-31' });
+  const balanceTransfers = useLiveTransfers(pots ? {} : { from: '9999-12-31' });
   const potBalances = useMemo(
     () => (pots ? computePotBalances(pots, allModes, balanceEntries, balanceTransfers) : null),
     [pots, allModes, balanceEntries, balanceTransfers],
   );
   const balance = useMemo(
-    () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, settings.balanceStartDate!, balanceEntries) : 0),
-    [potBalances, balanceOn, settings.openingBalanceRupees, settings.balanceStartDate, balanceEntries],
+    () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, balanceEntries) : 0),
+    [potBalances, balanceOn, settings.openingBalanceRupees, balanceEntries],
   );
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);

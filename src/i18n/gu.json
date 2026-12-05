@@ -206,8 +206,9 @@
     }
   },
   "balance": {
-    "opening": "શરૂઆતનું બેલેન્સ",
-    "startDate": "આ તારીખથી ગણતરી",
+    "opening": "શરૂઆતની રકમ",
+    "openingHint": "પહેલી એન્ટ્રી પહેલાં તમારી પાસે હતા તે પૈસા",
+    "startDate": "સેટ કર્યાની તારીખ",
     "today": "આજે તમારી પાસે કેટલા છે"
   },
   "onboarding": {
@@ -241,8 +242,8 @@
     "language": "ભાષા",
     "balance": "બેલેન્સ",
     "trackBalance": "બેલેન્સ ટ્રેક કરો",
-    "editBalance": "શરૂઆતનું બેલેન્સ",
-    "balanceFrom": "{{date}} થી {{amount}}",
+    "editBalance": "શરૂઆતની રકમ",
+    "balanceFrom": "{{amount}} · {{date}} એ સેટ કર્યું",
     "notifications": "સૂચનાઓ",
     "dailyReminder": "દૈનિક રિમાઇન્ડર",
     "monthlySummary": "માસિક સારાંશ",
@@ -259,7 +260,7 @@
     "trackPots": "રોકડ અને ઓનલાઇન અલગ ગણો",
     "trackPotsHint": "દરેક ચુકવણી રીત રોકડ અથવા ઓનલાઇનમાં ગણાય",
     "potBalances": "રોકડ અને ઓનલાઇન બેલેન્સ",
-    "potBalancesSub": "રોકડ {{cash}} {{cashDate}} થી · ઓનલાઇન {{online}} {{onlineDate}} થી",
+    "potBalancesSub": "રોકડ {{cash}} · ઓનલાઇન {{online}}",
     "potBalancesNotSet": "સેટ કરવા ટેપ કરો"
   },
   "budgets": {

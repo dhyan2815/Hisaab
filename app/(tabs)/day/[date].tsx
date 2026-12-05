@@ -48,7 +48,7 @@ export default function DayScreen() {
   const { duration } = useMotion();
   const { openMoveMoney } = useMoveMoney();
   const totals = useMemo(() => (date ? dailyTotals(entries, date.slice(0, 7))[date] : undefined), [entries, date]);
-  // What you held at the end of this day; hidden when balance tracking is off or hadn't started yet.
+  // What you held at the end of this day; hidden only when balance tracking is off.
   const balance = useBalanceAt(date ?? NEVER.to);
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
