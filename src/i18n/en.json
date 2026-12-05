@@ -407,7 +407,8 @@
     "headline1": "Your money.",
     "headline2": "Your hisaab.",
     "google": "Continue with Google",
-    "note": "Your entries are backed up to your Google account and restored on any new phone.",
+    "note": "Your entries sync securely to Hisaab's server. We only use your Google name and email.",
+    "terms": "By continuing, you agree to the Terms and Privacy Policy.",
     "failed": "Couldn't sign in. Check your internet and try again."
   },
   "profile": {
