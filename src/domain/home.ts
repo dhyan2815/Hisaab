@@ -1,5 +1,4 @@
-import type { Entry, Transfer } from '../db/schema';
-import { addDays } from '../lib/dates';
+import type { Entry } from '../db/schema';
 
 type E = Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>;
 
@@ -17,37 +16,18 @@ export function groupByDay<T extends E>(entries: T[]): DayGroup<T>[] {
   return out;
 }
 
-/** Expense rupees per day for the `days` days ending at `end`, oldest first (Home sparkline). */
-export function dailySpend(entries: E[], end: string, days: number): number[] {
-  const index = new Map(Array.from({ length: days }, (_, i) => [addDays(end, i - days + 1), i]));
-  const out = new Array<number>(days).fill(0);
-  for (const e of entries) {
-    const i = index.get(e.occurredDate);
-    if (i !== undefined && e.type === 'expense') out[i] += e.amountRupees;
-  }
-  return out;
-}
-
 export type DayRow<T extends E & Pick<Entry, 'occurredAt'>> =
   | { kind: 'day'; date: string; net: number }
-  | { kind: 'entry'; entry: T }
-  | { kind: 'transfer'; transfer: Transfer };
+  | { kind: 'entry'; entry: T };
 
-/**
- * Entries and transfers (#19), newest first, under IST day headers. A day's net counts entries only:
- * moving money between pots is never income or spending.
- */
-export function dayRows<T extends E & Pick<Entry, 'occurredAt'>>(entries: T[], transfers: Transfer[]): DayRow<T>[] {
-  const items = [
-    ...entries.map((entry) => ({ at: entry.occurredAt, date: entry.occurredDate, row: { kind: 'entry' as const, entry } })),
-    ...transfers.map((transfer) => ({ at: transfer.occurredAt, date: transfer.occurredDate, row: { kind: 'transfer' as const, transfer } })),
-  ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+/** Entries (newest first, as given) under IST day headers, each header with the day's income − expense. */
+export function dayRows<T extends E & Pick<Entry, 'occurredAt'>>(entries: T[]): DayRow<T>[] {
   const out: DayRow<T>[] = [];
   let head: { kind: 'day'; date: string; net: number } | undefined;
-  for (const it of items) {
-    if (!head || head.date !== it.date) out.push((head = { kind: 'day', date: it.date, net: 0 }));
-    if (it.row.kind === 'entry') head.net += it.row.entry.type === 'income' ? it.row.entry.amountRupees : -it.row.entry.amountRupees;
-    out.push(it.row);
+  for (const entry of entries) {
+    if (!head || head.date !== entry.occurredDate) out.push((head = { kind: 'day', date: entry.occurredDate, net: 0 }));
+    head.net += entry.type === 'income' ? entry.amountRupees : -entry.amountRupees;
+    out.push({ kind: 'entry', entry });
   }
   return out;
 }
@@ -62,7 +42,7 @@ export type ListRow<T extends G> =
 /**
  * Same-day accordion: 2+ entries of one day with the same type and category fold into a group row
  * keyed `date:type:categoryId`, placed where its newest member was. Expanded groups are followed by
- * their members (newest first). Transfers, single entries and day headers pass through unchanged.
+ * their members (newest first). Single entries and day headers pass through unchanged.
  */
 export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<string>): ListRow<T>[] {
   const keyOf = (e: T) => `${e.occurredDate}:${e.type}:${e.categoryId}`;
@@ -89,7 +69,7 @@ export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<
   return out;
 }
 
-/** FlashList key: `d<date>`, `t<id>`, `g:<group key>`, `m:<id>`, or the entry id. */
+/** FlashList key: `d<date>`, `g:<group key>`, `m:<id>`, or the entry id. */
 export const rowKey = (r: ListRow<G>): string =>
-  r.kind === 'day' ? `d${r.date}` : r.kind === 'transfer' ? `t${r.transfer.id}` : r.kind === 'group' ? `g:${r.key}`
+  r.kind === 'day' ? `d${r.date}` : r.kind === 'group' ? `g:${r.key}`
   : r.kind === 'member' ? `m:${r.entry.id}` : r.entry.id;

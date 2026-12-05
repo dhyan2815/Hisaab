@@ -12,9 +12,7 @@ import { EntryRow } from '../../src/components/EntryRow';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
-import { useMoveMoney } from '../../src/components/MoveMoneySheet';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
-import { TransferRow } from '../../src/components/TransferRow';
 import type { Entry } from '../../src/db/schema';
 import { dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
@@ -23,7 +21,7 @@ import { dayShort } from '../../src/i18n';
 import { addDays, istMonthRange, mondayOffset } from '../../src/lib/dates';
 import { formatINRWhole } from '../../src/lib/money';
 import {
-  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers,
+  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
 import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
@@ -65,8 +63,7 @@ export default function CalendarScreen() {
 
   const blanks = Array.from({ length: mondayOffset(month) }, (_, i) => <View key={`b${i}`} style={styles.cell} />);
 
-  // The month's entries under the grid, listed like Home. Transfers (#19) show when Cash/Online is on.
-  const transfers = useLiveTransfers(potsOn ? { from: startDate, to: endDate } : { from: '9999-12-31' });
+  // The month's entries under the grid, listed like Home.
   const cats = byId(useLiveCategoriesWithDeleted());
   const modes = byId(allModes);
   const [expanded, toggle] = useExpanded();
@@ -78,10 +75,8 @@ export default function CalendarScreen() {
   const cut = entries.length > want ? entries[want - 1].occurredDate : undefined;
   const rows = useMemo(() => {
     const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
-    const shownTransfers = cut ? transfers.filter((tr) => tr.occurredDate >= cut) : transfers;
-    return groupRows(dayRows(shown, shownTransfers), expanded);
-  }, [entries, transfers, expanded, cut]);
-  const { openMoveMoney } = useMoveMoney();
+    return groupRows(dayRows(shown), expanded);
+  }, [entries, expanded, cut]);
   const { duration, reduce } = useMotion();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
@@ -154,8 +149,6 @@ export default function CalendarScreen() {
           renderItem={({ item }) =>
             item.kind === 'day' ? (
               <DayHeader label={dayLabel(item.date)} net={item.net} />
-            ) : item.kind === 'transfer' ? (
-              <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
             ) : item.kind === 'group' ? (
               <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
                 category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />

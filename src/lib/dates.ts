@@ -23,12 +23,6 @@ export function prevMonth(month: string): string {
   return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`;
 }
 
-/** n months ending at `month`, oldest first. */
-export function lastNMonths(month: string, n: number): string[] {
-  const out = [month];
-  while (out.length < n) out.unshift(prevMonth(out[0]));
-  return out;
-}
 
 /** Milliseconds until the next 00:00 IST (a full day when called exactly at midnight). */
 export function msUntilNextISTMidnight(now: Date): number {

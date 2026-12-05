@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
 import { Text, TouchableRipple } from 'react-native-paper';
+import type { EntryType } from '../../db/schema';
 import type { categoryBreakdown } from '../../domain/reports';
 import { formatINR, formatINRWhole } from '../../lib/money';
 import { useT } from '../../theme/theme';
@@ -9,14 +10,14 @@ import { MOTION, useMotion } from '../../ui/motion';
 
 type Slice = ReturnType<typeof categoryBreakdown>[number];
 
-/** Expense donut + legend. Slices and legend rows both call onSelect. */
-export function CategoryDonut({ rows, onSelect }: { rows: Slice[]; onSelect?: (categoryId: string) => void }) {
+/** Category donut + legend for expense (default) or income (#40). Slices and legend rows both call onSelect. */
+export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slice[]; onSelect?: (categoryId: string) => void; type?: EntryType }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { duration, reduce } = useMotion();
   const total = rows.reduce((s, r) => s + r.rupees, 0);
 
-  if (!rows.length) return <Text style={[styles.empty, { color: colors.muted }]}>{t('reports.noExpenses')}</Text>;
+  if (!rows.length) return <Text style={[styles.empty, { color: colors.muted }]}>{t(type === 'income' ? 'reports.noIncome' : 'reports.noExpenses')}</Text>;
 
   return (
     <View style={styles.wrap}>
@@ -30,7 +31,7 @@ export function CategoryDonut({ rows, onSelect }: { rows: Slice[]; onSelect?: (c
         data={rows.map((r) => ({ value: r.rupees, color: r.color, onPress: () => onSelect?.(r.categoryId) }))}
         centerLabelComponent={() => (
           <View style={styles.center}>
-            <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t('reports.spent')}</Text>
+            <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t(type === 'income' ? 'reports.earned' : 'reports.spent')}</Text>
             <Text style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: 20, fontVariant: ['tabular-nums'] }}>{formatINRWhole(total)}</Text>
           </View>
         )}

@@ -3,7 +3,6 @@ import { entries, paymentModes, settings } from '../db/schema';
 import { modeIdsForPot } from '../domain/pots';
 import { computePotBalances, potOpenings } from '../domain/balance';
 import { listEntries } from '../db/repo/entries';
-import { listTransfers } from '../db/repo/transfers';
 import type { AppDb } from '../db/types';
 import i18n, { monthShort, type Language } from '../i18n';
 import { istMonthRange, toISTDate, toISTMonth } from '../lib/dates';
@@ -29,7 +28,7 @@ export function widgetData(db: AppDb, now: Date): {
   // Balances set up (#19): the pot balances; otherwise this month's spend by pot.
   const open = potOpenings(s);
   if (open) {
-    const { cash, online } = computePotBalances(open, modes, listEntries(db), listTransfers(db)); // every entry counts (#40)
+    const { cash, online } = computePotBalances(open, modes, listEntries(db)); // every entry counts (#40)
     return { ...out, balances: { cash, online } };
   }
   const cash = sumExpenses(db, startDate, endDate, modeIdsForPot(modes, 'cash'));

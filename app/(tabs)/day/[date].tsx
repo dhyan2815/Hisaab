@@ -8,14 +8,12 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../../src/components/AddSheet';
 import { EntryRow } from '../../../src/components/EntryRow';
 import { GroupRow, MemberRow, useExpanded } from '../../../src/components/GroupRow';
-import { useMoveMoney } from '../../../src/components/MoveMoneySheet';
-import { TransferRow } from '../../../src/components/TransferRow';
 import { dayRows, groupRows, rowKey } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
 import {
-  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers,
+  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
 } from '../../../src/state/DbProvider';
 import { useBalanceAt } from '../../../src/state/useBalanceAt';
 import { useT } from '../../../src/theme/theme';
@@ -40,13 +38,9 @@ export default function DayScreen() {
   // Including deleted: old entries keep their category's name and icon (#19).
   const cats = byId(useLiveCategoriesWithDeleted());
   const modes = byId(useLivePaymentModesWithDeleted());
-  const potsOn = !!useLiveSettings().potsEnabled;
-  // Transfers (#19) list with the day's entries but never count in its in/out totals.
-  const transfers = useLiveTransfers(date && potsOn ? { from: date, to: date } : NEVER);
   const [expanded, toggle] = useExpanded();
-  const items = useMemo(() => groupRows(dayRows(entries, transfers), expanded).filter((r) => r.kind !== 'day'), [entries, transfers, expanded]);
+  const items = useMemo(() => groupRows(dayRows(entries), expanded).filter((r) => r.kind !== 'day'), [entries, expanded]);
   const { duration } = useMotion();
-  const { openMoveMoney } = useMoveMoney();
   const totals = useMemo(() => (date ? dailyTotals(entries, date.slice(0, 7))[date] : undefined), [entries, date]);
   // What you held at the end of this day; hidden only when balance tracking is off.
   const balance = useBalanceAt(date ?? NEVER.to);
@@ -99,9 +93,7 @@ export default function DayScreen() {
           </View>
         }
         ListEmptyComponent={<LedgerEmpty title={t('day.empty')} />}
-        renderItem={({ item }) => (item.kind === 'transfer' ? (
-          <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
-        ) : item.kind === 'group' ? (
+        renderItem={({ item }) => (item.kind === 'group' ? (
           <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
             category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
         ) : item.kind === 'member' ? (

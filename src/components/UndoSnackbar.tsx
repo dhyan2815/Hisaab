@@ -6,7 +6,6 @@ import { Button, Text } from 'react-native-paper';
 import Animated, { cancelAnimation, FadeIn, FadeOut, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { restoreEntry, softDeleteEntry } from '../db/repo/entries';
-import { restoreTransfer, softDeleteTransfer } from '../db/repo/transfers';
 import { deleteCategory, restoreCategory } from '../db/repo/categories';
 import { deletePaymentMode, restorePaymentMode } from '../db/repo/paymentModes';
 import { afterEntryWrite } from '../events/afterEntryWrite';
@@ -20,8 +19,8 @@ const UNDO_MS = 5000;
 /** Clears the tab bar and the Add pill (S15). */
 const ABOVE_TABS = 100;
 
-/** What a soft delete hit: an entry, or a transfer between pots (#19). */
-export type Deletable = 'entry' | 'transfer' | 'category' | 'paymentMode';
+/** What a soft delete hit. */
+export type Deletable = 'entry' | 'category' | 'paymentMode';
 
 const UndoContext = createContext<{ deleteWithUndo: (id: string, what?: string, kind?: Deletable) => void } | null>(null);
 
@@ -40,7 +39,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     let budgetIds: string[] | undefined;
     if (kind === 'category') budgetIds = deleteCategory(db, id).budgetIds; // its budget goes too; Undo restores both
     else if (kind === 'paymentMode') deletePaymentMode(db, id);
-    else (kind === 'transfer' ? softDeleteTransfer : softDeleteEntry)(db, id);
+    else softDeleteEntry(db, id);
     haptic('medium');
     setDeleted({ id, what, kind, budgetIds });
     void afterEntryWrite(db);
@@ -50,7 +49,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     if (!deleted) return;
     if (deleted.kind === 'category') restoreCategory(db, deleted.id, deleted.budgetIds);
     else if (deleted.kind === 'paymentMode') restorePaymentMode(db, deleted.id);
-    else (deleted.kind === 'transfer' ? restoreTransfer : restoreEntry)(db, deleted.id);
+    else restoreEntry(db, deleted.id);
     setDeleted(null);
     void afterEntryWrite(db);
   }, [db, deleted]);
@@ -83,7 +82,7 @@ function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletabl
     };
   }, [reduce, left, onDone]);
   const drain = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
-  const head = kind === 'transfer' ? t('move.deleted') : kind === 'entry' ? t('common.entryDeleted') : t('manage.deleted');
+  const head = kind === 'entry' ? t('common.entryDeleted') : t('manage.deleted');
   const label = what ? `${head} · ${what}` : head;
   return (
     <Animated.View

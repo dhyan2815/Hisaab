@@ -1,5 +1,5 @@
 import {
-  formatISTDate, formatISTTime, istDateTime, istMonthRange, lastNMonths, prevMonth, toISTDate,
+  formatISTDate, formatISTTime, istDateTime, istMonthRange, prevMonth, toISTDate,
   toISTMonth,
 } from '../../src/lib/dates';
 
@@ -35,8 +35,6 @@ test('istDateTime', () => {
 
 test('month arithmetic', () => {
   expect(prevMonth('2026-01')).toBe('2025-12');
-  expect(lastNMonths('2026-03', 3)).toEqual(['2026-01', '2026-02', '2026-03']);
-  expect(lastNMonths('2026-02', 3)).toEqual(['2025-12', '2026-01', '2026-02']);
 });
 
 test('msUntilNextISTMidnight (Home "today" rollover)', () => {

@@ -18,7 +18,8 @@ export function formatSignedINR(rupees: number, type: 'expense' | 'income'): str
 }
 
 /** Indian grouping of a non-negative integer: 1234567 → "12,34,567". No Intl, so it runs in a worklet. */
-function groupDigits(n: number): string {
+/** 124000 → "1,24,000" (en-IN grouping, no ₹). */
+export function groupDigits(n: number): string {
   'worklet';
   const s = String(n);
   let head = s.slice(0, -3);

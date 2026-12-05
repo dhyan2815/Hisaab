@@ -2,16 +2,15 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
-import { formatINR } from '../../src/lib/money';
+import { formatINR, groupDigits } from '../../src/lib/money';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { haptic } from '../../src/ui/haptics';
 import { BudgetBar } from '../../src/components/BudgetBar';
-import { Sparkline } from '../../src/components/charts/Sparkline';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
 import { FilterSheet } from '../../src/components/FilterSheet';
@@ -22,15 +21,13 @@ import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
 import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
-import { applyPot } from '../../src/domain/pots';
+import { applyPot, POTS } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
-import { useMoveMoney } from '../../src/components/MoveMoneySheet';
-import { TransferRow } from '../../src/components/TransferRow';
 import { budgetProgress } from '../../src/domain/budgets';
-import { dailySpend, dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
+import { dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
-import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings, useLiveTransfers } from '../../src/state/DbProvider';
+import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT, type AppTheme } from '../../src/theme/theme';
@@ -42,7 +39,6 @@ import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
 
 const PAGE = 15;
-const TREND_DAYS = 14;
 const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
 type Row = ListRow<Entry>;
@@ -56,11 +52,11 @@ export default function HomeScreen() {
   const { openAddSheet } = useAddSheet();
   const today = useISTToday();
   const settings = useLiveSettings();
-  // Cash vs Online (#19): the filter narrows the list, today's in/out and the sparkline. Balance stays whole.
+  // Cash vs Online (#19): the filter narrows the list and today's in/out. Balance stays whole.
   const [potChoice, setPotChoice] = useState<PotChoice>('all');
   const pot = settings.potsEnabled ? potChoice : 'all';
   const allModes = useLivePaymentModesWithDeleted();
-  const trendEntries = useLiveEntries(applyPot({ from: addDays(today, -(TREND_DAYS - 1)), to: today }, pot, allModes));
+  const todayEntries = useLiveEntries(applyPot({ from: today, to: today }, pot, allModes));
   // Tapping Today · In / Out narrows the list to today's income / expense; tap again to clear.
   const [todayType, setTodayType] = useState<EntryType | null>(null);
   // Category filter (header icon): type + categories over all dates. While on, the cards show its
@@ -96,10 +92,9 @@ export default function HomeScreen() {
   // Off → a filter that matches nothing, so no rows are loaded for the balance.
   // ponytail: loads every entry to sum in JS; switch to a SQL SUM if history grows into the tens of thousands.
   const balanceEntries = useLiveEntries(balanceOn ? {} : { from: '9999-12-31' });
-  const balanceTransfers = useLiveTransfers(pots ? {} : { from: '9999-12-31' });
   const potBalances = useMemo(
-    () => (pots ? computePotBalances(pots, allModes, balanceEntries, balanceTransfers) : null),
-    [pots, allModes, balanceEntries, balanceTransfers],
+    () => (pots ? computePotBalances(pots, allModes, balanceEntries) : null),
+    [pots, allModes, balanceEntries],
   );
   const balance = useMemo(
     () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, balanceEntries) : 0),
@@ -122,17 +117,12 @@ export default function HomeScreen() {
       const f = filterTotal(filterEntries);
       return { inP: f.inRupees, outP: f.outRupees };
     }
-    for (const e of trendEntries) if (e.occurredDate === today) e.type === 'income' ? (inP += e.amountRupees) : (outP += e.amountRupees);
+    for (const e of todayEntries) e.type === 'income' ? (inP += e.amountRupees) : (outP += e.amountRupees);
     return { inP, outP };
-  }, [filtered, filterEntries, trendEntries, today]);
-  const trend = useMemo(() => dailySpend(trendEntries, today, TREND_DAYS), [trendEntries, today]);
+  }, [filtered, filterEntries, todayEntries]);
 
-  // Transfers (#19) show between entries, within the same window as the recent entries; never when tracking
-  // is off or a filter is on (a transfer has no type or category).
-  const transfers = useLiveTransfers(settings.potsEnabled && !todayType && !filtered ? { from: cut } : { from: '9999-12-31' });
   const [expanded, toggle] = useExpanded();
-  const rows = useMemo<Row[]>(() => groupRows(dayRows(recent, transfers), expanded), [recent, transfers, expanded]);
-  const { openMoveMoney } = useMoveMoney();
+  const rows = useMemo<Row[]>(() => groupRows(dayRows(recent), expanded), [recent, expanded]);
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
@@ -160,15 +150,9 @@ export default function HomeScreen() {
           <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
           {/* Overdraft shows unsigned in the expense colour (AnimatedAmount handles negatives). */}
           <AnimatedAmount rupees={balance} style={styles.balance} />
-          {potBalances && (
-            <View style={styles.potRow}>
-              <Text style={[styles.flex, { color: colors.muted, fontFamily: font.num.medium, fontSize: 14 }]}>
-                {t('home.potSplit', { cash: formatSignedPot(potBalances.cash), online: formatSignedPot(potBalances.online) })}
-              </Text>
-              <Button compact mode="text" icon="swap-horizontal" textColor={colors.primary} onPress={() => openMoveMoney()}>{t('move.title')}</Button>
-            </View>
-          )}
-          <Sparkline values={trend} color={colors.primary} label={t('home.spendTrend')} />
+          {potBalances && POTS.map((p) => (
+            <PotRow key={p} label={t(`pots.${p}`)} inRupees={potBalances.in[p]} outRupees={potBalances.out[p]} balance={potBalances[p]} theme={theme} />
+          ))}
         </View>
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
@@ -260,10 +244,6 @@ export default function HomeScreen() {
           renderItem={({ item }) =>
             item.kind === 'day' ? (
               <DayHeader label={dayLabel(item.date)} net={item.net} />
-            ) : item.kind === 'transfer' ? (
-              <Animated.View entering={entering}>
-                <TransferRow transfer={item.transfer} onPress={openMoveMoney} />
-              </Animated.View>
             ) : item.kind === 'group' ? (
               <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
                 category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
@@ -284,6 +264,34 @@ export default function HomeScreen() {
     </View>
   );
 }
+
+/**
+ * One pot on Home (#40): name, all-time ↑ income and ↓ expense, then its balance. Fixed column widths keep the
+ * two rows aligned; the balance is the only bold number and lines up with the list amounts.
+ */
+const PotRow = memo(function PotRow({ label, inRupees, outRupees, balance, theme }: {
+  label: string; inRupees: number; outRupees: number; balance: number; theme: AppTheme;
+}) {
+  const { t } = useTranslation();
+  const { colors, font } = theme;
+  const flow = (rupees: number, type: EntryType, width: number) => (
+    <View style={[styles.potFlow, { width }]}>
+      <MaterialCommunityIcons name={type === 'income' ? 'arrow-up' : 'arrow-down'} size={16} color={type === 'income' ? colors.income : colors.expense} />
+      <Text style={{ color: type === 'income' ? colors.income : colors.expense, fontFamily: font.num.medium, fontSize: 13 }}>{groupDigits(rupees)}</Text>
+    </View>
+  );
+  return (
+    <View style={styles.potRow} accessible
+      accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${formatSignedPot(balance)}`}>
+      <Text style={[styles.flex, { color: colors.muted, fontFamily: font.medium, fontSize: 14 }]}>{label}</Text>
+      {flow(inRupees, 'income', 80)}
+      {flow(outRupees, 'expense', 72)}
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.potBalance, { color: balance < 0 ? colors.expense : colors.ink, fontFamily: font.num.semibold }]}>
+        {formatSignedPot(balance)}
+      </Text>
+    </View>
+  );
+});
 
 function TodayCard({ label, rupees, type, theme, selected, dim, onPress }: {
   label: string; rupees: number; type: EntryType; theme: AppTheme; selected: boolean; dim: boolean; onPress: (t: EntryType) => void;
@@ -313,7 +321,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', marginRight: 4 },
   header: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   caps: { fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
-  potRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -2, marginBottom: 4 },
+  potRow: { flexDirection: 'row', alignItems: 'center', height: 26 },
+  potFlow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
+  potBalance: { width: 84, textAlign: 'right', fontSize: 14, fontVariant: ['tabular-nums'] },
   balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
   cards: { flexDirection: 'row', gap: 8 },
   card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 },
