@@ -152,6 +152,7 @@ export default function Onboarding() {
           </ActionButton>
           {error && <HelperText type="error" style={styles.center}>{error}</HelperText>}
           <Text style={[styles.signInNote, { color: colors.muted, fontFamily: font.regular }]}>{t('signIn.note')}</Text>
+          <Text style={[styles.signInTerms, { color: colors.muted, fontFamily: font.regular }]}>{t('signIn.terms')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -397,6 +398,7 @@ const styles = StyleSheet.create({
   hero: { fontSize: 44, lineHeight: 46, letterSpacing: -1.5 },
   sample: { marginTop: 14, padding: 18, borderRadius: RADIUS.card, borderWidth: 1, gap: 10 },
   signInNote: { textAlign: 'center', fontSize: 13, lineHeight: 19, marginTop: 12 },
+  signInTerms: { textAlign: 'center', fontSize: 12, lineHeight: 17, marginTop: 8 },
   center: { textAlign: 'center' },
   top: { paddingTop: 16, paddingHorizontal: 24, gap: 12 },
   progress: { flexDirection: 'row', gap: 6 },
