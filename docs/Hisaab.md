@@ -130,7 +130,7 @@ All for a selectable month (default: current month):
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
-- Sign in with **Google** (Android + iOS) or **Apple** (iOS).
+- Optional sign-in with **Google**. Without it, the app uses a device identity. Apple sign-in is not built.
 - Each user sees **only their own data**.
 - **Delete account** (wipes cloud + local data) — required by App Store rules. **(my call)**
 - Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)**
@@ -146,7 +146,7 @@ Decisions made in the visual mockup session:
 | Navigation | **4 tabs + center Add button** |
 | Add flow | **Quick bottom sheet + numeric keypad** |
 | Theme | **Light + Dark, follows phone**, manual override in Settings |
-| Visual style | **Material You** (dynamic wallpaper colors on Android 12+; fixed palette on iOS & older Android) |
+| Visual style | **Midnight Ledger**, a fixed palette on every platform (no Material You) |
 | Money colors | Red = expense, Green = income **(my call)** |
 | UI library | **React Native Paper** (Material 3) |
 | Motion | **Subtle & quick** (150–300 ms, respects "reduce motion") |
@@ -167,7 +167,7 @@ Decisions made in the visual mockup session:
 
 | # | Screen | Reached from | Purpose |
 |---|---|---|---|
-| 1 | **Sign-in** | First launch | Google / Apple buttons |
+| 1 | **Sign-in** | First launch | Google button (optional) |
 | 2 | **Onboarding** (3 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) → reminder time |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, favorites row, Save |
@@ -235,7 +235,7 @@ Target: amount + 2 taps + Save.
 | Language | **TypeScript** **(my call)** |
 | App framework | **Expo (React Native)**, development builds via **EAS Build** (not Expo Go — widget & native sign-in need native code) |
 | Navigation | **expo-router** (file-based, tabs) **(my call)** |
-| UI kit | **react-native-paper** (Material 3) + **@pchmn/expo-material3-theme** for dynamic colors **(my call)** |
+| UI kit | **react-native-paper** (Material 3) themed with the Midnight Ledger palette **(my call)** |
 | Local DB | **expo-sqlite** + **Drizzle ORM** (typed queries, migrations, live queries) **(my call)** |
 | Cloud | **Vercel** functions (`server/api`) + **Neon** Postgres with Row Level Security |
 | Auth | Device identity `{userId, token}`; optional Google sign-in (**@react-native-google-signin/google-signin** → `POST /api/auth/google`). Apple sign-in is not built |
@@ -308,7 +308,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 
 - **v1:** EAS Build → Android **APK** (`preview` profile), installed directly on your phone.
 - iOS code kept working and tested on the **iOS Simulator** (free).
-- ⚠️ Installing on a **real iPhone** and configuring **Sign in with Apple** both require the paid **Apple Developer Program (~₹8,300/year)**. Until that's paid, iOS = simulator only.
+- ⚠️ Installing on a **real iPhone** requires the paid **Apple Developer Program (~₹8,300/year)**. Until that's paid, iOS = simulator only.
 - **Later (family rollout):** Play Store (AAB) + App Store/TestFlight; needs privacy policy page and store listings.
 
 ---
@@ -329,7 +329,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 
 - Exact icon set and preset colors.
 - Exact Gujarati translations (to be reviewed by you).
-- Chart styling details within Material You theme.
+- Chart styling details within the Midnight Ledger theme.
 - Folder structure, state handling, test setup.
 
 ---
@@ -353,10 +353,10 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Navigation | 4 tabs + center Add |
 | Add flow | Quick sheet + keypad |
 | Theme | Light + Dark, follow system |
-| Style | Material You |
+| Style | Midnight Ledger (replaced Material You) |
 | Framework | React Native (Expo) |
 | Backend | Vercel API + Neon |
-| Login | Google + Apple |
+| Login | Optional Google (Apple not built) |
 | Distribution | APK now, stores later |
 | Offline | Local-first + simple sync |
 | Budgets | Overall + per category, configured in Settings |
