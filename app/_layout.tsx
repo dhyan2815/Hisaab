@@ -9,7 +9,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
@@ -24,6 +24,7 @@ import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channe
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
 import { refreshCatalog } from '../src/notify/behavior/catalog';
 import { runNudges } from '../src/notify/behavior/engine';
+import { registerNudgeTask } from '../src/notify/behavior/task';
 import { updateWidget } from '../src/widget/updateWidget';
 import { useISTToday } from '../src/state/useISTToday';
 import { httpRemote } from '../src/sync/remote';
@@ -110,11 +111,15 @@ function ThemedApp() {
     })().catch((e) => console.warn('scheduling notifications failed', e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboarded, summaryEnabled, language, db, userId]);
+  useEffect(() => {
+    if (!onboarded || Platform.OS === 'web') return;
+    registerNudgeTask().catch((e) => console.warn('registering the nudge task failed', e));
+  }, [onboarded]);
   // Nudges (#41): on start, each new IST day, a language switch, and coming to or leaving the app
   // (settings and budget edits don't go through afterEntryWrite). Cached messages first, so an
   // offline or slow download never delays them.
+  // Runs before onboarding too: the engine then cancels any nudge left from a previous account.
   useEffect(() => {
-    if (!onboarded) return;
     const run = async () => {
       await runNudges(db, userId, new Date(), expoScheduler);
       const api = process.env.EXPO_PUBLIC_API_URL;

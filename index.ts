@@ -2,6 +2,7 @@ import 'expo-router/entry';
 import { Platform } from 'react-native';
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { widgetTaskHandler } from './src/widget/widgetTaskHandler';
+import './src/notify/behavior/task'; // defines the background task before anything can run it
 
 if (Platform.OS === 'android') registerWidgetTaskHandler(widgetTaskHandler);
 
