@@ -7,7 +7,7 @@ import { HelperText, Text } from 'react-native-paper';
 import { removeBudget, upsertBudget, type Budget } from '../../../src/db/repo/budgets';
 import { dayMonth, presetName } from '../../../src/i18n';
 import { istMonthRange, nextMonth } from '../../../src/lib/dates';
-import { formatINR, groupInput, rupeesToInput, parseRupees } from '../../../src/lib/money';
+import { formatINR, groupInput, rupeesToInput, parseRupees, MAX_RUPEES } from '../../../src/lib/money';
 import { ensurePermission } from '../../../src/notify/channel';
 import { useDb, useLiveBudgets, useLiveCategories, useLiveEntries } from '../../../src/state/DbProvider';
 import { useISTToday } from '../../../src/state/useISTToday';
@@ -23,7 +23,7 @@ function useLimit(budget: Budget | undefined, onCommit: (rupees: number | null) 
   const [text, setText] = useState(budget ? groupInput(rupeesToInput(budget.limitRupees)) : '');
   const trimmed = text.replace(/,/g, '').trim();
   const rupees = trimmed ? parseRupees(trimmed) : null;
-  const bad = !!trimmed && !rupees;
+  const bad = !!trimmed && (!rupees || rupees > MAX_RUPEES);
   const commit = () => {
     if (bad) return;
     if (rupees !== (budget?.limitRupees ?? null)) onCommit(rupees);

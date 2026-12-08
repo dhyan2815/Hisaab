@@ -3,7 +3,7 @@ import { budgets, type Budget } from '../schema';
 import type { AppDb } from '../types';
 import { nowIso } from '../now';
 import { presetId } from '../../lib/ids';
-import { MAX_RUPEES } from '../../components/keypad';
+import { MAX_RUPEES } from '../../lib/money';
 
 export type { Budget };
 

@@ -1,6 +1,9 @@
 // Money is whole rupees (integers) everywhere: storage, sync, input and display. No decimals.
 const RUPEES = /^\d+$/;
 
+/** ₹99,99,99,999 */
+export const MAX_RUPEES = 999_999_999;
+
 /** "320" → 320. Digits only; anything else (incl. decimals) → null. */
 export function parseRupees(input: string): number | null {
   return RUPEES.test(input) ? Number(input) : null;
