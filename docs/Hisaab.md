@@ -68,7 +68,7 @@ Each entry has:
 | Field | Required | Notes |
 |---|---|---|
 | Type | ✅ | Expense / Income |
-| Amount | ✅ | Stored as integer **paise** to avoid float errors **(my call)** |
+| Amount | ✅ | Stored as integer **rupees** (whole rupees, no decimals) to avoid float errors **(my call)** |
 | Date & time | ✅ | Defaults to now (IST); editable to any past/future date |
 | Category | ✅ | From category list |
 | Payment mode | ✅ | From payment-mode list **(my call: required, defaults to last used)** |
@@ -130,7 +130,7 @@ All for a selectable month (default: current month):
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
-- Sign in with **Google** (Android + iOS) or **Apple** (iOS).
+- Optional sign-in with **Google**. Without it, the app uses a device identity. Apple sign-in is not built.
 - Each user sees **only their own data**.
 - **Delete account** (wipes cloud + local data) — required by App Store rules. **(my call)**
 - Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)**
@@ -146,7 +146,7 @@ Decisions made in the visual mockup session:
 | Navigation | **4 tabs + center Add button** |
 | Add flow | **Quick bottom sheet + numeric keypad** |
 | Theme | **Light + Dark, follows phone**, manual override in Settings |
-| Visual style | **Material You** (dynamic wallpaper colors on Android 12+; fixed palette on iOS & older Android) |
+| Visual style | **Midnight Ledger**, a fixed palette on every platform (no Material You) |
 | Money colors | Red = expense, Green = income **(my call)** |
 | UI library | **React Native Paper** (Material 3) |
 | Motion | **Subtle & quick** (150–300 ms, respects "reduce motion") |
@@ -167,7 +167,7 @@ Decisions made in the visual mockup session:
 
 | # | Screen | Reached from | Purpose |
 |---|---|---|---|
-| 1 | **Sign-in** | First launch | Google / Apple buttons |
+| 1 | **Sign-in** | First launch | Google button (optional) |
 | 2 | **Onboarding** (3 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) → reminder time |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, favorites row, Save |
@@ -213,7 +213,7 @@ Target: amount + 2 taps + Save.
 | Option | Trade-off | Picked |
 |---|---|---|
 | Firebase | Built-in offline sync, least code | |
-| **Supabase** | Postgres + SQL, open source; offline needs local SQLite + custom sync | ✅ **your pick** |
+| **Vercel API + Neon** | Postgres + SQL; offline needs local SQLite + custom sync | ✅ **your pick** (replaced Supabase, 28 Nov 2026) |
 | SQLite + Google Drive file | Zero cost, no live sync | |
 
 ### 5.3 Offline strategy
@@ -235,10 +235,10 @@ Target: amount + 2 taps + Save.
 | Language | **TypeScript** **(my call)** |
 | App framework | **Expo (React Native)**, development builds via **EAS Build** (not Expo Go — widget & native sign-in need native code) |
 | Navigation | **expo-router** (file-based, tabs) **(my call)** |
-| UI kit | **react-native-paper** (Material 3) + **@pchmn/expo-material3-theme** for dynamic colors **(my call)** |
+| UI kit | **react-native-paper** (Material 3) themed with the Midnight Ledger palette **(my call)** |
 | Local DB | **expo-sqlite** + **Drizzle ORM** (typed queries, migrations, live queries) **(my call)** |
-| Cloud | **Supabase**: Postgres, Auth, Row Level Security |
-| Auth | Supabase Auth via `signInWithIdToken` — **@react-native-google-signin/google-signin** + **expo-apple-authentication** |
+| Cloud | **Vercel** functions (`server/api`) + **Neon** Postgres with Row Level Security |
+| Auth | Device identity `{userId, token}`; optional Google sign-in (**@react-native-google-signin/google-signin** → `POST /api/auth/google`). Apple sign-in is not built |
 | Charts | **react-native-gifted-charts** (donut, bar) **(my call)** |
 | Notifications | **expo-notifications** (local, scheduled) |
 | Widget | **react-native-android-widget** (Expo config plugin) **(my call)** |
@@ -251,15 +251,15 @@ Target: amount + 2 taps + Save.
 
 ## 7. Data model
 
-Same tables exist in **local SQLite** and **Supabase Postgres**. All IDs are client-generated **UUIDs** so entries can be created offline.
+Same tables exist in **local SQLite** and **Neon Postgres**. All IDs are client-generated **UUIDs** so entries can be created offline.
 
-Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, `updated_at` (client clock, for conflict resolution), `deleted_at` (soft delete, needed for sync). Supabase also has `server_updated_at` (server clock, pull cursor — see §8). Local SQLite also has `dirty boolean` (unsynced change).
+Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, `updated_at` (client clock, for conflict resolution), `deleted_at` (soft delete, needed for sync). Neon also has `server_seq` (server sequence, pull cursor — see §8). Local SQLite also has `dirty boolean` (unsynced change).
 
 ### `entries`
 | Column | Type | Notes |
 |---|---|---|
 | type | text | `expense` \| `income` |
-| amount_paise | bigint | > 0 |
+| amount_rupees | bigint | > 0 |
 | occurred_at | timestamptz | UTC; displayed in IST |
 | occurred_date | date | IST date, indexed — for calendar/day queries |
 | category_id | uuid → categories | |
@@ -273,37 +273,34 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 `name`, `icon`, `sort_order`, `is_preset`, `hidden`.
 
 ### `budgets`
-`category_id` (null = overall), `limit_paise`. One row per scope; applies every month.
+`category_id` (null = overall), `limit_rupees`. One row per scope; applies every month.
 
 ### `budget_alerts_sent`
 `budget_id`, `month` (`YYYY-MM`), `threshold` (80/100) — prevents repeat alerts.
 
 ### `favorites`
-`label`, `type`, `amount_paise`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
+`label`, `type`, `amount_rupees`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
 
 ### `settings` (one row per user)
-`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_paise`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
+`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_rupees`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
 
 ### Security
-- **Row Level Security** on every Supabase table: `user_id = auth.uid()` for select/insert/update/delete.
-- Only the Supabase **anon/publishable key** ships in the app; never the service key.
-- Check constraints in Postgres: `amount_paise > 0`, `type in (...)`.
+- **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
+- The app holds only its own bearer token; database credentials stay on the server.
+- Check constraints in Postgres: `amount_rupees > 0`, `type in (...)`.
 
 ---
 
 ## 8. Sync design
 
 - **Source of truth for the UI = local SQLite.** Every write goes to SQLite first (instant), marked `dirty`.
-- **Push:** when online, upsert all `dirty` rows to Supabase, then clear `dirty`.
-- **Pull:** fetch rows where `server_updated_at > last_pulled_at` (cursor stored locally), upsert into SQLite.
-  - `server_updated_at` is set **by Postgres** (trigger `now()` on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
+- **Push:** when online, send all `dirty` rows to `/api/push` (upsert), then clear `dirty`.
+- **Pull:** `/api/pull` returns rows where `server_seq > cursor` (cursor stored locally); upsert into SQLite.
+  - `server_seq` is set **by Postgres** (trigger on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
 - **Conflicts:** last write wins by client `updated_at`.
 - **Deletes:** soft delete (`deleted_at`) so other devices learn about them; purge locally after sync **(my call)**.
 - **Triggers:** on app start, on app foreground, after each write (debounced ~2 s), on network reconnect.
 - First sign-in on a new phone = full pull → all history restored.
-
-### Supabase free-tier caveat
-Free projects **pause after ~7 days without activity**, and a paused project must be resumed from the Supabase dashboard. Daily use keeps it active; because the app is local-first, nothing is lost while paused — sync simply waits. **(my call: optional weekly keep-alive ping via a free GitHub Actions cron — builder may add; decide at build time.)**
 
 ---
 
@@ -311,7 +308,7 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 
 - **v1:** EAS Build → Android **APK** (`preview` profile), installed directly on your phone.
 - iOS code kept working and tested on the **iOS Simulator** (free).
-- ⚠️ Installing on a **real iPhone** and configuring **Sign in with Apple** both require the paid **Apple Developer Program (~₹8,300/year)**. Until that's paid, iOS = simulator only.
+- ⚠️ Installing on a **real iPhone** requires the paid **Apple Developer Program (~₹8,300/year)**. Until that's paid, iOS = simulator only.
 - **Later (family rollout):** Play Store (AAB) + App Store/TestFlight; needs privacy policy page and store listings.
 
 ---
@@ -332,9 +329,8 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 
 - Exact icon set and preset colors.
 - Exact Gujarati translations (to be reviewed by you).
-- Chart styling details within Material You theme.
+- Chart styling details within the Midnight Ledger theme.
 - Folder structure, state handling, test setup.
-- Whether to add the Supabase keep-alive ping.
 
 ---
 
@@ -357,10 +353,10 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 | Navigation | 4 tabs + center Add |
 | Add flow | Quick sheet + keypad |
 | Theme | Light + Dark, follow system |
-| Style | Material You |
+| Style | Midnight Ledger (replaced Material You) |
 | Framework | React Native (Expo) |
-| Backend | Supabase |
-| Login | Google + Apple |
+| Backend | Vercel API + Neon |
+| Login | Optional Google (Apple not built) |
 | Distribution | APK now, stores later |
 | Offline | Local-first + simple sync |
 | Budgets | Overall + per category, configured in Settings |

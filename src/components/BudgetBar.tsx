@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { percentUsed } from '../domain/budgets';
 import { formatINR, formatINRWhole } from '../lib/money';
 import { useT } from '../theme/theme';
 import { EASE, MOTION, useMotion } from '../ui/motion';
@@ -18,7 +19,7 @@ export const BudgetBar = memo(function BudgetBar({ label, spentRupees, limitRupe
   const { colors, font } = useT();
   const { duration } = useMotion();
   const ratio = spentRupees / limitRupees;
-  const pct = Math.round(ratio * 100);
+  const pct = percentUsed(spentRupees, limitRupees);
   const bar = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warnBar : colors.primary;
   const tone = ratio >= 1 ? colors.expense : ratio >= 0.8 ? colors.warn : colors.muted;
   const fill = useSharedValue(0);

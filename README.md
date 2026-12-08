@@ -2,27 +2,27 @@
 
 > *Rupee-rupee ka hisaab.* A local-first personal income and expense tracker for Android (primary) and iOS.
 
-Log every income and expense in under 10 seconds, see where the money goes, and get warned by budgets before it's gone. Works fully offline (SQLite on device) and backs up to Supabase.
+Log every income and expense in under 10 seconds, see where the money goes, and get warned by budgets before it's gone. Works fully offline (SQLite on device) and syncs to Neon Postgres through a Vercel API.
 
-**Status:** early development, Phase 1 (`feat/phase-1`). Expo scaffold in place; features land task by task per the plan below.
+**Status:** v1.0.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
-## Planned v1 features
+## Features
 
 - Fast entry: amount keypad, category, payment mode, date/time, note (max 200 chars)
 - Home list, calendar view, search and filters
 - Reports: category donut, trend, month-vs-month
 - Budgets (overall + per category) with 80% / 100% alerts
 - Daily reminder and monthly summary notifications
-- Google / Apple sign-in, offline-first sync to Supabase (RLS per user)
+- Optional Google sign-in, offline-first sync to Neon Postgres via Vercel (RLS per user)
 - Export to CSV, Excel, PDF
 - Android home-screen widget
-- English and Gujarati, light/dark theme with Material You
+- English and Gujarati, light/dark Midnight Ledger theme
 
 INR only, all dates in `Asia/Kolkata`.
 
 ## Tech stack
 
-Expo (React Native, TypeScript), Expo Router, SQLite + Drizzle, Supabase, react-native-paper, Reanimated.
+Expo (React Native, TypeScript), Expo Router, SQLite + Drizzle, Vercel + Neon, react-native-paper, Reanimated.
 
 ## Getting started
 

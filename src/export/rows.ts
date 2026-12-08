@@ -17,7 +17,7 @@ export type ExportRow = {
 
 export type ExportSummary = { expenseRupees: number; incomeRupees: number };
 
-/** 32000 → "320.00" with integer math. */
+/** 320 → "320" */
 const plainAmount = (rupees: number) => String(Math.round(rupees));
 
 /**

@@ -7,7 +7,8 @@ import { HelperText, Text } from 'react-native-paper';
 import { removeBudget, upsertBudget, type Budget } from '../../../src/db/repo/budgets';
 import { dayMonth, presetName } from '../../../src/i18n';
 import { istMonthRange, nextMonth } from '../../../src/lib/dates';
-import { formatINR, groupInput, rupeesToInput, parseRupees } from '../../../src/lib/money';
+import { percentUsed } from '../../../src/domain/budgets';
+import { formatINR, groupInput, rupeesToInput, parseRupees, MAX_RUPEES } from '../../../src/lib/money';
 import { ensurePermission } from '../../../src/notify/channel';
 import { useDb, useLiveBudgets, useLiveCategories, useLiveEntries } from '../../../src/state/DbProvider';
 import { useISTToday } from '../../../src/state/useISTToday';
@@ -23,7 +24,7 @@ function useLimit(budget: Budget | undefined, onCommit: (rupees: number | null) 
   const [text, setText] = useState(budget ? groupInput(rupeesToInput(budget.limitRupees)) : '');
   const trimmed = text.replace(/,/g, '').trim();
   const rupees = trimmed ? parseRupees(trimmed) : null;
-  const bad = !!trimmed && !rupees;
+  const bad = !!trimmed && (!rupees || rupees > MAX_RUPEES);
   const commit = () => {
     if (bad) return;
     if (rupees !== (budget?.limitRupees ?? null)) onCommit(rupees);
@@ -59,7 +60,7 @@ const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, bu
         <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 15 }}>{name}</Text>
         {budget && <View style={styles.mini}><Bar ratio={ratio} height={6} /></View>}
         <Text style={[styles.spent, { color: tone, fontFamily: font.num.medium }]}>
-          {budget ? t('budgets.spentPct', { amount: formatINR(spent), pct: Math.round(ratio * 100) }) : t('budgets.spentMonth', { amount: formatINR(spent) })}
+          {budget ? t('budgets.spentPct', { amount: formatINR(spent), pct: percentUsed(spent, budget.limitRupees) }) : t('budgets.spentMonth', { amount: formatINR(spent) })}
         </Text>
         {bad && <HelperText type="error" padding="none">{t('search.badAmount')}</HelperText>}
       </View>
@@ -137,7 +138,7 @@ export default function BudgetsScreen() {
         {overall && <Bar ratio={ratio} height={10} />}
         <Text style={[styles.spent, { color: colors.muted, fontFamily: font.num.medium }]}>
           {overall
-            ? t('budgets.overallSpent', { amount: formatINR(totalSpent), pct: Math.round(ratio * 100), date: dayMonth(`${nextMonth(month)}-01`, t) })
+            ? t('budgets.overallSpent', { amount: formatINR(totalSpent), pct: percentUsed(totalSpent, overall.limitRupees), date: dayMonth(`${nextMonth(month)}-01`, t) })
             : t('budgets.spentMonth', { amount: formatINR(totalSpent) })}
         </Text>
       </View>

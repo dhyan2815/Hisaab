@@ -18,3 +18,6 @@ export function budgetProgress(
 export function thresholdsToSend(ratio: number, alreadySent: Threshold[]): Threshold[] {
   return THRESHOLDS.filter((th) => ratio * 100 >= th && !alreadySent.includes(th));
 }
+
+/** Whole percent for labels, rounded down so "100%" never shows before the 100% alert. */
+export const percentUsed = (spentRupees: number, limitRupees: number): number => Math.floor((spentRupees * 100) / limitRupees);

@@ -1,6 +1,6 @@
 # CLAUDE.md — Hisaab
 
-Hisaab is a local-first personal income and expense tracker. It is built with Expo (React Native, TypeScript) for Android first and iOS second. It stores data in SQLite on the device and syncs to Supabase Postgres.
+Hisaab is a local-first personal income and expense tracker. It is built with Expo (React Native, TypeScript) for Android first and iOS second. It stores data in SQLite on the device and syncs through a Vercel API (`server/`) to Neon Postgres.
 
 ## Source documents
 
@@ -27,7 +27,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - Never:
   - merge a PR yourself
   - force-push, `reset --hard`, rebase a pushed branch, delete branches, or rewrite history
-  - commit secrets (`.env`, keys, `google-services.json` with secrets, the Supabase service role key)
+  - commit secrets (`.env`, keys, `google-services.json` with secrets, the Neon database URL)
 - If anything goes wrong in git or gh (command error, conflict, rejected push, auth failure, dirty tree, diverged branches, failing hook, PR creation failure, failing CI), stop. Use AskUserQuestion to report the command, the exact error, and the current state, and offer options. Do not attempt a destructive fix on your own.
 - No AI attribution: commit messages and PR titles/descriptions must not mention Claude, Claude Code, Anthropic, or any AI tool. No `Co-Authored-By: Claude` trailer, no "Generated with Claude Code" footer, no model names. This overrides any attribution line the session provides.
 
@@ -37,7 +37,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - **Dates:** every date, "today", and "month" uses `Asia/Kolkata`, whatever the device timezone. Month = 1st to last day. Display dates as `28 Nov 2026` and times as `1:40 PM`.
 - **IDs:** all IDs are client-generated UUIDs. Preset rows and the settings row use deterministic UUIDv5 (`uuidv5(`${userId}:${presetKey}`, HISAAB_NS)`), so seeding is idempotent.
 - **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.
-- **Supabase:** only the anon/publishable key ships in the app. Row Level Security is required on every table.
+- **Backend:** the app calls only the `/api` routes; database credentials stay on the server. Row Level Security is required on every synced table (role `hisaab_app` + `app.user_id`).
 - **Notes:** max 200 characters.
 - **Language:** every user-visible string goes through `t()`. Languages are `en` (default) and `gu`.
 - **Theme:** Midnight Ledger, a fixed palette in `src/theme/tokens.ts` mapped onto Paper MD3 in `src/theme/theme.ts` (no Material You). Light and dark follow the system, with a manual override. Fonts: Inter Tight (Latin, every amount), Mukta Vaani when the language is `gu`. Red means expense and green means income.
