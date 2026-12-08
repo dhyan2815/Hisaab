@@ -39,14 +39,14 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.
 - **Backend:** the app calls only the `/api` routes; database credentials stay on the server. Row Level Security is required on every synced table (role `hisaab_app` + `app.user_id`).
 - **Notes:** max 200 characters.
-- **Language:** every user-visible string goes through `t()`. Languages are `en` (default) and `gu`.
+- **Language:** every user-visible string goes through `t()`. Languages are `en` (default) and `gu`. One exception: nudge messages come from `server/nudges.json`, already split by language (#41).
 - **Theme:** Midnight Ledger, a fixed palette in `src/theme/tokens.ts` mapped onto Paper MD3 in `src/theme/theme.ts` (no Material You). Light and dark follow the system, with a manual override. Fonts: Inter Tight (Latin, every amount), Mukta Vaani when the language is `gu`. Red means expense and green means income.
 - **UI library:** react-native-paper only. Custom pieces (keypad, chart wrappers, skeletons) are styled from the Paper theme. Do not add a second component kit.
 - **Motion:** use only tokens from `src/ui/motion.ts` (`fast 120`, `base 200`, `slow 300` ms, easing `EASE` = cubic-bezier(.2,0,0,1), spring `{damping: 53, stiffness: 700}`, critically damped). Animate on the UI thread with Reanimated, never core `Animated`. Respect reduce-motion with `useReducedMotion()`.
 - **Haptics:** call `expo-haptics` only through `src/ui/haptics.ts`.
 - **Loading:** no spinners and no blank screens. Keep the splash up until fonts and migrations are ready. The only placeholder is the skeleton on the first sync after sign-in on an empty device.
 - **Lists:** use `FlashList` for any list that may exceed 30 rows. Wrap rows in `React.memo`. Keep heavy work out of render with `useMemo`.
-- **Notifications** (all local): daily reminder 21:30 IST, monthly summary on the 1st at 09:00 IST, budget alerts at 80% and 100%, each threshold once per budget per month.
+- **Notifications** (all local): 4 behavioral nudges a day at random times in 09:00–22:00 IST (#41, `src/notify/behavior/`, no daily reminder), monthly summary on the 1st at 09:00 IST, budget alerts at 80% and 100%, each threshold once per budget per month.
 
 ## Out of scope for v1 (do not build)
 
