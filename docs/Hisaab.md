@@ -213,7 +213,7 @@ Target: amount + 2 taps + Save.
 | Option | Trade-off | Picked |
 |---|---|---|
 | Firebase | Built-in offline sync, least code | |
-| **Supabase** | Postgres + SQL, open source; offline needs local SQLite + custom sync | ✅ **your pick** |
+| **Vercel API + Neon** | Postgres + SQL; offline needs local SQLite + custom sync | ✅ **your pick** (replaced Supabase, 28 Nov 2026) |
 | SQLite + Google Drive file | Zero cost, no live sync | |
 
 ### 5.3 Offline strategy
@@ -237,8 +237,8 @@ Target: amount + 2 taps + Save.
 | Navigation | **expo-router** (file-based, tabs) **(my call)** |
 | UI kit | **react-native-paper** (Material 3) + **@pchmn/expo-material3-theme** for dynamic colors **(my call)** |
 | Local DB | **expo-sqlite** + **Drizzle ORM** (typed queries, migrations, live queries) **(my call)** |
-| Cloud | **Supabase**: Postgres, Auth, Row Level Security |
-| Auth | Supabase Auth via `signInWithIdToken` — **@react-native-google-signin/google-signin** + **expo-apple-authentication** |
+| Cloud | **Vercel** functions (`server/api`) + **Neon** Postgres with Row Level Security |
+| Auth | Device identity `{userId, token}`; optional Google sign-in (**@react-native-google-signin/google-signin** → `POST /api/auth/google`). Apple sign-in is not built |
 | Charts | **react-native-gifted-charts** (donut, bar) **(my call)** |
 | Notifications | **expo-notifications** (local, scheduled) |
 | Widget | **react-native-android-widget** (Expo config plugin) **(my call)** |
@@ -251,9 +251,9 @@ Target: amount + 2 taps + Save.
 
 ## 7. Data model
 
-Same tables exist in **local SQLite** and **Supabase Postgres**. All IDs are client-generated **UUIDs** so entries can be created offline.
+Same tables exist in **local SQLite** and **Neon Postgres**. All IDs are client-generated **UUIDs** so entries can be created offline.
 
-Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, `updated_at` (client clock, for conflict resolution), `deleted_at` (soft delete, needed for sync). Supabase also has `server_updated_at` (server clock, pull cursor — see §8). Local SQLite also has `dirty boolean` (unsynced change).
+Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, `updated_at` (client clock, for conflict resolution), `deleted_at` (soft delete, needed for sync). Neon also has `server_seq` (server sequence, pull cursor — see §8). Local SQLite also has `dirty boolean` (unsynced change).
 
 ### `entries`
 | Column | Type | Notes |
@@ -285,8 +285,8 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 `language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_paise`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
 
 ### Security
-- **Row Level Security** on every Supabase table: `user_id = auth.uid()` for select/insert/update/delete.
-- Only the Supabase **anon/publishable key** ships in the app; never the service key.
+- **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
+- The app holds only its own bearer token; database credentials stay on the server.
 - Check constraints in Postgres: `amount_paise > 0`, `type in (...)`.
 
 ---
@@ -294,16 +294,13 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 ## 8. Sync design
 
 - **Source of truth for the UI = local SQLite.** Every write goes to SQLite first (instant), marked `dirty`.
-- **Push:** when online, upsert all `dirty` rows to Supabase, then clear `dirty`.
-- **Pull:** fetch rows where `server_updated_at > last_pulled_at` (cursor stored locally), upsert into SQLite.
-  - `server_updated_at` is set **by Postgres** (trigger `now()` on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
+- **Push:** when online, send all `dirty` rows to `/api/push` (upsert), then clear `dirty`.
+- **Pull:** `/api/pull` returns rows where `server_seq > cursor` (cursor stored locally); upsert into SQLite.
+  - `server_seq` is set **by Postgres** (trigger on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
 - **Conflicts:** last write wins by client `updated_at`.
 - **Deletes:** soft delete (`deleted_at`) so other devices learn about them; purge locally after sync **(my call)**.
 - **Triggers:** on app start, on app foreground, after each write (debounced ~2 s), on network reconnect.
 - First sign-in on a new phone = full pull → all history restored.
-
-### Supabase free-tier caveat
-Free projects **pause after ~7 days without activity**, and a paused project must be resumed from the Supabase dashboard. Daily use keeps it active; because the app is local-first, nothing is lost while paused — sync simply waits. **(my call: optional weekly keep-alive ping via a free GitHub Actions cron — builder may add; decide at build time.)**
 
 ---
 
@@ -334,7 +331,6 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 - Exact Gujarati translations (to be reviewed by you).
 - Chart styling details within Material You theme.
 - Folder structure, state handling, test setup.
-- Whether to add the Supabase keep-alive ping.
 
 ---
 
@@ -359,7 +355,7 @@ Free projects **pause after ~7 days without activity**, and a paused project mus
 | Theme | Light + Dark, follow system |
 | Style | Material You |
 | Framework | React Native (Expo) |
-| Backend | Supabase |
+| Backend | Vercel API + Neon |
 | Login | Google + Apple |
 | Distribution | APK now, stores later |
 | Offline | Local-first + simple sync |
