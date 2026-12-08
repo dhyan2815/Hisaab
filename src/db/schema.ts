@@ -158,6 +158,23 @@ export const syncState = sqliteTable('sync_state', {
   lastPulledAt: text(),
 });
 
+/** Local only (#41): one row per nudge slot. Rows whose fireAt has passed are the history. */
+export const nudgeLog = sqliteTable('nudge_log', {
+  id: text().primaryKey(), // <istDate>:<slot>
+  istDate: text().notNull(),
+  slot: integer().notNull(), // 0..3
+  fireAt: text().notNull(),
+  category: text({ enum: ['lowBalance', 'overspend', 'noLog', 'milestone', 'general'] }).notNull(),
+  lineIndex: integer().notNull(),
+  key: text(), // which milestone, so each fires once
+});
+
+/** Local only (#41): the last downloaded message catalog, in the single row id 1. */
+export const nudgeCache = sqliteTable('nudge_cache', {
+  id: integer().primaryKey(),
+  body: text().notNull(),
+});
+
 export type Entry = typeof entries.$inferSelect;
 export type Transfer = typeof transfers.$inferSelect;
 export type Profile = typeof profile.$inferSelect;

@@ -10,6 +10,7 @@ import m0005 from './0005_lumpy_donald_blake.sql';
 import m0006 from './0006_hidden_to_deleted.sql';
 import m0007 from './0007_whole_rupees.sql';
 import m0008 from './0008_tiny_christian_walker.sql';
+import m0009 from './0009_faithful_clint_barton.sql';
 
   export default {
     journal,
@@ -22,7 +23,8 @@ m0004,
 m0005,
 m0006,
 m0007,
-m0008
+m0008,
+m0009
     }
   }
   

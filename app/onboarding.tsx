@@ -14,11 +14,10 @@ import { exchangeGoogleToken, planSignIn } from '../src/auth/googleSignIn';
 import { saveIdentity } from '../src/auth/identity';
 import { secureStore } from '../src/auth/secureStore';
 import { BalanceForm } from '../src/components/BalanceForm';
-import { DateTimeButton } from '../src/components/DateTimeButton';
 import { profileComplete, restoreProfile, saveProfile } from '../src/db/repo/profile';
 import { restoreSettings, updateSettings, type SettingsPatch } from '../src/db/repo/settings';
 import type { Language } from '../src/i18n';
-import { formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../src/lib/dates';
+import { toISTDate } from '../src/lib/dates';
 import { formatINR } from '../src/lib/money';
 import { canGoBack, canGoForward, canJump as canJumpTo, pendingEdit } from '../src/lib/onboarding';
 import { isEmail, isName, NAME_MAX, phoneDigits, toPhone } from '../src/lib/profile';
@@ -31,11 +30,11 @@ import { haptic } from '../src/ui/haptics';
 import { KhataMark } from '../src/ui/KhataMark';
 
 const LANGS: Language[] = ['en', 'gu'];
-type Step = 'signin' | 'name' | 'email' | 'phone' | 'language' | 'balance' | 'reminder';
+type Step = 'signin' | 'name' | 'email' | 'phone' | 'language' | 'balance';
 
 /**
- * S02 sign-in -> name -> email -> phone (optional), then S03-S06: language -> track balance? (+ opening
- * balance) -> reminder time. Account steps only when sign-in is configured; settings steps only until
+ * S02 sign-in -> name -> email -> phone (optional), then S03-S05: language -> track balance? (+ opening
+ * balance). Account steps only when sign-in is configured; settings steps only until
  * onboarded. One field per screen; every step saves locally first and syncs later.
  */
 export default function Onboarding() {
@@ -48,7 +47,7 @@ export default function Onboarding() {
   // Fixed at mount: Sign in restarts the app, which remounts this screen at the next step.
   const [steps] = useState<Step[]>(() => [
     ...(signInEnabled ? (['signin', 'name', 'email', 'phone'] as const) : []),
-    ...(s.onboarded ? [] : (['language', 'balance', 'reminder'] as const)),
+    ...(s.onboarded ? [] : (['language', 'balance'] as const)),
   ]);
   const [index, setIndex] = useState(() => {
     const done = (k: Step) => (k === 'signin' ? !!identity.linked : k === 'name' || k === 'email' || k === 'phone' ? profileComplete(prof) : false);
@@ -86,9 +85,9 @@ export default function Onboarding() {
   }, [s.onboarded, wasOnboarded]);
 
   /** Last step done. Already onboarded (account steps only): Home now; else the effect above navigates. */
-  const finish = (patch: SettingsPatch = {}) => {
+  const finish = () => {
     if (s.onboarded) router.replace('/');
-    else save({ ...patch, onboarded: 1 });
+    else save({ onboarded: 1 });
   };
   const nextOrFinish = () => (index === steps.length - 1 ? finish() : next());
 
@@ -230,69 +229,24 @@ export default function Onboarding() {
     );
     footer = (
       <View style={styles.row}>
-        <ActionButton tone="outline" style={styles.flex} onPress={() => { save({ balanceEnabled: 0 }); next(); }}>{t('onboarding.no')}</ActionButton>
+        <ActionButton tone="outline" style={styles.flex} onPress={() => { save({ balanceEnabled: 0 }); nextOrFinish(); }}>{t('onboarding.no')}</ActionButton>
         <ActionButton style={styles.flex} onPress={() => setTrackBalance(true)}>{t('onboarding.yes')}</ActionButton>
       </View>
     );
-  } else if (step === 'balance') {
+  } else {
     body = (
       <>
         {heading(t('balance.opening'))}
         <BalanceForm
           initialRupees={0}
           initialDate={today}
-          saveLabel={t('onboarding.next')}
+          saveLabel={t('onboarding.done')}
           onSave={(rupees, date) => {
             save({ balanceEnabled: 1, openingBalanceRupees: rupees, balanceStartDate: date });
-            next();
+            nextOrFinish();
           }}
         />
       </>
-    );
-  } else {
-    const at = istDateTime(today, s.reminderTime);
-    body = (
-      <>
-        {heading(t('onboarding.reminder'), t('onboarding.reminderHint'))}
-        <DateTimeButton
-          mode="time"
-          title={t('settings.reminderTime')}
-          value={at}
-          onChange={(d) => save({ reminderTime: toISTHourMinute(d) })}
-          renderTrigger={(label, open) => (
-            <TouchableRipple
-              accessibilityRole="button"
-              accessibilityLabel={t('onboarding.changeTime', { time: label })}
-              borderless
-              onPress={open}
-              style={[styles.timeTile, { backgroundColor: colors.primaryContainer }]}
-            >
-              <View style={styles.timeRow}>
-                <MaterialCommunityIcons name="bell-outline" size={28} color={colors.onPrimaryContainer} />
-                <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.num.semibold, fontSize: 46, fontVariant: ['tabular-nums'] }}>{label}</Text>
-              </View>
-            </TouchableRipple>
-          )}
-        />
-        <View style={styles.gap10}>
-          <Text variant="labelMedium" style={[styles.caps, { color: colors.muted }]}>{t('onboarding.preview')}</Text>
-          <View style={[styles.notif, { backgroundColor: colors.container, borderColor: colors.hairline }]}>
-            <View style={styles.notifIcon}><KhataMark size={26} /></View>
-            <View style={styles.flexGap3}>
-              <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 13 }}>{`${t('reminder.title')} · ${formatISTTime(at)}`}</Text>
-              <Text style={{ color: colors.ink, fontFamily: font.bold, fontSize: 15 }}>{t('reminder.body')}</Text>
-              <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 14 }}>{t('reminder.sub')}</Text>
-            </View>
-          </View>
-        </View>
-        {note(t('onboarding.permissionNote'))}
-      </>
-    );
-    footer = (
-      <View style={styles.row}>
-        <ActionButton tone="outline" style={styles.flex} onPress={() => finish({ reminderTime: '21:30' })}>{t('onboarding.skip')}</ActionButton>
-        <ActionButton style={styles.flex} onPress={() => finish()}>{t('onboarding.done')}</ActionButton>
-      </View>
     );
   }
 
@@ -412,9 +366,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
   iconRight: { flexDirection: 'row-reverse' },
-  gap10: { gap: 10 },
   gap12: { gap: 12 },
-  flexGap3: { flex: 1, gap: 3 },
   flexGap6: { flex: 1, gap: 6 },
   note: { fontSize: 14, lineHeight: 21 },
   caps: { textTransform: 'uppercase', letterSpacing: 1 },
@@ -424,8 +376,4 @@ const styles = StyleSheet.create({
   langRow: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  timeTile: { alignSelf: 'center', borderRadius: RADIUS.card, paddingVertical: 22, paddingHorizontal: 34 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  notif: { borderRadius: 22, borderWidth: 1, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  notifIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#2B2A6E', alignItems: 'center', justifyContent: 'center' },
 });

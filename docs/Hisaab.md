@@ -115,7 +115,7 @@ All for a selectable month (default: current month):
 - Results show total of filtered entries.
 
 ### 3.8 Notifications (all local, on-device)
-- **Daily reminder:** "Log today's expenses" at a user-set time (default 9:30 PM IST) **(my call: default time)**; can be turned off.
+- **Nudges (#41):** 4 a day at random times, one in each quarter of 09:00–22:00 IST. Always on; there is no in-app switch. Messages react to no expense logged, overspending, low balance and milestones, otherwise they are general. They may show amounts. The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
 - **Budget alerts:** see 3.5.
 - **Monthly summary:** on the 1st at 9:00 AM: "November: spent ₹18,200, earned ₹25,000, saved ₹6,800. Top: Food". **(my call: time)**
   - Implementation note: local notifications have fixed content, so the summary notification is **rescheduled with fresh totals every time an entry is saved/edited/deleted**. Last change of the month = correct summary.
@@ -168,14 +168,14 @@ Decisions made in the visual mockup session:
 | # | Screen | Reached from | Purpose |
 |---|---|---|---|
 | 1 | **Sign-in** | First launch | Google button (optional) |
-| 2 | **Onboarding** (3 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) → reminder time |
+| 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, favorites row, Save |
 | 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; donut, trend, month-vs-month, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
-| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle, reminders |
+| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle, monthly summary |
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
@@ -282,7 +282,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 `label`, `type`, `amount_rupees`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
 
 ### `settings` (one row per user)
-`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_rupees`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
+`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_rupees`, `balance_start_date`, `reminder_enabled` and `reminder_time` (unused since #41, kept for older app versions), `summary_enabled`.
 
 ### Security
 - **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
@@ -346,7 +346,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Storage | Phone + cloud backup |
 | Balance | Optional, single total; optional Cash + Online split (#19) |
 | SMS auto-read | Later (v2) |
-| v1 extras | Monthly budgets + alerts, daily reminder, export CSV/Excel/PDF |
+| v1 extras | Monthly budgets + alerts, daily nudges, export CSV/Excel/PDF |
 | Reports | Category donut, trend, calendar, month vs month |
 | Categories | Presets + custom |
 | App lock | None for now |
@@ -366,6 +366,6 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Delete | Undo snackbar |
 | Language | English + Gujarati (Settings) |
 | Name | **Hisaab** |
-| Screens | 14 as listed in §4.2, incl. 3-step onboarding |
+| Screens | 14 as listed in §4.2, incl. 2-step onboarding |
 | Balance prompt | Asked during onboarding, toggle in Settings |
-| Notification defaults | Reminder 9:30 PM, summary 1st 9:00 AM, alerts 80%/100% |
+| Notification defaults | 4 nudges a day (09:00–22:00), summary 1st 9:00 AM, alerts 80%/100% |

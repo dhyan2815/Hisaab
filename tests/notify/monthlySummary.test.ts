@@ -3,7 +3,6 @@ import { getSettings, updateSettings } from '../../src/db/repo/settings';
 import { seedPresets } from '../../src/db/seed';
 import { presetId } from '../../src/lib/ids';
 import { rescheduleMonthlySummary } from '../../src/notify/monthlySummary';
-import { istTimeToLocal, scheduleDailyReminder } from '../../src/notify/reminder';
 import type { Scheduler } from '../../src/notify/scheduler';
 import { createTestDb } from '../db/testDb';
 
@@ -45,17 +44,4 @@ test('summaryEnabled 0 → cancel called, schedule not called', async () => {
   await rescheduleMonthlySummary(db, 'u1', new Date('2026-11-28T08:00:00Z'), s);
   expect(s.cancel).toHaveBeenCalledWith('monthly-summary:2026-11');
   expect(s.schedule).not.toHaveBeenCalled();
-});
-
-test('daily reminder: IST time converted to device-local (UTC in tests); disabled only cancels', async () => {
-  expect(istTimeToLocal('21:30', new Date('2026-11-28T08:00:00Z'))).toEqual({ hour: 16, minute: 0 });
-  const s = fake();
-  await scheduleDailyReminder(getSettings(db, 'u1'), s);
-  expect(s.cancel).toHaveBeenCalledWith('daily-reminder');
-  expect(s.schedule).toHaveBeenCalledWith('daily-reminder', expect.any(String), expect.any(String), { hour: 16, minute: 0 });
-
-  const off = fake();
-  await scheduleDailyReminder(updateSettings(db, 'u1', { reminderEnabled: 0 }), off);
-  expect(off.cancel).toHaveBeenCalledWith('daily-reminder');
-  expect(off.schedule).not.toHaveBeenCalled();
 });

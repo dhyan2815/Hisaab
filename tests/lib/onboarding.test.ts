@@ -1,6 +1,6 @@
 import { canGoBack, canGoForward, canJump, pendingEdit } from '../../src/lib/onboarding';
 
-const steps = ['signin', 'name', 'email', 'phone', 'language', 'balance', 'reminder'];
+const steps = ['signin', 'name', 'email', 'phone', 'language', 'balance', 'done'];
 const nav = (index: number, reached = index, linked = true) => ({ steps, index, reached, linked });
 
 test('back is off on the first step', () => {

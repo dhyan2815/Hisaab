@@ -11,12 +11,11 @@ import { PotSetupDialog } from '../../src/components/PotSetupDialog';
 import { carryOpening, computePotBalances, potOpenings, potSetupInitial, potSetupPatch } from '../../src/domain/balance';
 import { listEntries } from '../../src/db/repo/entries';
 import { paymentModes } from '../../src/db/schema';
-import { DateTimeButton } from '../../src/components/DateTimeButton';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import type { Language } from '../../src/i18n';
-import { formatISTDate, formatISTTime, istDateTime, toISTDate, toISTHourMinute } from '../../src/lib/dates';
+import { formatISTDate, formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
 import { formatINR } from '../../src/lib/money';
 import { useDb, useLiveBudgets, useLiveCategories, useLiveFavorites, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
 import { syncNow, useSync } from '../../src/sync/useSync';
@@ -115,21 +114,6 @@ export default function SettingsScreen() {
         )}
       </Group>
       <Group title={t('settings.notifications')}>
-        <Row
-          icon="bell-outline"
-          title={t('settings.dailyReminder')}
-          subtitle={t('reminder.body')}
-          right={<ThemedSwitch accessibilityLabel={t('settings.dailyReminder')} value={!!s.reminderEnabled} onValueChange={(on) => save({ reminderEnabled: on ? 1 : 0 })} />}
-        />
-        {!!s.reminderEnabled && (
-          <DateTimeButton
-            mode="time"
-            title={t('settings.reminderTime')}
-            value={istDateTime(today, s.reminderTime)}
-            onChange={(d) => save({ reminderTime: toISTHourMinute(d) })}
-            renderTrigger={(label, open) => <Row icon="clock-outline" title={t('settings.reminderTime')} value={label} onPress={open} />}
-          />
-        )}
         <Row
           icon="calendar-month-outline"
           title={t('settings.monthlySummary')}

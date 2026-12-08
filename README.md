@@ -12,7 +12,7 @@ Log every income and expense in under 10 seconds, see where the money goes, and 
 - Home list, calendar view, search and filters
 - Reports: category donut, trend, month-vs-month
 - Budgets (overall + per category) with 80% / 100% alerts
-- Daily reminder and monthly summary notifications
+- Four daily nudges based on your logging and spending, and a monthly summary notification
 - Optional Google sign-in, offline-first sync to Neon Postgres via Vercel (RLS per user)
 - Export to CSV, Excel, PDF
 - Android home-screen widget

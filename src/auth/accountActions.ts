@@ -1,4 +1,4 @@
-import { profile, syncState } from '../db/schema';
+import { nudgeCache, nudgeLog, profile, syncState } from '../db/schema';
 import type { AppDb } from '../db/types';
 import { TABLES } from '../sync/sync';
 
@@ -8,6 +8,8 @@ export async function wipeLocal(db: AppDb, cancelNotifications: () => Promise<vo
     for (const t of Object.values(TABLES)) tx.delete(t).run();
     tx.delete(syncState).run();
     tx.delete(profile).run();
+    tx.delete(nudgeLog).run();
+    tx.delete(nudgeCache).run();
   });
   await cancelNotifications();
 }
