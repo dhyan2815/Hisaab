@@ -71,9 +71,10 @@ async function plan(db: AppDb, userId: string, now: Date, scheduler: Scheduler, 
       if (index < 0) { pick = GENERAL; index = usableLine(pick); }
       next.set(pick.category, index + 1);
       const row = { id, istDate: date, slot, fireAt, category: pick.category, lineIndex: index, key: pick.key ?? null };
+      // Scheduled first: a row is the record that it was queued, so a failure leaves none.
+      await scheduler.schedule(nudgeId(date, slot), TITLE, fill(lines[pick.category][index], pick.values), new Date(fireAt));
       db.delete(nudgeLog).where(eq(nudgeLog.id, id)).run();
       db.insert(nudgeLog).values(row).run();
-      await scheduler.schedule(nudgeId(date, slot), TITLE, fill(lines[pick.category][index], pick.values), new Date(fireAt));
     }
   }
 

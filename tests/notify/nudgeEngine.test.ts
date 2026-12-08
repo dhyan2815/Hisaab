@@ -149,3 +149,12 @@ test('no cached messages: nothing scheduled; no body ever has a raw placeholder'
   expect(cats(D)).toContain('milestone');
   for (const v of s.live.values()) expect(v.body).not.toContain('{{');
 });
+
+test('a slot that failed to schedule is not recorded as sent', async () => {
+  const s = fake();
+  s.schedule.mockRejectedValueOnce(new Error('denied'));
+  await expect(runNudges(db, 'u1', ist(D, '08:00'), s, half)).rejects.toThrow('denied');
+  expect(db.select().from(nudgeLog).all()).toEqual([]);
+  await runNudges(db, 'u1', ist(D, '08:00'), s, half);
+  expect(s.live.size).toBe(28);
+});
