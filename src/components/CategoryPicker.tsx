@@ -24,8 +24,8 @@ type Item = Category | PaymentMode;
  * kind="paymentMode" every payment mode. Payment modes have no colour, so their avatar uses primary.
  */
 export const CategoryPicker = forwardRef<BottomSheetModal, {
-  cats: Item[]; selectedId?: string; onPick: (id: string) => void; kind?: 'category' | 'paymentMode';
-}>(function CategoryPicker({ cats, selectedId, onPick, kind = 'category' }, ref) {
+  cats: Item[]; selectedId?: string; onPick: (id: string) => void; kind?: 'category' | 'paymentMode'; title?: string;
+}>(function CategoryPicker({ cats, selectedId, onPick, kind = 'category', title }, ref) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { duration } = useMotion();
@@ -52,7 +52,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
       handleIndicatorStyle={{ backgroundColor: colors.outline, width: 36 }}
     >
       <View style={styles.head}>
-        <Text variant="titleLarge" style={{ color: colors.ink }}>{kind === 'category' ? t('add.allCategories') : t('add.paidWith')}</Text>
+        <Text variant="titleLarge" style={{ color: colors.ink }}>{title ?? t('add.allCategories')}</Text>
         {kind === 'category' && <View style={[styles.search, { borderColor: colors.outline, backgroundColor: colors.background }]}>
           <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
           <BottomSheetTextInput

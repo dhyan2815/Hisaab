@@ -241,6 +241,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     setType(v);
   };
 
+  const modeLabel = t(type === 'expense' ? 'add.paidWith' : 'add.receivedIn');
   const amountColor = type === 'expense' ? colors.expense : colors.income;
   const added = initial.createdAt ? new Date(initial.createdAt) : null;
   const when = `${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`;
@@ -293,10 +294,10 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     <>
       <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat}
         onPick={(id) => { setCategoryId(id); catRef.current?.dismiss(); }} />
-      <CategoryPicker ref={modeRef} kind="paymentMode" cats={visibleModes} selectedId={selectedMode}
+      <CategoryPicker ref={modeRef} kind="paymentMode" title={modeLabel} cats={visibleModes} selectedId={selectedMode}
         onPick={(id) => { setModeId(id); modeRef.current?.dismiss(); }} />
     </>
-  ), [pickerCats, selectedCat, visibleModes, selectedMode]);
+  ), [pickerCats, selectedCat, visibleModes, selectedMode, modeLabel]);
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
@@ -361,7 +362,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         <View style={[styles.group, card]}>
           {row((cat?.icon ?? 'shape-outline') as Icon, catAv ?? { bg: colors.container2, fg: colors.ink }, t('add.category'),
             cat ? presetName('category', cat) : '—', () => catRef.current?.present())}
-          {row((mode?.icon ?? 'wallet-outline') as Icon, { bg: colors.primaryContainer, fg: colors.onPrimaryContainer }, t('add.paidWith'),
+          {row((mode?.icon ?? 'wallet-outline') as Icon, { bg: colors.primaryContainer, fg: colors.onPrimaryContainer }, modeLabel,
             mode ? presetName('paymentMode', mode) : '—', () => modeRef.current?.present())}
           <DateTimeButton
             mode="datetime"

@@ -48,6 +48,7 @@
     "addEntry": "Add entry",
     "amount": "Amount",
     "paidWith": "Paid with",
+    "receivedIn": "Received in",
     "when": "When",
     "done": "Done",
     "notePrompt": "Add a note: what was it for?",
