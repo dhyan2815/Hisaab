@@ -1,0 +1,34 @@
+import { nudgeCache } from '../../db/schema';
+import type { AppDb } from '../../db/types';
+
+export const CATEGORIES = ['lowBalance', 'overspend', 'noLog', 'milestone', 'general'] as const;
+export type Category = (typeof CATEGORIES)[number];
+export type Catalog = { version: number; en: Record<Category, string[]>; gu: Record<Category, string[]> };
+
+/** The catalog only when every language has every category with at least one line; else null. */
+export function parseCatalog(raw: unknown): Catalog | null {
+  const c = raw as Catalog | null;
+  const ok = (['en', 'gu'] as const).every((l) => CATEGORIES.every((k) => {
+    const lines: unknown = c?.[l]?.[k];
+    return Array.isArray(lines) && lines.length > 0 && lines.every((x) => typeof x === 'string' && x);
+  }));
+  return ok ? c : null;
+}
+
+export function readCatalog(db: AppDb): Catalog | null {
+  const row = db.select().from(nudgeCache).get();
+  return row ? parseCatalog(JSON.parse(row.body)) : null;
+}
+
+/** Downloads the messages (#41). Never throws: offline or a bad response keeps the cached copy. */
+export async function refreshCatalog(db: AppDb, apiUrl: string, fetchImpl: typeof fetch = fetch): Promise<void> {
+  try {
+    const res = await fetchImpl(`${apiUrl}/api/nudges`);
+    const catalog = res.ok ? parseCatalog(await res.json()) : null;
+    if (!catalog) return;
+    const body = JSON.stringify(catalog);
+    db.insert(nudgeCache).values({ id: 1, body }).onConflictDoUpdate({ target: nudgeCache.id, set: { body } }).run();
+  } catch (e) {
+    console.warn('nudge catalog refresh failed', e);
+  }
+}
