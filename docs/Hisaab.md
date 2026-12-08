@@ -68,7 +68,7 @@ Each entry has:
 | Field | Required | Notes |
 |---|---|---|
 | Type | ✅ | Expense / Income |
-| Amount | ✅ | Stored as integer **paise** to avoid float errors **(my call)** |
+| Amount | ✅ | Stored as integer **rupees** (whole rupees, no decimals) to avoid float errors **(my call)** |
 | Date & time | ✅ | Defaults to now (IST); editable to any past/future date |
 | Category | ✅ | From category list |
 | Payment mode | ✅ | From payment-mode list **(my call: required, defaults to last used)** |
@@ -259,7 +259,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Column | Type | Notes |
 |---|---|---|
 | type | text | `expense` \| `income` |
-| amount_paise | bigint | > 0 |
+| amount_rupees | bigint | > 0 |
 | occurred_at | timestamptz | UTC; displayed in IST |
 | occurred_date | date | IST date, indexed — for calendar/day queries |
 | category_id | uuid → categories | |
@@ -273,21 +273,21 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 `name`, `icon`, `sort_order`, `is_preset`, `hidden`.
 
 ### `budgets`
-`category_id` (null = overall), `limit_paise`. One row per scope; applies every month.
+`category_id` (null = overall), `limit_rupees`. One row per scope; applies every month.
 
 ### `budget_alerts_sent`
 `budget_id`, `month` (`YYYY-MM`), `threshold` (80/100) — prevents repeat alerts.
 
 ### `favorites`
-`label`, `type`, `amount_paise`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
+`label`, `type`, `amount_rupees`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
 
 ### `settings` (one row per user)
-`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_paise`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
+`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_rupees`, `balance_start_date`, `reminder_enabled`, `reminder_time`, `summary_enabled`.
 
 ### Security
 - **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
 - The app holds only its own bearer token; database credentials stay on the server.
-- Check constraints in Postgres: `amount_paise > 0`, `type in (...)`.
+- Check constraints in Postgres: `amount_rupees > 0`, `type in (...)`.
 
 ---
 
