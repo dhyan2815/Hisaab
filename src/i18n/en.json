@@ -215,17 +215,12 @@
     "trackBalanceHint": "Enter today's balance. Income and expenses update it automatically.",
     "yes": "Yes",
     "no": "No",
-    "reminder": "Daily reminder",
-    "reminderHint": "Get a daily reminder to log expenses at this time.",
     "skip": "Skip",
     "done": "Done",
     "languageHint": "Change this anytime in Settings.",
     "langHint": "Category names, reports and reminders in English",
     "shownOnHome": "Shown on Home as",
-    "balanceNote": "One total across all your money. You can turn it on or off later in Settings.",
-    "preview": "Preview",
-    "permissionNote": "Android asks for notification permission after you tap Done, not before.",
-    "changeTime": "Reminder time {{time}}, change"
+    "balanceNote": "One total across all your money. You can turn it on or off later in Settings."
   },
   "settings": {
     "theme": "Theme",
@@ -238,11 +233,9 @@
     "editBalance": "Starting amount",
     "balanceFrom": "{{amount}} · set on {{date}}",
     "notifications": "Notifications",
-    "dailyReminder": "Daily reminder",
     "monthlySummary": "Monthly summary",
     "manage": "Manage",
     "trackBalanceHint": "Shown at the top of Home",
-    "reminderTime": "Reminder time",
     "monthlySummaryHint": "1st of every month, 9:00 AM IST",
     "catCount": "{{expense}} expense · {{income}} income",
     "modeCount": "{{count}} modes",
@@ -310,11 +303,6 @@
     "top": "Top: {{name}}",
     "potSplit": "Cash {{cash}} · Online {{online}} spent",
     "potClosing": "Closing: Cash {{cash}} · Online {{online}}"
-  },
-  "reminder": {
-    "title": "Hisaab",
-    "body": "Log today's expenses",
-    "sub": "Takes under 10 seconds."
   },
   "sync": {
     "title": "Backup",

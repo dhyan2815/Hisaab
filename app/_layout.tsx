@@ -9,7 +9,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
 import { AddSheetProvider } from '../src/components/AddSheet';
@@ -22,7 +22,8 @@ import { registerAfterWrite } from '../src/events/afterEntryWrite';
 import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
 import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
-import { scheduleDailyReminder } from '../src/notify/reminder';
+import { refreshCatalog } from '../src/notify/behavior/catalog';
+import { runNudges } from '../src/notify/behavior/engine';
 import { updateWidget } from '../src/widget/updateWidget';
 import { useISTToday } from '../src/state/useISTToday';
 import { httpRemote } from '../src/sync/remote';
@@ -82,12 +83,13 @@ function ThemedApp() {
     }
     return startSync(db, httpRemote(api, identity));
   }, [db, identity]);
-  const { theme: themePref, language, reminderEnabled, reminderTime, summaryEnabled, onboarded } = settings;
+  const { theme: themePref, language, summaryEnabled, onboarded } = settings;
   useEffect(() => {
     const offs = [
       registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyNow)),
       registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
       registerAfterWrite(updateWidget),
+      registerAfterWrite((d) => runNudges(d, userId, new Date(), expoScheduler)),
     ];
     return () => offs.forEach((off) => off());
   }, [userId]);
@@ -103,12 +105,28 @@ function ThemedApp() {
   useEffect(() => {
     if (!onboarded) return;
     (async () => {
-      if (reminderEnabled || summaryEnabled) await ensurePermission();
-      await scheduleDailyReminder(settings, expoScheduler);
+      await ensurePermission();
       await rescheduleMonthlySummary(db, userId, new Date(), expoScheduler);
     })().catch((e) => console.warn('scheduling notifications failed', e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboarded, reminderEnabled, reminderTime, summaryEnabled, language, db, userId]);
+  }, [onboarded, summaryEnabled, language, db, userId]);
+  // Nudges (#41): on start, each new IST day, a language switch, and coming to or leaving the app
+  // (settings and budget edits don't go through afterEntryWrite). Cached messages first, so an
+  // offline or slow download never delays them.
+  useEffect(() => {
+    if (!onboarded) return;
+    const run = async () => {
+      await runNudges(db, userId, new Date(), expoScheduler);
+      const api = process.env.EXPO_PUBLIC_API_URL;
+      if (!api) return;
+      await refreshCatalog(db, api);
+      await runNudges(db, userId, new Date(), expoScheduler);
+    };
+    const go = () => void run().catch((e) => console.warn('scheduling nudges failed', e));
+    go();
+    const sub = AppState.addEventListener('change', (state) => (state === 'active' || state === 'background') && go());
+    return () => sub.remove();
+  }, [onboarded, language, istToday, db, userId]);
   const theme = useAppTheme(themePref, language);
   // Not during render: changeLanguage emits synchronously and react-i18next listeners setState.
   // A layout effect still runs before paint, so a gu user's first frame is already gu.
