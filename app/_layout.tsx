@@ -4,6 +4,7 @@ import i18n from '../src/i18n';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold } from '@expo-google-fonts/inter-tight';
 import { MuktaVaani_400Regular, MuktaVaani_500Medium, MuktaVaani_600SemiBold, MuktaVaani_700Bold } from '@expo-google-fonts/mukta-vaani';
+import { Analytics } from '@vercel/analytics/react';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -68,6 +69,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <DbProvider onReady={onDbReady}>{fontsLoaded && <ThemedApp />}</DbProvider>
       {fontsLoaded && dbReady && <LaunchOverlay />}
+      {/* Web build only (Vercel Web Analytics); native apps don't send page views. */}
+      {Platform.OS === 'web' && <Analytics />}
     </GestureHandlerRootView>
   );
 }
