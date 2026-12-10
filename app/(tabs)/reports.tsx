@@ -11,7 +11,7 @@ import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import type { EntryType } from '../../src/db/schema';
 import { budgetProgress } from '../../src/domain/budgets';
 import { filterToParams } from '../../src/domain/filterParams';
-import { modeIdsForPot } from '../../src/domain/pots';
+import { applyPot, modeIdsForPot } from '../../src/domain/pots';
 import { categoryBreakdown, filterTotal } from '../../src/domain/reports';
 import { presetName } from '../../src/i18n';
 import { istMonthRange } from '../../src/lib/dates';
@@ -64,7 +64,7 @@ export default function ReportsScreen() {
   // Tapping a slice or legend row opens Search on that category and type for the month.
   const openSearch = (type: EntryType) => (id: string) => router.push({
     pathname: '/search',
-    params: filterToParams({ type, categoryIds: [id], from: startDate, to: endDate }),
+    params: filterToParams(applyPot({ type, categoryIds: [id], from: startDate, to: endDate }, pot, allModes)),
   });
 
   return (
