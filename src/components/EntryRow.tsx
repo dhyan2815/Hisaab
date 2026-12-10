@@ -24,7 +24,8 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
   useTranslation(); // memo skips re-renders on unchanged props; this subscribes the row to language changes
   const { colors, font, dark } = useT();
   const av = avatarColors(category?.color ?? colors.muted, dark);
-  const sub = [entry.note, mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
+  // Note truncates on its own; payment mode and time stay fully visible.
+  const meta = [mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
   return (
     <TouchableRipple onPress={onPress && (() => onPress(entry))} style={[styles.row, { borderBottomColor: colors.hairline }]}>
       <View style={styles.inner}>
@@ -35,7 +36,10 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
           <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>
             {category ? presetName('category', category) : '—'}
           </Text>
-          <Text numberOfLines={1} style={[styles.sub, { color: colors.muted, fontFamily: font.regular }]}>{sub}</Text>
+          <View style={styles.subRow}>
+            {!!entry.note && <Text numberOfLines={1} style={[styles.sub, styles.note, { color: colors.muted, fontFamily: font.regular }]}>{entry.note}</Text>}
+            <Text numberOfLines={1} style={[styles.sub, styles.meta, { color: colors.muted, fontFamily: font.regular }]}>{entry.note ? ` · ${meta}` : meta}</Text>
+          </View>
         </View>
         <Text style={[styles.amount, { color: entry.type === 'expense' ? colors.expense : colors.income, fontFamily: font.num.semibold }]}>
           {formatSignedINR(entry.amountRupees, entry.type)}
@@ -52,5 +56,8 @@ const styles = StyleSheet.create({
   mid: { flex: 1, gap: 2 },
   title: { fontSize: 16, lineHeight: 20 },
   sub: { fontSize: 13, lineHeight: 17 },
+  subRow: { flexDirection: 'row' },
+  note: { flexShrink: 1 },
+  meta: { flexShrink: 0 },
   amount: { fontSize: 16, fontVariant: ['tabular-nums'] },
 });

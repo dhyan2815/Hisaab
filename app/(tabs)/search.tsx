@@ -115,7 +115,7 @@ function SearchScreen() {
         )}
       </View>
       {n > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
           {chips.map((c) => (
             <TouchableRipple
               key={c.key}
@@ -134,6 +134,7 @@ function SearchScreen() {
       )}
       <FlashList
         data={rows}
+        contentContainerStyle={styles.listPad}
         keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.entry.id)}
         getItemType={(r) => r.kind}
         ListEmptyComponent={<LedgerEmpty title={t('search.empty')} />}
@@ -160,9 +161,11 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, padding: 0 },
   filterBtn: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 2, right: 16, minWidth: 18, height: 18, borderRadius: 9, fontSize: 11, lineHeight: 18, textAlign: 'center', overflow: 'hidden' },
+  chipsScroll: { flexGrow: 0, flexShrink: 0 }, // a horizontal ScrollView otherwise grows to fill the column and pushes the list down
   chips: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   chip: { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: RADIUS.chip, borderWidth: 1, justifyContent: 'center' },
   chipIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  listPad: { paddingBottom: 16 },
   flex: { flex: 1 },
   sum: { fontSize: 15, fontVariant: ['tabular-nums'] },
   totalBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26, borderTopWidth: 1 },
