@@ -10,23 +10,24 @@ const gu = exportLabels('gu');
 const rows = buildExportRows([entry('a', '2026-11-28T08:10:00.000Z')], [cat('c1', 'Food')], [mode('m1', 'Cash')], gu);
 const sum = { expenseRupees: 32000, incomeRupees: 0 };
 
-test('rows use the language for the type label', () => {
-  expect(rows[0].type).toBe('ખર્ચ');
+test('rows are marked by side, not by a translated label', () => {
+  expect(rows[0].income).toBe(false);
 });
 
-test('CSV header follows the language', () => {
-  expect(toCsv(rows, gu).startsWith('﻿તારીખ,સમય,પ્રકાર,')).toBe(true);
+test('CSV headings follow the language', () => {
+  expect(toCsv(rows, gu)).toContain('તારીખ,સમય,કેટેગરી,');
 });
 
 test('PDF labels follow the language', () => {
   const html = toPdfHtml(rows, sum, 'x', gu);
   expect(html).toContain('કુલ ખર્ચ');
+  expect(html).toContain('કેટેગરી પ્રમાણે ખર્ચ');
   expect(html).toContain('lang="gu"');
 });
 
 test('XLSX sheet names, header and summary follow the language', () => {
-  const wb = XLSX.read(toXlsxBase64(rows, sum, gu), { type: 'base64' });
-  expect(wb.SheetNames).toEqual(['એન્ટ્રીઓ', 'સારાંશ']);
-  expect(wb.Sheets['એન્ટ્રીઓ'].A1.v).toBe('તારીખ');
-  expect(wb.Sheets['સારાંશ'].A1.v).toBe('કુલ ખર્ચ');
+  const wb = XLSX.read(toXlsxBase64(rows, sum, 'x', gu), { type: 'base64' });
+  expect(wb.SheetNames).toEqual(['ખાતાવહી', 'સારાંશ']);
+  expect(wb.Sheets['ખાતાવહી'].A6.v).toBe('તારીખ');
+  expect(wb.Sheets['સારાંશ'].A3.v).toBe('કુલ આવક');
 });

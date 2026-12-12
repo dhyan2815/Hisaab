@@ -33,6 +33,7 @@ import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
+import { Rise } from '../../src/ui/Rise';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** Heat steps: expense blended into the surface by spend relative to the month's top day. */
@@ -126,7 +127,7 @@ export default function CalendarScreen() {
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
           contentContainerStyle={styles.body}
-          ListHeaderComponent={header}
+          ListHeaderComponent={<Rise>{header}</Rise>}
           ListFooterComponent={entries.length >= PAGE ? (
             <View style={styles.footer}>
               {!!cut && (
