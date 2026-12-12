@@ -108,7 +108,6 @@ export default function TabLayout() {
       <Tabs.Screen name="settings/budgets" options={sub} />
       <Tabs.Screen name="settings/categories" options={sub} />
       <Tabs.Screen name="settings/export" options={sub} />
-      <Tabs.Screen name="settings/favorites" options={sub} />
       <Tabs.Screen name="settings/payment-modes" options={sub} />
     </Tabs>
   );

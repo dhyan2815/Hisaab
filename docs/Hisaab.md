@@ -76,7 +76,7 @@ Each entry has:
 
 - Create, edit, delete any entry at any time.
 - **Delete:** removed instantly with a 5-second **Undo** snackbar.
-- **Favorites / repeat last:** save frequent entries (e.g. "Chai ₹20 Cash") as one-tap templates; "repeat last entry" shortcut in the add sheet.
+- **Repeat last:** a "repeat last entry" shortcut in the add sheet. (Favorites templates were removed; the `favorites` table is kept, unused, for existing data and sync.)
 
 ### 3.2 Categories
 - Ships with ~15 Indian-context presets, separate for expense and income, each with icon + color. **(my call — proposed list)**
@@ -170,7 +170,7 @@ Decisions made in the visual mockup session:
 | 1 | **Sign-in** | First launch | Google button (optional) |
 | 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
-| 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, favorites row, Save |
+| 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
 | 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; donut, trend, month-vs-month, budget bars |
@@ -179,7 +179,6 @@ Decisions made in the visual mockup session:
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
-| 13 | **Favorites** | Settings / add sheet | Manage templates |
 | 14 | **Export & Account** | Settings | Export, sign out, delete account |
 
 ### 4.3 Add sheet (most-used screen)
@@ -362,7 +361,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Budgets | Overall + per category, configured in Settings |
 | Month cycle | Always 1st |
 | Payment modes | Presets + custom |
-| Convenience | Search & filters, favorites/repeat last, Android widget, monthly summary |
+| Convenience | Search & filters, repeat last, Android widget, monthly summary |
 | Delete | Undo snackbar |
 | Language | English + Gujarati (Settings) |
 | Name | **Hisaab** |

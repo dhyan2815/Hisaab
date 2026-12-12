@@ -37,8 +37,6 @@
     "time": "Time",
     "repeatLast": "Repeat last",
     "delete": "Delete entry",
-    "saveFavorite": "Save as favorite",
-    "favorite": "Favorite",
     "more": "More",
     "allCategories": "All categories",
     "searchCategories": "Search categories",
@@ -95,14 +93,6 @@
     "debit_card": "Debit Card",
     "credit_card": "Credit Card",
     "net_banking": "Net Banking"
-  },
-  "favorites": {
-    "title": "Favorites",
-    "empty": "No favorites yet. Tap the star in the add sheet to save one.",
-    "rename": "Rename favorite",
-    "label": "Label",
-    "delete": "Delete favorite",
-    "tip": "Save one from the Add sheet with the star. Favourites fill the form; you still tap Save."
   },
   "calendar": {
     "prevMonth": "Previous month",
@@ -239,7 +229,6 @@
     "modeCount": "{{count}} modes",
     "budgetOverallPlus": "Overall + {{count}} categories",
     "budgetCount": "{{count}} categories",
-    "favCount": "{{count}} saved",
     "backupNow": "Tap to back up now",
     "trackPots": "Track cash and online separately",
     "trackPotsHint": "Each payment mode counts as Cash or Online",

@@ -18,7 +18,7 @@ import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import type { Language } from '../../src/i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
 import { formatINR } from '../../src/lib/money';
-import { useDb, useLiveBudgets, useLiveCategories, useLiveFavorites, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
+import { useDb, useLiveBudgets, useLiveCategories, useLivePaymentModes, useLiveSettings } from '../../src/state/DbProvider';
 import { syncNow, useSync } from '../../src/sync/useSync';
 import { useT, type ThemePref } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
@@ -37,7 +37,6 @@ export default function SettingsScreen() {
   const cats = useLiveCategories();
   const modes = useLivePaymentModes();
   const budgets = useLiveBudgets();
-  const favs = useLiveFavorites();
   const [editBalance, setEditBalance] = useState(false);
   const [editPots, setEditPots] = useState(false);
   const save = (patch: SettingsPatch) => { updateSettings(db, userId, patch); };
@@ -76,7 +75,6 @@ export default function SettingsScreen() {
       title: 'budgets.title', icon: 'target', href: '/settings/budgets',
       sub: !budgets.length ? t('budgets.noLimit') : hasOverall ? t('settings.budgetOverallPlus', { count: catBudgets }) : t('settings.budgetCount', { count: catBudgets }),
     },
-    { title: 'favorites.title', icon: 'star-outline', href: '/settings/favorites', sub: t('settings.favCount', { count: favs.length }) },
     { title: 'export.title', icon: 'tray-arrow-up', href: '/settings/export', sub: 'Excel · PDF' },
   ];
 

@@ -12,7 +12,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
-import { createFavorite, entryFromFavorite } from '../db/repo/favorites';
 import type { Entry, EntryType } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { dayMonth, presetName } from '../i18n';
@@ -23,9 +22,9 @@ import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
 import { parseHiddenNotes, recentNotes } from '../domain/notes';
 import { hideRecentNote } from '../db/repo/settings';
 import { useDialogFrame } from '../ui/keyboard';
-import { defaultModeId, pickableIds, usableFavorites } from '../domain/presets';
+import { defaultModeId, pickableIds } from '../domain/presets';
 import {
-  useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLiveFavorites, useLivePaymentModesWithDeleted, useLiveSettings,
+  useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../state/DbProvider';
 import { useISTToday } from '../state/useISTToday';
 import { Pill } from '../ui/Pill';
@@ -47,7 +46,7 @@ type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 /** Share of the screen the sheet takes while entering the amount. */
 const SHEET_SHARE = 0.76;
-/** Quick-fill chips under the note (repeat last, favorites, recent notes): one fixed-height row that scrolls sideways. */
+/** Quick-fill chips under the note (repeat last, recent notes): one fixed-height row that scrolls sideways. */
 const QUICK_CHIPS = 6;
 /** 4 rows of 44 + 3 gaps of 8: the keypad never gets squeezed below this. */
 const KEYPAD_MIN = 4 * 44 + 3 * 8;
@@ -148,7 +147,6 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   // With deleted rows, so editing an old entry keeps its (deleted) category and mode selected (#19).
   const allCats = useLiveCategoriesWithDeleted();
   const modes = useLivePaymentModesWithDeleted();
-  const allFavs = useLiveFavorites();
   const { deleteWithUndo } = useUndoDelete();
   const editing = !!initial.id;
   const [last] = useState(() => (editing ? null : lastEntry(db)));
@@ -159,10 +157,9 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const [modeId, setModeId] = useState(() => initial.paymentModeId ?? last?.paymentModeId);
   const [note, setNote] = useState(initial.note ?? '');
   const [occurredAt, setOccurredAt] = useState(initial.occurredAt ?? new Date());
-  const [favSaved, setFavSaved] = useState(false);
   const [writing, setWriting] = useState(false);
 
-  /** Favorite / Repeat last only pre-fill the form; the user still taps Save. */
+  /** Repeat last only pre-fills the form; the user still taps Save. */
   const prefill = (p: EntryInput) => {
     setType(p.type);
     setAmount(rupeesToInput(p.amountRupees));
@@ -181,7 +178,6 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const selectedMode = defaultModeId(modeId, visibleModes);
   const liveCatIds = useMemo(() => new Set(allCats.filter((c) => !c.deletedAt).map((c) => c.id)), [allCats]);
   const liveModeIds = useMemo(() => new Set(modes.filter((m) => !m.deletedAt).map((m) => m.id)), [modes]);
-  const favs = useMemo(() => usableFavorites(allFavs, liveCatIds, liveModeIds), [allFavs, liveCatIds, liveModeIds]);
   const repeatable = !!last && liveCatIds.has(last.categoryId) && liveModeIds.has(last.paymentModeId);
   // The category picker lists the 7 most-used of this type (last 90 days) first, then the rest.
   const today = useISTToday();
@@ -228,15 +224,6 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     deleteWithUndo(initial.id, [cat && presetName('category', cat), rupees && formatINR(rupees)].filter(Boolean).join(' '));
   };
 
-  const saveFavorite = () => {
-    if (!canSave || favSaved) return;
-    createFavorite(db, userId, {
-      label: note.trim() || (cat ? presetName('category', cat) : t('add.favorite')),
-      type, amountRupees: rupees, categoryId: selectedCat, paymentModeId: selectedMode, note: note.trim() || null,
-    });
-    setFavSaved(true);
-    haptic('success');
-  };
 
   const pickType = (v: EntryType) => {
     if (v === type) return;
@@ -252,10 +239,9 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const caps = [styles.caps, { color: colors.muted, fontFamily: font.semibold }];
   const card = { backgroundColor: colors.container, borderColor: colors.hairline };
 
-  // Quick fill: Repeat last and favorites pre-fill the whole entry; recent notes fill only the note.
+  // Quick fill: Repeat last pre-fills the whole entry; recent notes fill only the note.
   const quick: { key: string; icon: string; label: string; onPress: () => void; onClose?: () => void }[] = [];
   if (!editing && repeatable && last) quick.push({ key: 'last', icon: 'repeat', label: t('add.repeatLast'), onPress: () => prefill({ ...last, occurredAt: new Date() }) });
-  if (!editing) for (const f of favs) quick.push({ key: f.id, icon: 'star-outline', label: `${f.label} ${formatINR(f.amountRupees)}`, onPress: () => prefill(entryFromFavorite(f, new Date())) });
   for (const n of notes) if (n.note !== note.trim()) quick.push({ key: `n${n.note}`, icon: 'history', label: n.note, onPress: () => setNote(n.note), onClose: () => askHide(n.note) });
 
   const row = (icon: Icon, avatar: { bg: string; fg: string }, label: string, value: string, onPress: () => void, last = false, flash = 0) => (
@@ -419,12 +405,9 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       )}
       {!writing && (
         <View style={styles.actions}>
-          {editing ? (
+          {editing && (
             <IconButton icon="trash-can-outline" mode="outlined" size={22} iconColor={colors.expense}
               style={[styles.side, { borderColor: colors.outline }]} accessibilityLabel={t('add.delete')} onPress={remove} />
-          ) : (
-            <IconButton icon={favSaved ? 'star' : 'star-outline'} mode="outlined" size={22} iconColor={colors.ink}
-              style={[styles.side, { borderColor: colors.outline }]} accessibilityLabel={t('add.saveFavorite')} disabled={!canSave} onPress={saveFavorite} />
           )}
           <ActionButton onPress={save} disabled={!canSave} style={styles.flex} labelStyle={{ fontSize: 17 }}>
             {t('add.save')}

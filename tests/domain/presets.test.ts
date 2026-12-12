@@ -1,13 +1,6 @@
-import { defaultModeId, deletePlan, pickableIds, usableFavorites } from '../../src/domain/presets';
-import type { Favorite } from '../../src/db/schema';
+import { defaultModeId, deletePlan, pickableIds } from '../../src/domain/presets';
 import { presetId } from '../../src/lib/ids';
 
-const fav = (id: string, categoryId: string, paymentModeId: string) => ({ id, categoryId, paymentModeId }) as Favorite;
-
-test('usableFavorites drops a favorite whose category or mode is deleted', () => {
-  const favs = [fav('ok', 'food', 'upi'), fav('noCat', 'gone', 'upi'), fav('noMode', 'food', 'gone')];
-  expect(usableFavorites(favs, new Set(['food']), new Set(['upi'])).map((f) => f.id)).toEqual(['ok']);
-});
 
 test('pickableIds keeps live rows plus the one deleted row being edited', () => {
   const rows = [
