@@ -19,8 +19,6 @@
     "emptyHint": "Tap + to add your first one. It takes about 10 seconds.",
     "restoring": "Restoring your entries from backup. You can add new ones meanwhile.",
     "backupStatus": "{{status}} · open Settings",
-    "groupTitle_one": "{{name}} · {{count}} entry",
-    "groupTitle_other": "{{name}} · {{count}} entries",
     "groupA11y": "{{name}}, {{count}} entries, {{amount}}, {{state}}",
     "expanded": "expanded",
     "collapsed": "collapsed",
@@ -39,8 +37,6 @@
     "time": "Time",
     "repeatLast": "Repeat last",
     "delete": "Delete entry",
-    "saveFavorite": "Save as favorite",
-    "favorite": "Favorite",
     "more": "More",
     "allCategories": "All categories",
     "searchCategories": "Search categories",
@@ -97,14 +93,6 @@
     "debit_card": "Debit Card",
     "credit_card": "Credit Card",
     "net_banking": "Net Banking"
-  },
-  "favorites": {
-    "title": "Favorites",
-    "empty": "No favorites yet. Tap the star in the add sheet to save one.",
-    "rename": "Rename favorite",
-    "label": "Label",
-    "delete": "Delete favorite",
-    "tip": "Save one from the Add sheet with the star. Favourites fill the form; you still tap Save."
   },
   "calendar": {
     "prevMonth": "Previous month",
@@ -241,7 +229,6 @@
     "modeCount": "{{count}} modes",
     "budgetOverallPlus": "Overall + {{count}} categories",
     "budgetCount": "{{count}} categories",
-    "favCount": "{{count}} saved",
     "backupNow": "Tap to back up now",
     "trackPots": "Track cash and online separately",
     "trackPotsHint": "Each payment mode counts as Cash or Online",
@@ -332,14 +319,12 @@
     "from": "From",
     "to": "To",
     "hint": "Shared via the share sheet: Files, Drive, WhatsApp or email. Labels follow your app language.",
-    "csv": "Export CSV",
     "xlsx": "Export Excel",
     "pdf": "Export PDF",
     "empty": "No entries in this range",
     "failed": "Export failed. Try again.",
     "col": {
       "date": "Date",
-      "time": "Time",
       "category": "Category",
       "note": "Note",
       "paymentMode": "Paid by",
@@ -358,7 +343,6 @@
       "year": "This year",
       "custom": "Custom"
     },
-    "csvHint": "Opens in any spreadsheet. Notes are safe from formula injection.",
     "xlsxHint": "Income and expense side by side, plus a Summary sheet.",
     "pdfHint": "Income and expense side by side, ready to send.",
     "cash": "Cash",
@@ -367,7 +351,15 @@
     "entries": "{{count}} entries",
     "expenseByCategory": "Expense by category",
     "incomeByCategory": "Income by category",
-    "sheetLedger": "Ledger"
+    "sheetLedger": "Ledger",
+    "filtered": "Filtered: {{names}}",
+    "sheetTitle": "What to export",
+    "sheetHint": "Pick categories, or leave a section empty to include all of it.",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "allCategories": "All categories",
+    "selected_one": "{{count}} category",
+    "selected_other": "{{count}} categories"
   },
   "widget": {
     "add": "Add",

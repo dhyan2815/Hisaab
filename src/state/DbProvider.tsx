@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { migrateDb, openDb } from '../db/client';
 import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
-import { budgets, categories, entries, favorites, paymentModes, profile, settings, type Profile, type Settings } from '../db/schema';
+import { budgets, categories, entries, paymentModes, profile, settings, type Profile, type Settings } from '../db/schema';
 import { profileComplete } from '../db/repo/profile';
 import { signInEnabled } from '../auth/config';
 import { seedPresets } from '../db/seed';
@@ -127,14 +127,6 @@ export function useLivePaymentModes() {
   return useLive(
     db.select().from(paymentModes).where(isNull(paymentModes.deletedAt)).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)),
     'paymentModes',
-  );
-}
-
-export function useLiveFavorites() {
-  const { db } = useDb();
-  return useLive(
-    db.select().from(favorites).where(isNull(favorites.deletedAt)).orderBy(asc(favorites.sortOrder), asc(favorites.createdAt)),
-    'favorites',
   );
 }
 

@@ -9,10 +9,10 @@ function cacheFile(name: string): File {
   return f;
 }
 
-/** Writes `data` to the cache directory as `name`, then opens the system share sheet. */
-export async function shareFile(name: string, data: string, encoding: 'utf8' | 'base64', mime: string): Promise<void> {
+/** Writes base64 `data` to the cache directory as `name`, then opens the system share sheet. */
+export async function shareFile(name: string, data: string, mime: string): Promise<void> {
   const f = cacheFile(name);
-  f.write(data, { encoding });
+  f.write(data, { encoding: 'base64' });
   await Sharing.shareAsync(f.uri, { mimeType: mime, dialogTitle: name });
 }
 
@@ -27,7 +27,7 @@ export async function sharePdf(name: string, html: string): Promise<void> {
 const day = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
 
 /** "Hisaab Statement - Dec 2026.pdf". Whole months and years are named as such; always English. */
-export function exportFileName(from: string, to: string, ext: 'csv' | 'xlsx' | 'pdf'): string {
+export function exportFileName(from: string, to: string, ext: 'xlsx' | 'pdf'): string {
   const month = istMonthRange(from.slice(0, 7));
   const year = from.slice(0, 4);
   const period =

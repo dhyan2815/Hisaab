@@ -1,7 +1,7 @@
 import { categories } from '../../src/db/schema';
 import { seedPresets } from '../../src/db/seed';
 import {
-  createCategory, deleteCategory, listCategories, moveCategory, updateCategory,
+  createCategory, deleteCategory, listCategories, moveCategory, saveCategory, updateCategory,
 } from '../../src/db/repo/categories';
 import { createEntry, listEntries } from '../../src/db/repo/entries';
 import {
@@ -84,5 +84,25 @@ describe('payment modes', () => {
     const moved = listPaymentModes(db);
     expect(moved[moved.length - 2].id).toBe(card.id);
     expect(() => createPaymentMode(db, 'u1', { name: '', icon: 'cash' })).toThrow();
+  });
+});
+
+describe('saveCategory (shared by Settings and the entry sheet)', () => {
+  const draft = { name: 'Food & Dining', icon: 'cart', color: '#000000' };
+  const get = (id: string) => listCategories(db).find((c) => c.id === id)!;
+
+  test('creates a new one of the given type', () => {
+    const row = saveCategory(db, 'u1', 'income', null, { ...draft, name: ' Rent received ' }, '');
+    expect(get(row.id)).toMatchObject({ name: 'Rent received', type: 'income', icon: 'cart' });
+  });
+
+  test('an unchanged name keeps the translated preset name', () => {
+    saveCategory(db, 'u1', 'expense', get(food), draft, 'Food & Dining');
+    expect(get(food)).toMatchObject({ presetKey: 'food', icon: 'cart' });
+  });
+
+  test('a new name replaces it', () => {
+    saveCategory(db, 'u1', 'expense', get(food), { ...draft, name: 'Nasta' }, 'Food & Dining');
+    expect(get(food)).toMatchObject({ presetKey: null, name: 'Nasta' });
   });
 });

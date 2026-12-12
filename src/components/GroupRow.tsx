@@ -27,7 +27,7 @@ export function useExpanded(): [ReadonlySet<string>, (key: string) => void] {
   return [set, toggle];
 }
 
-/** Same-day, same-category accordion header: avatar + count badge, "Food · 3 entries", subtotal, chevron. */
+/** Same-day, same-category accordion header: avatar + count badge, category name, subtotal, chevron. */
 export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalRupees, category, expanded, onToggle }: {
   groupKey: string; type: Entry['type']; entries: Entry[]; totalRupees: number; category?: Category;
   expanded: boolean; onToggle: (key: string) => void;
@@ -61,7 +61,7 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
           </View>
         </View>
         <View style={styles.mid}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>{t('home.groupTitle', { name, count })}</Text>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>{name}</Text>
           <Text numberOfLines={1} style={[styles.sub, { color: colors.muted, fontFamily: font.regular }]}>{sub}</Text>
         </View>
         <Text style={[styles.amount, { color: type === 'expense' ? colors.expense : colors.income, fontFamily: font.num.semibold }]}>{amount}</Text>
