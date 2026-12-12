@@ -37,6 +37,7 @@ import { HeaderTitle } from '../../src/ui/header';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
+import { Rise } from '../../src/ui/Rise';
 
 const PAGE = 15;
 const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
@@ -146,22 +147,22 @@ export default function HomeScreen() {
   const header = (
     <View style={styles.header}>
       {balanceOn && (
-        <View>
+        <Rise>
           <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
           {/* Overdraft shows unsigned in the expense colour (AnimatedAmount handles negatives). */}
           <AnimatedAmount rupees={balance} style={styles.balance} />
           {potBalances && POTS.map((p) => (
             <PotRow key={p} label={t(`pots.${p}`)} inRupees={potBalances.in[p]} outRupees={potBalances.out[p]} balance={potBalances[p]} theme={theme} />
           ))}
-        </View>
+        </Rise>
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
-      <View style={styles.cards}>
+      <Rise step={1} style={styles.cards}>
         <TodayCard label={filtered ? t('home.in') : `${t('home.today')} · ${t('home.in')}`} rupees={totals.inP} type="income" theme={theme}
           selected={(filtered ? filter.type : todayType) === 'income'} dim={filtered && !totals.inP} onPress={toggleToday} />
         <TodayCard label={filtered ? t('home.out') : `${t('home.today')} · ${t('home.out')}`} rupees={totals.outP} type="expense" theme={theme}
           selected={(filtered ? filter.type : todayType) === 'expense'} dim={filtered && !totals.outP} onPress={toggleToday} />
-      </View>
+      </Rise>
       {filtered && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {chips.map((c) => (

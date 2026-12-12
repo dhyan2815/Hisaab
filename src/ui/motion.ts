@@ -8,8 +8,13 @@ import { Easing, useReducedMotion } from 'react-native-reanimated';
  */
 export const MOTION = { fast: 120, base: 200, slow: 300, spring: { damping: 53, stiffness: 700 } } as const;
 
+/** Page change (#54 follow-up): how far a page drifts while fading; how content rises in, step by step. */
+export const GLIDE_PX = 30;
+export const RISE = { px: 12, stagger: 40, steps: 3 } as const;
+
 /** cubic-bezier(.2,0,0,1): every timed Midnight move. */
-export const EASE = Easing.bezier(0.2, 0, 0, 1);
+export const EASE_POINTS = [0.2, 0, 0, 1] as const;
+export const EASE = Easing.bezier(...EASE_POINTS);
 
 export const motionDuration = (ms: number, reduceMotion: boolean): number => (reduceMotion ? 0 : ms);
 

@@ -8,7 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNeedsOnboarding } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { headerOptions } from '../../src/ui/header';
-import { MOTION } from '../../src/ui/motion';
+import { useMotion } from '../../src/ui/motion';
+import { TabPill } from '../../src/ui/TabPill';
+import { pageTransition } from '../../src/ui/transitions';
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -27,6 +29,7 @@ export default function TabLayout() {
   const theme = useT();
   const { colors, font } = theme;
   const needsOnboarding = useNeedsOnboarding();
+  const { reduce } = useMotion();
   const owner = ownerTab(usePathname());
   // A fixed height drops React Navigation's own inset, so add the system nav bar (3-button or gesture) back.
   const { bottom } = useSafeAreaInsets();
@@ -50,14 +53,16 @@ export default function TabLayout() {
 
   const tab = (key: string, name: IconName, title: string) => ({
     title,
+    // Stay live while hidden, so switching tabs doesn't re-render the page mid-transition.
+    freezeOnBlur: false,
     // Mount the four main tabs up front so the first visit doesn't pay the mount (Reports' 12-month query, charts).
     lazy: false,
     tabBarIcon: ({ focused }: { focused: boolean }) => {
       const on = focused || owner === key;
       return (
-        <View style={[styles.indicator, on && { backgroundColor: colors.primaryContainer }]}>
+        <TabPill on={on} color={colors.primaryContainer}>
           <MaterialCommunityIcons name={name} size={22} color={on ? colors.ink : colors.muted} />
-        </View>
+        </TabPill>
       );
     },
     tabBarLabel: ({ focused }: { focused: boolean }) => {
@@ -84,12 +89,11 @@ export default function TabLayout() {
       backBehavior="history"
       screenOptions={{
         ...headerOptions(theme),
-        // Hidden tabs skip re-rendering on every live-query change; they catch up when shown.
+        // Hidden sub-pages skip re-rendering on every live-query change; they catch up when shown.
         freezeOnBlur: true,
         // Screens now shrink above the keyboard; keep the tab bar out of the way while typing.
         tabBarHideOnKeyboard: true,
-        animation: 'fade',
-        transitionSpec: { animation: 'timing', config: { duration: MOTION.fast } },
+        ...pageTransition(reduce),
         tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0 },
       }}
     >
@@ -111,6 +115,5 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
-  indicator: { width: 58, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, marginTop: 4 },
 });

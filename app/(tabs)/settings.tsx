@@ -24,6 +24,7 @@ import { useT, type ThemePref } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { Group, Row } from '../../src/ui/Group';
 import { Segmented } from '../../src/ui/Segmented';
+import { Rise } from '../../src/ui/Rise';
 
 const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
 
@@ -81,50 +82,56 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.body}>
-      <Group title={t('settings.balance')}>
-        <Row
-          icon="scale-balance"
-          title={t('settings.trackBalance')}
-          subtitle={t('settings.trackBalanceHint')}
-          right={<ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
-        />
-        {/* With pots on, Home's balance is Cash + Online, so the single opening would edit nothing visible. */}
-        {!!s.balanceEnabled && s.balanceStartDate && !s.potsEnabled && (
+      <Rise>
+        <Group title={t('settings.balance')}>
           <Row
-            icon="pencil-outline"
-            title={t('settings.editBalance')}
-            subtitle={t('settings.balanceFrom', { amount: formatINR(s.openingBalanceRupees), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
-            onPress={() => setEditBalance(true)}
+            icon="scale-balance"
+            title={t('settings.trackBalance')}
+            subtitle={t('settings.trackBalanceHint')}
+            right={<ThemedSwitch accessibilityLabel={t('settings.trackBalance')} value={!!s.balanceEnabled} onValueChange={toggleBalance} />}
           />
-        )}
-        <Row
-          icon="wallet-outline"
-          title={t('settings.trackPots')}
-          subtitle={t('settings.trackPotsHint')}
-          right={<ThemedSwitch accessibilityLabel={t('settings.trackPots')} value={!!s.potsEnabled} onValueChange={togglePots} />}
-        />
-        {!!s.potsEnabled && !!s.balanceEnabled && (
+          {/* With pots on, Home's balance is Cash + Online, so the single opening would edit nothing visible. */}
+          {!!s.balanceEnabled && s.balanceStartDate && !s.potsEnabled && (
+            <Row
+              icon="pencil-outline"
+              title={t('settings.editBalance')}
+              subtitle={t('settings.balanceFrom', { amount: formatINR(s.openingBalanceRupees), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
+              onPress={() => setEditBalance(true)}
+            />
+          )}
           <Row
-            icon="pencil-outline"
-            title={t('settings.potBalances')}
-            subtitle={pots
-              ? t('settings.potBalancesSub', { cash: formatINR(pots.cashOpeningRupees), online: formatINR(pots.onlineOpeningRupees) })
-              : t('settings.potBalancesNotSet')}
-            onPress={() => setEditPots(true)}
+            icon="wallet-outline"
+            title={t('settings.trackPots')}
+            subtitle={t('settings.trackPotsHint')}
+            right={<ThemedSwitch accessibilityLabel={t('settings.trackPots')} value={!!s.potsEnabled} onValueChange={togglePots} />}
           />
-        )}
-      </Group>
-      <Group title={t('settings.notifications')}>
-        <Row
-          icon="calendar-month-outline"
-          title={t('settings.monthlySummary')}
-          subtitle={t('settings.monthlySummaryHint')}
-          right={<ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
-        />
-      </Group>
-      <Group title={t('settings.manage')}>
-        {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
-      </Group>
+          {!!s.potsEnabled && !!s.balanceEnabled && (
+            <Row
+              icon="pencil-outline"
+              title={t('settings.potBalances')}
+              subtitle={pots
+                ? t('settings.potBalancesSub', { cash: formatINR(pots.cashOpeningRupees), online: formatINR(pots.onlineOpeningRupees) })
+                : t('settings.potBalancesNotSet')}
+              onPress={() => setEditPots(true)}
+            />
+          )}
+        </Group>
+      </Rise>
+      <Rise step={1}>
+        <Group title={t('settings.notifications')}>
+          <Row
+            icon="calendar-month-outline"
+            title={t('settings.monthlySummary')}
+            subtitle={t('settings.monthlySummaryHint')}
+            right={<ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
+          />
+        </Group>
+      </Rise>
+      <Rise step={2}>
+        <Group title={t('settings.manage')}>
+          {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
+        </Group>
+      </Rise>
       <AccountSection />
       <BackupStatus />
       <Group title={t('settings.theme')}>

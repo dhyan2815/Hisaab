@@ -24,6 +24,7 @@ import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
 import { Section } from '../../src/ui/Section';
 import { Skeleton } from '../../src/ui/Skeleton';
+import { Rise } from '../../src/ui/Rise';
 
 export default function ReportsScreen() {
   const { t } = useTranslation();
@@ -80,15 +81,21 @@ export default function ReportsScreen() {
         <ScrollView contentContainerStyle={styles.body}>
           <MonthPicker month={month} onChange={setMonth} />
           {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
-          <MonthSummary money={total} balance={balance} />
+          <Rise>
+            <MonthSummary money={total} balance={balance} />
+          </Rise>
 
-          <Section title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
-            <CategoryDonut rows={spending} onSelect={openSearch('expense')} />
-          </Section>
+          <Rise step={1}>
+            <Section title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
+              <CategoryDonut rows={spending} onSelect={openSearch('expense')} />
+            </Section>
+          </Rise>
 
-          <Section title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
-            <CategoryDonut rows={income} type="income" onSelect={openSearch('income')} />
-          </Section>
+          <Rise step={2}>
+            <Section title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
+              <CategoryDonut rows={income} type="income" onSelect={openSearch('income')} />
+            </Section>
+          </Rise>
 
           {budgetRows.length > 0 && (
             <Section title={t('budgets.title')} right={accessory(t('reports.edit'), () => router.push('/settings/budgets'))}>
