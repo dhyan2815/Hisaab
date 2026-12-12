@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
-import { useKeyboardInset } from '../ui/keyboard';
+import { useDialogFrame } from '../ui/keyboard';
+import { DialogBody } from '../ui/DialogBody';
 import { Dialog, Portal } from 'react-native-paper';
 import type { PotOpenings } from '../domain/balance';
 import { useT } from '../theme/theme';
@@ -16,10 +17,10 @@ export function PotSetupDialog({ visible, initial, onSave, onDismiss }: {
   visible: boolean; initial: PotOpenings; onSave: (o: PotOpenings) => void; onDismiss: () => void;
 }) {
   const { colors } = useT();
-  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
         {visible && <Steps initial={initial} onSave={onSave} onDismiss={onDismiss} />}
       </Dialog>
     </Portal>
@@ -32,7 +33,7 @@ function Steps({ initial, onSave, onDismiss }: { initial: PotOpenings; onSave: (
   return (
     <>
       <Dialog.Title>{t('pots.setupTitle')}</Dialog.Title>
-      <Dialog.Content>
+      <DialogBody>
         {online === null ? (
           <BalanceForm
             key="online"
@@ -56,7 +57,7 @@ function Steps({ initial, onSave, onDismiss }: { initial: PotOpenings; onSave: (
             })}
           />
         )}
-      </Dialog.Content>
+      </DialogBody>
     </>
   );
 }

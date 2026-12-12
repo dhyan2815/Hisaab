@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useKeyboardInset } from '../../../src/ui/keyboard';
+import { useDialogFrame } from '../../../src/ui/keyboard';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { softDeleteFavorite, updateFavorite, type Favorite } from '../../../src/db/repo/favorites';
 import { presetName } from '../../../src/i18n';
@@ -21,7 +21,7 @@ type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 export default function FavoritesScreen() {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
-  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   const { db } = useDb();
   const favs = useLiveFavorites();
   // A favorite whose category or mode was deleted still shows its name here, so it can be edited or removed (#19).
@@ -79,7 +79,7 @@ export default function FavoritesScreen() {
         </View>
       </ScrollView>
       <Portal>
-        <Dialog visible={!!editing} onDismiss={() => setEditing(null)} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+        <Dialog visible={!!editing} onDismiss={() => setEditing(null)} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
           <Dialog.Title>{t('favorites.rename')}</Dialog.Title>
           <Dialog.Content>
             <Field label={t('favorites.label')} value={label} onChangeText={setLabel} maxLength={40} autoFocus />

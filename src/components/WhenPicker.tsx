@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TextInput, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { useKeyboardInset } from '../ui/keyboard';
+import { useDialogFrame } from '../ui/keyboard';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import {
@@ -36,10 +36,10 @@ export function WhenPicker({ visible, mode, value, max, title, onConfirm, onDism
   visible: boolean; mode: WhenMode; value: Date; max?: Date; title?: string; onConfirm: (d: Date) => void; onDismiss: () => void;
 }) {
   const { colors } = useT();
-  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline, backgroundColor: colors.surface }]}>
+      <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, frame, { borderColor: colors.hairline, backgroundColor: colors.surface }]}>
         {/* Paper unmounts the body after the dialog hides, so every open starts fresh from `value`. */}
         <Body mode={mode} value={value} max={max} title={title} onConfirm={onConfirm} onDismiss={onDismiss} />
       </Dialog>
@@ -154,7 +154,8 @@ function Body({ mode, value, max, title, onConfirm, onDismiss }: {
   const muted = { color: colors.muted, fontFamily: font.medium };
 
   return (
-    <Animated.View style={openStyle}>
+    <Animated.View style={[openStyle, styles.shrink]}>
+      <ScrollView style={styles.shrink} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <View style={styles.header}>
         <Text accessibilityLiveRegion="polite" style={[ink, { fontSize: mode === 'time' ? 18 : 22 }]}>{header}</Text>
         {mode === 'datetime' && <Text style={[muted, { fontSize: 13 }]}>{t(`when.ago.${ago.key}`, { count: ago.count })}</Text>}
@@ -268,6 +269,7 @@ function Body({ mode, value, max, title, onConfirm, onDismiss }: {
         )}
         {future && <Text accessibilityLiveRegion="polite" style={{ color: colors.expense, fontFamily: font.medium, fontSize: 13, marginTop: 8 }}>{t('when.future')}</Text>}
       </Animated.View>
+      </ScrollView>
 
       <Dialog.Actions>
         <Button onPress={onDismiss}>{t('common.cancel')}</Button>
@@ -352,7 +354,8 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
 const h12Text = (d: Date) => String(Number(toISTHourMinute(d).slice(0, 2)) % 12 || 12);
 
 const styles = StyleSheet.create({
-  dialog: { borderRadius: RADIUS.dialog, borderWidth: 1, maxHeight: '92%' },
+  dialog: { borderRadius: RADIUS.dialog, borderWidth: 1 },
+  shrink: { flexShrink: 1 }, // the body gives way to the keyboard; Cancel / Set stay pinned
   // Paper's first-child top padding doesn't reach through <Body>, so the header carries its own.
   header: { paddingHorizontal: 24, paddingTop: 24, gap: 2 },
   tabs: { flexDirection: 'row', marginHorizontal: 24, marginTop: 16, padding: 4, borderRadius: RADIUS.button, borderWidth: StyleSheet.hairlineWidth },

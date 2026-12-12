@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
-import { useKeyboardInset } from '../ui/keyboard';
+import { useDialogFrame } from '../ui/keyboard';
 import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 import { signOut, wipeLocal } from '../auth/accountActions';
 import { API_URL, signInEnabled } from '../auth/config';
@@ -25,7 +25,7 @@ type Edit = 'name' | 'email' | 'phone';
 export function AccountSection() {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   const { db, userId, identity, restart } = useDb();
   const p = useLiveProfile();
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -74,7 +74,7 @@ export function AccountSection() {
       <Row icon="phone-outline" title={label.phone} subtitle={p?.phone ? `+91 ${phoneDigits(p.phone)}` : t('profile.add')} onPress={() => open('phone')} />
       <Row icon="logout" title={t('profile.signOut')} subtitle={t('profile.signOutHint')} chevron={false} onPress={() => setConfirmOut(true)} />
       <Portal>
-        <Dialog visible={!!edit} onDismiss={() => setEdit(null)} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+        <Dialog visible={!!edit} onDismiss={() => setEdit(null)} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
           <Dialog.Title>{edit && label[edit]}</Dialog.Title>
           <Dialog.Content>
             <Field

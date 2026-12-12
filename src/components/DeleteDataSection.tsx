@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, View } from 'react-native';
-import { useKeyboardInset } from '../ui/keyboard';
+import { useDialogFrame } from '../ui/keyboard';
+import { DialogBody } from '../ui/DialogBody';
 import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 import { deleteAllMyData, wipeLocal } from '../auth/accountActions';
 import { googleSignOut } from '../auth/googleClient';
@@ -20,7 +21,7 @@ import { Field, Group, Row } from '../ui/Group';
 export function DeleteDataSection() {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   const { db, identity, restart } = useDb();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -57,9 +58,9 @@ export function DeleteDataSection() {
     <Group title={t('account.title')}>
       <Row danger icon="trash-can-outline" title={t('account.delete')} subtitle={t('account.deleteHint')} onPress={() => setOpen(true)} />
       <Portal>
-        <Dialog visible={open} onDismiss={busy ? undefined : close} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+        <Dialog visible={open} onDismiss={busy ? undefined : close} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
           <Dialog.Title>{t('account.delete')}</Dialog.Title>
-          <Dialog.Content>
+          <DialogBody>
             <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 22 }}>{t('account.deleteBody')}</Text>
             <Field
               style={styles.gap}
@@ -74,7 +75,7 @@ export function DeleteDataSection() {
               <Text style={{ flex: 1, color: colors.expense, fontFamily: font.medium, fontSize: 13 }}>{t('account.needsInternet')}</Text>
             </View>
             {error && <HelperText type="error">{error}</HelperText>}
-          </Dialog.Content>
+          </DialogBody>
           <Dialog.Actions>
             <Button onPress={close} disabled={busy}>{t('common.cancel')}</Button>
             <Button textColor={colors.expense} disabled={typed.trim() !== word || busy} onPress={run}>
