@@ -110,6 +110,8 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
       footerComponent={footer}
       backgroundStyle={{ backgroundColor: colors.surface, borderRadius: RADIUS.sheet }}
       handleIndicatorStyle={{ backgroundColor: colors.outline, width: 36 }}
+      // From the first frame of the animation, so an early Back can't leave the screen under an opening sheet.
+      onAnimate={(_, to) => setOpen(to >= 0)}
       onChange={(i) => setOpen(i >= 0)}
       onDismiss={() => { setOpen(false); setSelected(new Set()); }}
     >
