@@ -17,6 +17,7 @@ body{margin:0;font-family:'Inter Tight',sans-serif;font-size:10px;color:${C.ink}
 header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid ${C.primary};padding-bottom:8px}
 h1{font-size:24px;margin:0;color:${C.primary};font-family:'Inter Tight',sans-serif}.muted{color:${C.muted}}
 .cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;background:${C.container};border-radius:12px;padding:10px}.card b{display:block;font-size:18px;font-family:'Inter Tight',sans-serif}
+.filtered{margin-top:8px;font-weight:700;color:${C.primary}}
 .side{float:left;width:49%}.side+.side{float:right}
 h2{display:flex;justify-content:space-between;margin:0 0 4px;padding:7px 8px;border-radius:8px;background:${C.container};font-size:12px}
 table{width:100%;border-collapse:collapse;table-layout:fixed}tr{break-inside:avoid}
@@ -31,15 +32,15 @@ small{display:block;color:${C.muted};font-size:8px}
  * HTML for expo-print: income column left, expense column right, each followed by its category totals (#54).
  * Every interpolated value is escaped, so notes never render as markup. `fontCss` is our own @font-face CSS.
  */
-export function toPdfHtml(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS, fontCss = ''): string {
+export function toPdfHtml(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS, fontCss = '', note = ''): string {
   const pots = rows.some((r) => r.pot !== undefined);
-  const [date, , category, note, paidBy] = L.header;
-  const head = `<thead><tr><th style="width:21%">${esc(date)}</th><th style="width:37%">${esc(`${category} / ${note}`)}</th><th style="width:18%">${esc(paidBy)}</th><th class="num">${esc(L.amount)}</th></tr></thead>`;
+  const [date, category, noteHead, paidBy] = L.header;
+  const head = `<thead><tr><th style="width:21%">${esc(date)}</th><th style="width:37%">${esc(`${category} / ${noteHead}`)}</th><th style="width:18%">${esc(paidBy)}</th><th class="num">${esc(L.amount)}</th></tr></thead>`;
 
   const side = (name: string, catTitle: string, tone: 'in' | 'ex', list: ExportRow[]) => {
     const total = sumRows(list);
     const tr = (r: ExportRow) =>
-      `<tr><td>${esc(r.date)}<small>${esc(r.time)}</small></td><td>${esc(r.category)}<small>${esc(r.note)}</small></td>` +
+      `<tr><td>${esc(r.date)}</td><td>${esc(r.category)}<small>${esc(r.note)}</small></td>` +
       `<td>${esc(r.paymentMode)}${pots ? `<small>${esc(r.pot ?? '')}</small>` : ''}</td><td class="num ${tone}">${formatINR(Number(r.amount))}</td></tr>`;
     const cats = byCategory(list)
       .map(([c, v]) => `<div class="bar"><span>${esc(c)}</span><i><b style="width:${Math.round((v / total) * 100)}%"></b></i><em class="num">${formatINR(v)}</em></div>`)
@@ -52,6 +53,7 @@ export function toPdfHtml(rows: ExportRow[], summary: ExportSummary, rangeLabel:
   const { income, expense } = sides(rows);
   return `<!doctype html><html lang="${L.lang}"><head><meta charset="utf-8"><style>${fontCss}${css}</style></head><body>
 <header><div><h1>Hisaab</h1><div class="muted">${esc(rangeLabel)}</div></div><div class="muted">${esc(L.entries(rows.length))}</div></header>
+${note ? `<div class="filtered">${esc(note)}</div>` : ''}
 <div class="cards">${card(L.totalIncome, summary.incomeRupees, 'in')}${card(L.totalExpense, summary.expenseRupees, 'ex')}${card(L.net, summary.incomeRupees - summary.expenseRupees)}</div>
 ${side(L.income, L.incomeByCategory, 'in', income)}${side(L.expense, L.expenseByCategory, 'ex', expense)}</body></html>`;
 }

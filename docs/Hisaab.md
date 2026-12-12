@@ -126,7 +126,7 @@ All for a selectable month (default: current month):
 - Android only (iOS widget deferred).
 
 ### 3.10 Export
-- Choose date range → export as **CSV**, **Excel (.xlsx)**, or **PDF**. All three put income on the left and expense on the right (#54); PDF and Excel add category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
+- Choose date range → pick **Excel (.xlsx)** or **PDF** → choose categories (nothing selected on a side means all of it) → share (#54). Both put income on the left and expense on the right, with category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
@@ -243,7 +243,7 @@ Target: amount + 2 taps + Save.
 | Notifications | **expo-notifications** (local, scheduled) |
 | Widget | **react-native-android-widget** (Expo config plugin) **(my call)** |
 | i18n | **i18next** + **react-i18next** + **expo-localization** (en, gu) **(my call)** |
-| Export | CSV (hand-built string), **xlsx-js-style**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
+| Export | **xlsx-js-style**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
 | Dates | **date-fns** + **date-fns-tz** pinned to `Asia/Kolkata` **(my call)** |
 | Secure storage | **expo-secure-store** for auth session **(my call)** |
 
@@ -346,7 +346,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Storage | Phone + cloud backup |
 | Balance | Optional, single total; optional Cash + Online split (#19) |
 | SMS auto-read | Later (v2) |
-| v1 extras | Monthly budgets + alerts, daily nudges, export CSV/Excel/PDF |
+| v1 extras | Monthly budgets + alerts, daily nudges, export Excel/PDF |
 | Reports | Category donut, trend, calendar, month vs month |
 | Categories | Presets + custom |
 | App lock | None for now |

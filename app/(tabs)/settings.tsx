@@ -77,7 +77,7 @@ export default function SettingsScreen() {
       sub: !budgets.length ? t('budgets.noLimit') : hasOverall ? t('settings.budgetOverallPlus', { count: catBudgets }) : t('settings.budgetCount', { count: catBudgets }),
     },
     { title: 'favorites.title', icon: 'star-outline', href: '/settings/favorites', sub: t('settings.favCount', { count: favs.length }) },
-    { title: 'export.title', icon: 'tray-arrow-up', href: '/settings/export', sub: 'CSV · Excel · PDF' },
+    { title: 'export.title', icon: 'tray-arrow-up', href: '/settings/export', sub: 'Excel · PDF' },
   ];
 
   return (
