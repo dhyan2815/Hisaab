@@ -76,7 +76,7 @@ Each entry has:
 
 - Create, edit, delete any entry at any time.
 - **Delete:** removed instantly with a 5-second **Undo** snackbar.
-- **Favorites / repeat last:** save frequent entries (e.g. "Chai ₹20 Cash") as one-tap templates; "repeat last entry" shortcut in the add sheet.
+- **Repeat last:** a "repeat last entry" shortcut in the add sheet. (Favorites templates were removed; the `favorites` table is kept, unused, for existing data and sync.)
 
 ### 3.2 Categories
 - Ships with ~15 Indian-context presets, separate for expense and income, each with icon + color. **(my call — proposed list)**
@@ -126,7 +126,7 @@ All for a selectable month (default: current month):
 - Android only (iOS widget deferred).
 
 ### 3.10 Export
-- Choose date range → export as **CSV**, **Excel (.xlsx)**, or **PDF**. All three put income on the left and expense on the right (#54); PDF and Excel add category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
+- Choose date range → pick **Excel (.xlsx)** or **PDF** → choose categories (nothing selected on a side means all of it) → share (#54). Both put income on the left and expense on the right, with category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
@@ -170,7 +170,7 @@ Decisions made in the visual mockup session:
 | 1 | **Sign-in** | First launch | Google button (optional) |
 | 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
-| 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, favorites row, Save |
+| 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
 | 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; donut, trend, month-vs-month, budget bars |
@@ -179,7 +179,6 @@ Decisions made in the visual mockup session:
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
-| 13 | **Favorites** | Settings / add sheet | Manage templates |
 | 14 | **Export & Account** | Settings | Export, sign out, delete account |
 
 ### 4.3 Add sheet (most-used screen)
@@ -243,7 +242,7 @@ Target: amount + 2 taps + Save.
 | Notifications | **expo-notifications** (local, scheduled) |
 | Widget | **react-native-android-widget** (Expo config plugin) **(my call)** |
 | i18n | **i18next** + **react-i18next** + **expo-localization** (en, gu) **(my call)** |
-| Export | CSV (hand-built string), **xlsx-js-style**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
+| Export | **xlsx-js-style**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
 | Dates | **date-fns** + **date-fns-tz** pinned to `Asia/Kolkata` **(my call)** |
 | Secure storage | **expo-secure-store** for auth session **(my call)** |
 
@@ -346,7 +345,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Storage | Phone + cloud backup |
 | Balance | Optional, single total; optional Cash + Online split (#19) |
 | SMS auto-read | Later (v2) |
-| v1 extras | Monthly budgets + alerts, daily nudges, export CSV/Excel/PDF |
+| v1 extras | Monthly budgets + alerts, daily nudges, export Excel/PDF |
 | Reports | Category donut, trend, calendar, month vs month |
 | Categories | Presets + custom |
 | App lock | None for now |
@@ -362,7 +361,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Budgets | Overall + per category, configured in Settings |
 | Month cycle | Always 1st |
 | Payment modes | Presets + custom |
-| Convenience | Search & filters, favorites/repeat last, Android widget, monthly summary |
+| Convenience | Search & filters, repeat last, Android widget, monthly summary |
 | Delete | Undo snackbar |
 | Language | English + Gujarati (Settings) |
 | Name | **Hisaab** |

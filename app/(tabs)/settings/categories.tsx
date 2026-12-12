@@ -3,14 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Snackbar } from 'react-native-paper';
-import { ConfirmDeleteDialog } from '../../../src/components/ConfirmDeleteDialog';
+import { useCategoryEditor } from '../../../src/components/CategoryEditor';
 import { DragList } from '../../../src/components/DragList';
-import { useUndoDelete } from '../../../src/components/UndoSnackbar';
-import { deletePlan } from '../../../src/domain/presets';
-import { EditItemDialog, type ItemDraft } from '../../../src/components/EditItemDialog';
 import { ManageRow } from '../../../src/components/ManageRow';
 import {
-  countUsage, createCategory, moveCategory, reorderCategories, restoreDefaultCategories, updateCategory, type Category,
+  moveCategory, reorderCategories, restoreDefaultCategories,
 } from '../../../src/db/repo/categories';
 import type { EntryType } from '../../../src/db/schema';
 import { presetName } from '../../../src/i18n';
@@ -23,31 +20,11 @@ import { Segmented } from '../../../src/ui/Segmented';
 export default function CategoriesScreen() {
   const { t } = useTranslation();
   const { colors } = useT();
-  const { db, userId } = useDb();
+  const { db } = useDb();
   const [type, setType] = useState<EntryType>('expense');
   const rows = useLiveCategories().filter((c) => c.type === type);
-  const [editing, setEditing] = useState<{ cat: Category | null; draft: ItemDraft } | null>(null);
   const [restored, setRestored] = useState<number | null>(null);
-  const [confirm, setConfirm] = useState<{ cat: Category; name: string; entries: number; budgets: number } | null>(null);
-  const { deleteWithUndo } = useUndoDelete();
-  const askDelete = () => {
-    const cat = editing?.cat;
-    if (!cat) return;
-    setEditing(null);
-    setConfirm({ cat, name: presetName('category', cat), ...countUsage(db, { categoryId: cat.id }) });
-  };
-
-  const save = (d: ItemDraft) => {
-    if (!editing) return;
-    if (editing.cat) {
-      // Only send the name when it changed: a rename replaces the translated preset name.
-      const nameChanged = d.name.trim() !== presetName('category', editing.cat);
-      updateCategory(db, editing.cat.id, { icon: d.icon, color: d.color!, ...(nameChanged && { name: d.name }) });
-    } else {
-      createCategory(db, userId, { name: d.name, type, icon: d.icon, color: d.color! });
-    }
-    setEditing(null);
-  };
+  const editor = useCategoryEditor(type);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -74,7 +51,7 @@ export default function CategoriesScreen() {
             handle={handle}
             first={index === 0}
             last={index === rows.length - 1}
-            onEdit={() => setEditing({ cat: c, draft: { name: presetName('category', c), icon: c.icon, color: c.color } })}
+            onEdit={() => editor.edit(c)}
             onMove={(dir) => moveCategory(db, c.id, dir)}
           />
         )}
@@ -84,25 +61,8 @@ export default function CategoriesScreen() {
           </Group>
         }
       />
-      <AddFab label={t('manage.new')} bottom={28} onPress={() => setEditing({ cat: null, draft: { name: '', icon: 'dots-horizontal', color: undefined } })} />
-      <EditItemDialog
-        title={editing?.cat ? t('manage.editCategory') : t('manage.addCategory')}
-        initial={editing?.draft ?? null}
-        withColor
-        kind={type}
-        onDelete={editing?.cat ? askDelete : undefined}
-        deleteState={editing?.cat ? deletePlan(editing.cat, 'category', 0) : undefined}
-        onSave={save}
-        onDismiss={() => setEditing(null)}
-      />
-      <ConfirmDeleteDialog
-        target={confirm}
-        onDismiss={() => setConfirm(null)}
-        onConfirm={() => {
-          if (confirm) deleteWithUndo(confirm.cat.id, confirm.name, 'category');
-          setConfirm(null);
-        }}
-      />
+      <AddFab label={t('manage.new')} bottom={28} onPress={editor.add} />
+      {editor.dialogs}
       <Snackbar visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
         {t('manage.restored', { count: restored ?? 0 })}
       </Snackbar>

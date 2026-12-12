@@ -39,6 +39,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.
 - **Backend:** the app calls only the `/api` routes; database credentials stay on the server. Row Level Security is required on every synced table (role `hisaab_app` + `app.user_id`).
 - **Notes:** max 200 characters.
+- **Export:** PDF and Excel only (no CSV). Income left, expense right, no Time column. A category sheet opens first; nothing selected on a side keeps that whole side, and a partial file prints a `Filtered:` line (#54).
 - **Language:** every user-visible string goes through `t()`. Languages are `en` (default) and `gu`. One exception: nudge messages come from `server/nudges.json`, already split by language (#41).
 - **Theme:** Midnight Ledger, a fixed palette in `src/theme/tokens.ts` mapped onto Paper MD3 in `src/theme/theme.ts` (no Material You). Light and dark follow the system, with a manual override. Fonts: Inter Tight (Latin, every amount), Mukta Vaani when the language is `gu`. Red means expense and green means income.
 - **UI library:** react-native-paper only. Custom pieces (keypad, chart wrappers, skeletons) are styled from the Paper theme. Do not add a second component kit.
@@ -58,7 +59,7 @@ Swipe actions on entries, recurring entries, app lock, receipt photos, SMS readi
 2. Messy keypad input: leading zeros, `00`, zero, amounts above `99,99,99,999`. Save stays disabled for zero.
 3. Edit during sync: a row edited while its push is in flight stays dirty. A crash after push must not duplicate rows on re-push.
 4. Budget alerts fire once per threshold per month, even when an entry is deleted and re-added.
-5. Notes with commas, quotes, newlines, `=cmd()`, or `<script>`: CSV stays valid and cannot inject formulas, and the PDF does not render HTML.
+5. Notes with commas, quotes, newlines, `=cmd()`, or `<script>`: Excel keeps them as text (no formulas), and the PDF does not render HTML.
 
 ## Scaffold rule
 

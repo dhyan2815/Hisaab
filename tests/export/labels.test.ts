@@ -1,5 +1,4 @@
 import * as XLSX from 'xlsx';
-import { toCsv } from '../../src/export/csv';
 import { exportLabels } from '../../src/export/labels';
 import { toPdfHtml } from '../../src/export/pdf';
 import { buildExportRows } from '../../src/export/rows';
@@ -12,10 +11,6 @@ const sum = { expenseRupees: 32000, incomeRupees: 0 };
 
 test('rows are marked by side, not by a translated label', () => {
   expect(rows[0].income).toBe(false);
-});
-
-test('CSV headings follow the language', () => {
-  expect(toCsv(rows, gu)).toContain('તારીખ,સમય,કેટેગરી,');
 });
 
 test('PDF labels follow the language', () => {

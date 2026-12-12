@@ -1,9 +1,4 @@
 import { presetId } from '../lib/ids';
-import type { Favorite } from '../db/schema';
-
-/** Favorites the Add sheet can offer: both their category and payment mode still exist (#19). */
-export const usableFavorites = (favs: Favorite[], liveCatIds: Set<string>, liveModeIds: Set<string>): Favorite[] =>
-  favs.filter((f) => liveCatIds.has(f.categoryId) && liveModeIds.has(f.paymentModeId));
 
 /** Live rows for a picker, plus `keepId` even if deleted, so editing an old entry never silently re-files it. */
 export const pickableIds = <T extends { id: string; deletedAt: string | null }>(rows: T[], keepId?: string): T[] =>

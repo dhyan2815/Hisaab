@@ -31,7 +31,7 @@ function paint(ws: XLSX.WorkSheet, r: number, from: number, to: number, style: o
   }
 }
 
-function ledgerSheet(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels) {
+function ledgerSheet(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels, note: string) {
   const g = ledgerGrid(rows, L);
   const w = g.width;
   const all = w * 2 + 1;
@@ -40,7 +40,7 @@ function ledgerSheet(rows: ExportRow[], summary: ExportSummary, rangeLabel: stri
     [`Hisaab · ${rangeLabel}`, ...Array(all - 1).fill('')],
     [...pad(L.totalIncome, summary.incomeRupees), '', ...pad(L.totalExpense, summary.expenseRupees)],
     pad(L.net, summary.incomeRupees - summary.expenseRupees),
-    [],
+    note ? [note, ...Array(all - 1).fill('')] : [],
     g.title,
     g.head,
     ...g.body,
@@ -48,9 +48,9 @@ function ledgerSheet(rows: ExportRow[], summary: ExportSummary, rangeLabel: stri
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   const merge = (r: number, c: number, len: number) => ({ s: { r, c }, e: { r, c: c + len - 1 } });
-  ws['!merges'] = [merge(0, 0, all), merge(1, 0, w - 1), merge(1, w + 1, w - 1), merge(2, 0, w - 1), merge(4, 0, w), merge(4, w + 1, w)];
-  // Date, Time, Category, Note, Paid by, (Account), Amount
-  const widths = [13, 10, 16, 28, 13, ...(w === 7 ? [10] : []), 14].map((wch) => ({ wch }));
+  ws['!merges'] = [merge(0, 0, all), merge(1, 0, w - 1), merge(1, w + 1, w - 1), merge(2, 0, w - 1), ...(note ? [merge(3, 0, all)] : []), merge(4, 0, w), merge(4, w + 1, w)];
+  // Date, Category, Note, Paid by, (Account), Amount
+  const widths = [13, 16, 28, 13, ...(w === 6 ? [10] : []), 14].map((wch) => ({ wch }));
   ws['!cols'] = [...widths, { wch: 3 }, ...widths];
 
   paint(ws, 0, 0, all, STYLE.title);
@@ -70,6 +70,7 @@ function ledgerSheet(rows: ExportRow[], summary: ExportSummary, rangeLabel: stri
   }
   paint(ws, 2, 0, w, STYLE.label);
   paint(ws, 2, w - 1, w, { font: { bold: true } });
+  paint(ws, 3, 0, 1, { font: bold(C.primary) });
   return ws;
 }
 
@@ -101,12 +102,12 @@ function summarySheet(rows: ExportRow[], summary: ExportSummary, L: ExportLabels
 }
 
 /** "Ledger" (income left, expense right) + "Summary". Strings stay strings (no formulas). */
-export function buildWorkbook(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS): XLSX.WorkBook {
+export function buildWorkbook(rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS, note = ''): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ledgerSheet(rows, summary, rangeLabel, L), L.sheetLedger);
+  XLSX.utils.book_append_sheet(wb, ledgerSheet(rows, summary, rangeLabel, L, note), L.sheetLedger);
   XLSX.utils.book_append_sheet(wb, summarySheet(rows, summary, L), L.sheetSummary);
   return wb;
 }
 
-export const toXlsxBase64 = (rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS): string =>
-  XLSX.write(buildWorkbook(rows, summary, rangeLabel, L), { type: 'base64', bookType: 'xlsx' });
+export const toXlsxBase64 = (rows: ExportRow[], summary: ExportSummary, rangeLabel: string, L: ExportLabels = EN_LABELS, note = ''): string =>
+  XLSX.write(buildWorkbook(rows, summary, rangeLabel, L, note), { type: 'base64', bookType: 'xlsx' });

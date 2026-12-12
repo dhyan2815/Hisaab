@@ -32,6 +32,7 @@ import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { useAppTheme } from '../src/theme/theme';
 import { headerOptions } from '../src/ui/header';
+import { useThemeFade } from '../src/ui/themeFade';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -132,7 +133,8 @@ function ThemedApp() {
     const sub = AppState.addEventListener('change', (state) => (state === 'active' || state === 'background') && go());
     return () => sub.remove();
   }, [onboarded, language, istToday, db, userId]);
-  const theme = useAppTheme(themePref, language);
+  // Held back for a moment on light ↔ dark, so the old look can fade out.
+  const { ref: fadeRef, shown: theme, overlay } = useThemeFade(useAppTheme(themePref, language));
   // Not during render: changeLanguage emits synchronously and react-i18next listeners setState.
   // A layout effect still runs before paint, so a gu user's first frame is already gu.
   useLayoutEffect(() => {
@@ -162,24 +164,29 @@ function ThemedApp() {
   }, [theme]);
 
   return (
-    <PaperProvider theme={theme}>
-      <ThemeProvider value={navTheme}>
-        {/* Sheet modals portal into BottomSheetModalProvider, so any context AddForm reads must sit above it. */}
-        <UndoDeleteProvider>
-          <BottomSheetModalProvider>
-            <AddSheetProvider>
-              {/* Screens only: sheets and dialogs portal outside this and make room themselves. */}
-              <KeyboardRoom>
-              <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-              </Stack>
-              </KeyboardRoom>
-            </AddSheetProvider>
-          </BottomSheetModalProvider>
-        </UndoDeleteProvider>
-      </ThemeProvider>
-    </PaperProvider>
+    <View style={{ flex: 1 }}>
+      <View ref={fadeRef} collapsable={false} style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <PaperProvider theme={theme}>
+          <ThemeProvider value={navTheme}>
+            {/* Sheet modals portal into BottomSheetModalProvider, so any context AddForm reads must sit above it. */}
+            <UndoDeleteProvider>
+              <BottomSheetModalProvider>
+                <AddSheetProvider>
+                  {/* Screens only: sheets and dialogs portal outside this and make room themselves. */}
+                  <KeyboardRoom>
+                  <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+                  </Stack>
+                  </KeyboardRoom>
+                </AddSheetProvider>
+              </BottomSheetModalProvider>
+            </UndoDeleteProvider>
+          </ThemeProvider>
+        </PaperProvider>
+      </View>
+      {overlay}
+    </View>
   );
 }
 

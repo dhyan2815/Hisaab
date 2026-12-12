@@ -6,7 +6,7 @@ import {
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Text, TouchableRipple } from 'react-native-paper';
+import { IconButton, Text, TouchableRipple } from 'react-native-paper';
 import type { Category, PaymentMode } from '../db/schema';
 import { presetName } from '../i18n';
 import { useT } from '../theme/theme';
@@ -25,7 +25,9 @@ type Item = Category | PaymentMode;
  */
 export const CategoryPicker = forwardRef<BottomSheetModal, {
   cats: Item[]; selectedId?: string; onPick: (id: string) => void; kind?: 'category' | 'paymentMode'; title?: string;
-}>(function CategoryPicker({ cats, selectedId, onPick, kind = 'category', title }, ref) {
+  /** Given for categories: a "New category" row and a pencil on each row. */
+  onAdd?: () => void; onEdit?: (c: Category) => void;
+}>(function CategoryPicker({ cats, selectedId, onPick, kind = 'category', title, onAdd, onEdit }, ref) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { duration } = useMotion();
@@ -68,11 +70,25 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
         data={shown}
         keyExtractor={(c: Item) => c.id}
         keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={onAdd && (
+          <TouchableRipple accessibilityRole="button" onPress={onAdd} style={[styles.row, { borderBottomColor: colors.hairline }]}>
+            <View style={styles.rowIn}>
+              <View style={[styles.avatar, { backgroundColor: colors.primaryContainer }]}>
+                <MaterialCommunityIcons name="plus" size={22} color={colors.primary} />
+              </View>
+              <Text style={[styles.name, { color: colors.primary, fontFamily: font.semibold }]}>{t('manage.addCategory')}</Text>
+            </View>
+          </TouchableRipple>
+        )}
         ListEmptyComponent={<Text style={[styles.empty, { color: colors.muted }]}>{t('search.empty')}</Text>}
         renderItem={({ item: c }: { item: Item }) => {
           const av = avatarColors('color' in c ? c.color : colors.primary, dark);
           const on = c.id === selectedId;
+          // A deleted category (kept for the entry being edited) has no pencil.
+          const editable = onEdit && 'color' in c && !c.deletedAt ? c : null;
           return (
+            // Siblings, not nested, so TalkBack can reach the pencil.
+            <View style={[styles.line, { borderBottomColor: colors.hairline }]}>
             <TouchableRipple
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
@@ -80,7 +96,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
                 haptic('selection');
                 onPick(c.id);
               }}
-              style={[styles.row, { borderBottomColor: colors.hairline }]}
+              style={styles.pick}
             >
               <View style={styles.rowIn}>
                 <View style={[styles.avatar, { backgroundColor: av.bg }]}>
@@ -90,6 +106,11 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
                 {on && <MaterialCommunityIcons name="check" size={22} color={colors.primary} />}
               </View>
             </TouchableRipple>
+            {editable && (
+              <IconButton icon="pencil-outline" size={20} iconColor={colors.muted} style={styles.pencil}
+                accessibilityLabel={`${t('manage.editCategory')}: ${presetName('category', editable)}`} onPress={() => onEdit!(editable)} />
+            )}
+            </View>
           );
         }}
       />
@@ -102,6 +123,9 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 14, borderRadius: RADIUS.button, borderWidth: 1 },
   input: { flex: 1, fontSize: 15, padding: 0 },
   row: { paddingHorizontal: 20, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth },
+  line: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  pick: { flex: 1, paddingLeft: 20, paddingRight: 12, paddingVertical: 11 },
+  pencil: { marginRight: 8 },
   rowIn: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, fontSize: 16 },

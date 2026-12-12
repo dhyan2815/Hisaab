@@ -1,12 +1,11 @@
 import type { Category, Entry, PaymentMode } from '../db/schema';
 import { potOf } from '../domain/pots';
 import { presetName } from '../i18n';
-import { formatISTDate, formatISTTime } from '../lib/dates';
+import { formatISTDate } from '../lib/dates';
 import { EN_LABELS, type ExportLabels } from './labels';
 
 export type ExportRow = {
   date: string;
-  time: string;
   income: boolean; // which side of the export it goes on (#54)
   category: string;
   paymentMode: string;
@@ -37,7 +36,6 @@ export function buildExportRows(
       const at = new Date(e.occurredAt);
       return {
         date: formatISTDate(at),
-        time: formatISTTime(at),
         income: e.type === 'income',
         category: catName.get(e.categoryId) ?? '',
         paymentMode: modeName.get(e.paymentModeId) ?? '',
@@ -54,7 +52,7 @@ export function summarize(entries: Pick<Entry, 'type' | 'amountRupees'>[]): Expo
   return s;
 }
 
-export const rowCells = (r: ExportRow) => [r.date, r.time, r.category, r.note, r.paymentMode, ...(r.pot !== undefined ? [r.pot] : []), r.amount];
+export const rowCells = (r: ExportRow) => [r.date, r.category, r.note, r.paymentMode, ...(r.pot !== undefined ? [r.pot] : []), r.amount];
 
 /** Column headers for these rows: the Account column only when rows carry one. */
 export const headerCells = (rows: ExportRow[], L: ExportLabels) => [...L.header, ...(rows.some((x) => x.pot !== undefined) ? [L.pot] : []), L.amount];
@@ -72,7 +70,7 @@ export function byCategory(rows: ExportRow[]): [string, number][] {
 
 export type Cell = string | number;
 
-/** The two-block grid CSV and Excel share: income left, spacer column, expense right. Amounts are numbers. */
+/** The Excel Ledger grid: income left, spacer column, expense right. Amounts are numbers. */
 export function ledgerGrid(rows: ExportRow[], L: ExportLabels) {
   const { income, expense } = sides(rows);
   const head = headerCells(rows, L);

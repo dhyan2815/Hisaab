@@ -13,6 +13,7 @@ export type ExportLabels = {
   expenseByCategory: string;
   incomeByCategory: string;
   entries: (count: number) => string;
+  filtered: (names: string) => string;
   sheetLedger: string;
   sheetSummary: string;
   pot: string; // #19 column header, only when cash/online tracking is on
@@ -20,7 +21,7 @@ export type ExportLabels = {
   online: string;
 };
 
-const COLS = ['date', 'time', 'category', 'note', 'paymentMode'];
+const COLS = ['date', 'category', 'note', 'paymentMode'];
 
 /** Column headers and labels written into export files, in `lng`. The amount column always comes last (#54). */
 export function exportLabels(lng: Language): ExportLabels {
@@ -38,6 +39,7 @@ export function exportLabels(lng: Language): ExportLabels {
     expenseByCategory: t('expenseByCategory'),
     incomeByCategory: t('incomeByCategory'),
     entries: (count) => t('entries', { count }),
+    filtered: (names) => t('filtered', { names }),
     sheetLedger: t('sheetLedger'),
     sheetSummary: t('sheetSummary'),
     pot: t('col.pot'),

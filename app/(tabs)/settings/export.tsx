@@ -1,13 +1,15 @@
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Snackbar, Text, TouchableRipple } from 'react-native-paper';
+import { ExportSheet } from '../../../src/components/ExportSheet';
 import { DateTimeButton } from '../../../src/components/DateTimeButton';
 import { listEntries } from '../../../src/db/repo/entries';
 import { categories, paymentModes } from '../../../src/db/schema';
-import { toCsv } from '../../../src/export/csv';
+import { filterByCategories, filterNote } from '../../../src/export/filter';
 import { pdfFontCss } from '../../../src/export/fonts';
 import { exportLabels } from '../../../src/export/labels';
 import { toPdfHtml } from '../../../src/export/pdf';
@@ -23,7 +25,7 @@ import { RADIUS } from '../../../src/theme/tokens';
 import { IconTile } from '../../../src/ui/Group';
 import { Pill } from '../../../src/ui/Pill';
 
-type Format = 'csv' | 'xlsx' | 'pdf';
+type Format = 'xlsx' | 'pdf';
 type Quick = 'month' | 'last' | 'year' | 'custom';
 const label = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
 
@@ -40,6 +42,10 @@ export default function ExportScreen() {
   const [quick, setQuick] = useState<Quick>('month');
   const inRange = useLiveEntries({ from, to });
   const total = filterTotal(inRange);
+  const sheet = useRef<BottomSheetModal>(null);
+  const [format, setFormat] = useState<Format>('pdf');
+  // Hidden or deleted categories still name old entries.
+  const allCategories = db.select().from(categories).all();
   const pick = (q: Quick) => {
     setQuick(q);
     const now = toISTMonth(new Date());
@@ -71,20 +77,27 @@ export default function ExportScreen() {
     />
   );
 
-  const run = async (format: Format) => {
-    const entries = listEntries(db, { from, to });
+  const choose = (f: Format) => {
+    if (!inRange.length) return setMsg(t('export.empty'));
+    setFormat(f);
+    sheet.current?.present();
+  };
+
+  const run = async (selected: ReadonlySet<string>) => {
+    const all = listEntries(db, { from, to });
+    const entries = filterByCategories(all, selected);
     if (!entries.length) return setMsg(t('export.empty'));
-    // Hidden or deleted categories/modes still name old entries.
     const L = exportLabels(language);
-    const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L, { pots: !!potsEnabled });
+    const note = filterNote(all, selected, allCategories, L);
+    // Hidden or deleted modes still name old entries.
+    const rows = buildExportRows(entries, allCategories, db.select().from(paymentModes).all(), L, { pots: !!potsEnabled });
     const sum = summarize(entries);
     const name = exportFileName(from, to, format);
     const range = `${label(from)} – ${label(to)}`;
     setBusy(format);
     try {
-      if (format === 'csv') await shareFile(name, toCsv(rows, L), 'utf8', 'text/csv');
-      else if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum, range, L), 'base64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      else await sharePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language)));
+      if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum, range, L, note), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else await sharePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language), note));
     } catch {
       setMsg(t('export.failed'));
     } finally {
@@ -111,12 +124,12 @@ export default function ExportScreen() {
           <Text style={{ flex: 1, color: colors.onPrimaryContainer, fontFamily: font.bold, fontSize: 15 }}>{t('search.count', { count: inRange.length })}</Text>
           <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.num.semibold, fontSize: 14 }}>{`−${formatINR(total.outRupees)} · +${formatINR(total.inRupees)}`}</Text>
         </View>
-        {(['csv', 'xlsx', 'pdf'] as const).map((f) => (
+        {(['xlsx', 'pdf'] as const).map((f) => (
           <TouchableRipple
             key={f}
             accessibilityRole="button"
             disabled={!!busy}
-            onPress={() => void run(f)}
+            onPress={() => choose(f)}
             style={[styles.option, { backgroundColor: colors.surface, borderColor: colors.hairline }, busy && busy !== f && styles.dim]}
           >
             <View style={styles.optionRow}>
@@ -131,12 +144,13 @@ export default function ExportScreen() {
         ))}
         <Text style={[styles.hint, { color: colors.muted, fontFamily: font.regular }]}>{t('export.hint')}</Text>
       </ScrollView>
+      <ExportSheet ref={sheet} entries={inRange} categories={allCategories} actionLabel={t(`export.${format}`)} onExport={(s) => void run(s)} />
       <Snackbar visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
     </View>
   );
 }
 
-const ICON = { csv: 'file-delimited-outline', xlsx: 'file-excel-outline', pdf: 'file-pdf-box' } as const;
+const ICON = { xlsx: 'file-excel-outline', pdf: 'file-pdf-box' } as const;
 
 /** Picked IST day; a range never runs backwards (from > to clamps to the other end). */
 function clampYmd(d: Date, other: string, side: 'from' | 'to'): string {

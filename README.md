@@ -14,7 +14,7 @@ Log every income and expense in under 10 seconds, see where the money goes, and 
 - Budgets (overall + per category) with 80% / 100% alerts
 - Four daily nudges based on your logging and spending, and a monthly summary notification
 - Optional Google sign-in, offline-first sync to Neon Postgres via Vercel (RLS per user)
-- Export to CSV, Excel, PDF
+- Export to Excel or PDF, filtered by category
 - Android home-screen widget
 - English and Gujarati, light/dark Midnight Ledger theme
 

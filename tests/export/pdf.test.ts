@@ -44,3 +44,8 @@ test('category blocks and rows are not split across pages', () => {
 test('embeds the font CSS it is given', () => {
   expect(toPdfHtml([row], sum, 'x', undefined, '@font-face{font-family:X}')).toContain('@font-face{font-family:X}');
 });
+
+test('no time column; the filter note is shown and escaped, only when given', () => {
+  expect(toPdfHtml([row], sum, 'x')).not.toContain('class="filtered"');
+  expect(toPdfHtml([row], sum, 'x', undefined, '', 'Filtered: A&B')).toContain('<div class="filtered">Filtered: A&amp;B</div>');
+});
