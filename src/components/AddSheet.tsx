@@ -22,7 +22,7 @@ import { formatINR, groupInput, rupeesToInput, parseRupees } from '../lib/money'
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
 import { parseHiddenNotes, recentNotes } from '../domain/notes';
 import { hideRecentNote } from '../db/repo/settings';
-import { useKeyboardInset } from '../ui/keyboard';
+import { useDialogFrame } from '../ui/keyboard';
 import { defaultModeId, pickableIds, usableFavorites } from '../domain/presets';
 import {
   useDb, useLiveCategoriesWithDeleted, useLiveEntries, useLiveFavorites, useLivePaymentModesWithDeleted, useLiveSettings,
@@ -439,10 +439,10 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 function HideNoteDialog({ note, onConfirm, onDismiss }: { note: string | null; onConfirm: () => void; onDismiss: () => void }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const kb = useKeyboardInset();
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={!!note} onDismiss={onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+      <Dialog visible={!!note} onDismiss={onDismiss} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
         <Dialog.Title>{t('add.hideNoteTitle', { note: note ?? '' })}</Dialog.Title>
         <Dialog.Content>
           <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 22 }}>{t('add.hideNoteBody')}</Text>

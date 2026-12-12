@@ -1,8 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useKeyboardInset } from '../ui/keyboard';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { useDialogFrame } from '../ui/keyboard';
 import { Button, Dialog, Portal, Text, TouchableRipple } from 'react-native-paper';
 import type { Pot } from '../domain/pots';
 import type { DeleteState } from '../domain/presets';
@@ -38,10 +38,10 @@ type Props = {
 /** Name + icon (+ colour) editor shared by Categories and Payment modes. */
 export function EditItemDialog(props: Props) {
   const { colors } = useT();
-  const kb = useKeyboardInset(); // lift above the keyboard (edge-to-edge)
+  const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   return (
     <Portal>
-      <Dialog visible={!!props.initial} onDismiss={props.onDismiss} style={[styles.dialog, { marginBottom: kb, borderColor: colors.hairline }]}>
+      <Dialog visible={!!props.initial} onDismiss={props.onDismiss} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
         {props.initial && <Body {...props} initial={props.initial} />}
       </Dialog>
     </Portal>
@@ -58,6 +58,7 @@ function Body({ title, initial, withColor, kind, showPot, onDelete, deleteState 
   const [moreColors, setMoreColors] = useState(false);
   const [moreIcons, setMoreIcons] = useState(false);
   const { duration } = useMotion();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Grids grow / shrink in place; instant with reduce motion.
   const layout = LinearTransition.duration(duration(MOTION.base)).easing(EASE);
   const lead = FIRST_ICONS[kind];
@@ -92,7 +93,7 @@ function Body({ title, initial, withColor, kind, showPot, onDelete, deleteState 
     <>
       <Dialog.Title>{title}</Dialog.Title>
       <Dialog.ScrollArea style={styles.area}>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {/* Live preview of the list row and the Add-sheet chip. */}
           <View style={[styles.preview, { backgroundColor: colors.container }]}>
             <View style={[styles.avatar, { backgroundColor: av.bg }]}>
@@ -107,7 +108,15 @@ function Body({ title, initial, withColor, kind, showPot, onDelete, deleteState 
               <Text numberOfLines={1} style={{ color: '#fff', fontFamily: font.semibold, fontSize: 13, maxWidth: 90 }}>{shown}</Text>
             </View>
           </View>
-          <Field label={t('manage.name')} value={name} onChangeText={setName} maxLength={40} />
+          <Field
+            label={t('manage.name')}
+            value={name}
+            onChangeText={setName}
+            maxLength={40}
+            returnKeyType="done"
+            onSubmitEditing={Keyboard.dismiss}
+            onFocus={() => scroll.current?.scrollTo({ y: 0, animated: true })}
+          />
           {showPot && (
             <>
               <Text style={[styles.label, { color: colors.ink, fontFamily: font.bold }]}>{t('manage.pot')}</Text>
