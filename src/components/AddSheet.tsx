@@ -38,6 +38,7 @@ import { MOTION, useMotion } from '../ui/motion';
 import { DateTimeButton, FlashText } from './DateTimeButton';
 import { Keypad } from './AmountKeypad';
 import { Pop } from '../ui/Pop';
+import { useCategoryEditor } from './CategoryEditor';
 import { CategoryPicker } from './CategoryPicker';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
@@ -197,6 +198,8 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const modeRef = useRef<BottomSheetModal>(null);
 
   const cat = cats.find((c) => c.id === selectedCat);
+  // A newly added category is picked straight away.
+  const { add: addCat, edit: editCat, dialogs: categoryDialogs } = useCategoryEditor(type, (id) => { setCategoryId(id); catRef.current?.dismiss(); });
   const mode = visibleModes.find((m) => m.id === selectedMode);
   const rupees = parseRupees(amount);
   const canSave = !!rupees && !!selectedCat && !!selectedMode;
@@ -292,12 +295,12 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   const pickers = useMemo(() => (
     <>
-      <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat}
+      <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat} onAdd={addCat} onEdit={editCat}
         onPick={(id) => { setCategoryId(id); catRef.current?.dismiss(); }} />
       <CategoryPicker ref={modeRef} kind="paymentMode" title={modeLabel} cats={visibleModes} selectedId={selectedMode}
         onPick={(id) => { setModeId(id); modeRef.current?.dismiss(); }} />
     </>
-  ), [pickerCats, selectedCat, visibleModes, selectedMode, modeLabel]);
+  ), [pickerCats, selectedCat, visibleModes, selectedMode, modeLabel, addCat, editCat]);
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
@@ -429,6 +432,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         </View>
       )}
       {pickers}
+      {categoryDialogs}
       <HideNoteDialog note={hideAsk} onDismiss={() => setHideAsk(null)}
         onConfirm={() => { if (hideAsk) hideRecentNote(db, userId, hideAsk); haptic('light'); setHideAsk(null); }} />
     </BottomSheetView>

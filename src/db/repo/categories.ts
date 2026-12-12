@@ -46,6 +46,13 @@ export function updateCategory(db: AppDb, id: string, patch: Partial<Omit<Catego
   return row;
 }
 
+/** The editor's Save: `shownName` is the name it opened with, so only a real rename replaces a preset's translated name. */
+export function saveCategory(
+  db: AppDb, userId: string, type: EntryType, existing: Category | null, d: { name: string; icon: string; color: string }, shownName: string,
+): Category {
+  if (!existing) return createCategory(db, userId, { ...d, type });
+  return updateCategory(db, existing.id, { icon: d.icon, color: d.color, ...(d.name.trim() !== shownName && { name: d.name }) });
+}
 
 /** Up (-1) / down (+1) within the category's own type. */
 export function moveCategory(db: AppDb, id: string, dir: -1 | 1): void {
