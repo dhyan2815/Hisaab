@@ -7,7 +7,7 @@ import { EN_LABELS, type ExportLabels } from './labels';
 export type ExportRow = {
   date: string;
   time: string;
-  type: string; // localized Expense / Income
+  income: boolean; // which side of the export it goes on (#54)
   category: string;
   paymentMode: string;
   amount: string; // "320", no ₹
@@ -38,7 +38,7 @@ export function buildExportRows(
       return {
         date: formatISTDate(at),
         time: formatISTTime(at),
-        type: e.type === 'income' ? L.income : L.expense,
+        income: e.type === 'income',
         category: catName.get(e.categoryId) ?? '',
         paymentMode: modeName.get(e.paymentModeId) ?? '',
         amount: plainAmount(e.amountRupees),
@@ -54,7 +54,40 @@ export function summarize(entries: Pick<Entry, 'type' | 'amountRupees'>[]): Expo
   return s;
 }
 
-export const rowCells = (r: ExportRow) => [r.date, r.time, r.type, r.category, r.paymentMode, r.amount, r.note, ...(r.pot !== undefined ? [r.pot] : [])];
+export const rowCells = (r: ExportRow) => [r.date, r.time, r.category, r.note, r.paymentMode, ...(r.pot !== undefined ? [r.pot] : []), r.amount];
 
-/** Column headers for these rows: the Pot column only when rows carry one. */
-export const headerCells = (rows: ExportRow[], L: ExportLabels) => (rows.some((r) => r.pot !== undefined) ? [...L.header, L.pot] : L.header);
+/** Column headers for these rows: the Account column only when rows carry one. */
+export const headerCells = (rows: ExportRow[], L: ExportLabels) => [...L.header, ...(rows.some((x) => x.pot !== undefined) ? [L.pot] : []), L.amount];
+
+export const sides = (rows: ExportRow[]) => ({ income: rows.filter((r) => r.income), expense: rows.filter((r) => !r.income) });
+
+export const sumRows = (rows: ExportRow[]) => rows.reduce((s, r) => s + Number(r.amount), 0);
+
+/** [category, total] pairs, largest first. */
+export function byCategory(rows: ExportRow[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const r of rows) m.set(r.category, (m.get(r.category) ?? 0) + Number(r.amount));
+  return [...m].sort((a, b) => b[1] - a[1]);
+}
+
+export type Cell = string | number;
+
+/** The two-block grid CSV and Excel share: income left, spacer column, expense right. Amounts are numbers. */
+export function ledgerGrid(rows: ExportRow[], L: ExportLabels) {
+  const { income, expense } = sides(rows);
+  const head = headerCells(rows, L);
+  const width = head.length;
+  const blank = (n: number): Cell[] => Array(n).fill('');
+  const pair = (l: Cell[], r: Cell[]): Cell[] => [...l, '', ...r];
+  const data = (r?: ExportRow): Cell[] => (r ? [...rowCells(r).slice(0, -1), Number(r.amount)] : blank(width));
+  const labelled = (label: string, value: number): Cell[] => [label, ...blank(width - 2), value];
+  return {
+    width,
+    title: pair([L.income.toUpperCase(), ...blank(width - 1)], [L.expense.toUpperCase(), ...blank(width - 1)]),
+    head: pair(head, head),
+    body: Array.from({ length: Math.max(income.length, expense.length) }, (_, i) => pair(data(income[i]), data(expense[i]))),
+    totals: (incomeLabel: string, expenseLabel: string) => pair(labelled(incomeLabel, sumRows(income)), labelled(expenseLabel, sumRows(expense))),
+    net: pair(labelled(L.net, sumRows(income) - sumRows(expense)), blank(width)),
+    blank: blank(width * 2 + 1),
+  };
+}

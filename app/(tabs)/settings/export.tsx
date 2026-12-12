@@ -8,6 +8,7 @@ import { DateTimeButton } from '../../../src/components/DateTimeButton';
 import { listEntries } from '../../../src/db/repo/entries';
 import { categories, paymentModes } from '../../../src/db/schema';
 import { toCsv } from '../../../src/export/csv';
+import { pdfFontCss } from '../../../src/export/fonts';
 import { exportLabels } from '../../../src/export/labels';
 import { toPdfHtml } from '../../../src/export/pdf';
 import { buildExportRows, summarize } from '../../../src/export/rows';
@@ -78,11 +79,12 @@ export default function ExportScreen() {
     const rows = buildExportRows(entries, db.select().from(categories).all(), db.select().from(paymentModes).all(), L, { pots: !!potsEnabled });
     const sum = summarize(entries);
     const name = exportFileName(from, to, format);
+    const range = `${label(from)} – ${label(to)}`;
     setBusy(format);
     try {
       if (format === 'csv') await shareFile(name, toCsv(rows, L), 'utf8', 'text/csv');
-      else if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum, L), 'base64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      else await sharePdf(name, toPdfHtml(rows, sum, `${label(from)} – ${label(to)}`, L));
+      else if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum, range, L), 'base64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else await sharePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language)));
     } catch {
       setMsg(t('export.failed'));
     } finally {

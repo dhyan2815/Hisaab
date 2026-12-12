@@ -126,7 +126,7 @@ All for a selectable month (default: current month):
 - Android only (iOS widget deferred).
 
 ### 3.10 Export
-- Choose date range → export as **CSV**, **Excel (.xlsx)**, or **PDF** (summary + entry table).
+- Choose date range → export as **CSV**, **Excel (.xlsx)**, or **PDF**. All three put income on the left and expense on the right (#54); PDF and Excel add category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
@@ -243,7 +243,7 @@ Target: amount + 2 taps + Save.
 | Notifications | **expo-notifications** (local, scheduled) |
 | Widget | **react-native-android-widget** (Expo config plugin) **(my call)** |
 | i18n | **i18next** + **react-i18next** + **expo-localization** (en, gu) **(my call)** |
-| Export | CSV (hand-built string), **SheetJS (xlsx)**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
+| Export | CSV (hand-built string), **xlsx-js-style**, **expo-print** (PDF), **expo-sharing**, **expo-file-system** |
 | Dates | **date-fns** + **date-fns-tz** pinned to `Asia/Kolkata` **(my call)** |
 | Secure storage | **expo-secure-store** for auth session **(my call)** |
 

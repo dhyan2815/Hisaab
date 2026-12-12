@@ -340,19 +340,17 @@
     "col": {
       "date": "Date",
       "time": "Time",
-      "type": "Type",
       "category": "Category",
-      "paymentMode": "Payment mode",
-      "amount": "Amount (INR)",
       "note": "Note",
-      "pot": "Pot"
+      "paymentMode": "Paid by",
+      "amount": "Amount (INR)",
+      "pot": "Account"
     },
     "expense": "Expense",
     "income": "Income",
     "totalExpense": "Total expense",
     "totalIncome": "Total income",
     "net": "Net",
-    "sheetEntries": "Entries",
     "sheetSummary": "Summary",
     "quick": {
       "month": "This month",
@@ -361,10 +359,15 @@
       "custom": "Custom"
     },
     "csvHint": "Opens in any spreadsheet. Notes are safe from formula injection.",
-    "xlsxHint": "Two sheets: Entries and Summary.",
-    "pdfHint": "Summary and entry table, ready to send.",
+    "xlsxHint": "Income and expense side by side, plus a Summary sheet.",
+    "pdfHint": "Income and expense side by side, ready to send.",
     "cash": "Cash",
-    "online": "Online"
+    "online": "Online",
+    "total": "Total",
+    "entries": "{{count}} entries",
+    "expenseByCategory": "Expense by category",
+    "incomeByCategory": "Income by category",
+    "sheetLedger": "Ledger"
   },
   "widget": {
     "add": "Add",
