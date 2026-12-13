@@ -6,7 +6,7 @@ import { EASE, MOTION, useMotion } from './motion';
 
 /**
  * Cross-fades light ↔ dark. The old theme stays on screen while it is photographed; the photo then covers the
- * app, the new theme renders underneath, and the photo fades away. Wrap the app in a View given `ref`, draw
+ * app, the new theme renders underneath, and only once it is on screen does the photo fade away. Wrap the app in a View given `ref`, draw
  * with `shown`, and render `overlay` above that View.
  */
 export function useThemeFade<T extends { dark: boolean }>(theme: T) {
@@ -28,32 +28,44 @@ export function useThemeFade<T extends { dark: boolean }>(theme: T) {
   useEffect(() => {
     if (!flipping) return;
     let stale = false;
-    captureRef(ref, { format: 'png', result: 'tmpfile' }).then(
+    // JPEG: encoding a full-screen PNG takes long enough to feel like a stall.
+    captureRef(ref, { format: 'jpg', quality: 1, result: 'tmpfile' }).then(
       (shot) => {
         if (stale) return;
         clearTimeout(timer.current); // an earlier fade must not remove this new photo
         opacity.value = 1;
         setUri(shot);
       },
-      () => { if (!stale) setHeld(latest.current); },
+      (e) => {
+        console.warn('theme fade: snapshot failed, switching without it', e);
+        if (!stale) setHeld(latest.current);
+      },
     );
     return () => { stale = true; };
   }, [flipping, opacity]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const onLoad = () => {
-    setHeld(latest.current);
-    opacity.value = withTiming(0, { duration: MOTION.slow, easing: EASE });
-    timer.current = setTimeout(() => setUri(null), MOTION.slow);
-  };
+  // Runs once the new theme is committed under the photo. Two frames let it draw before the fade starts;
+  // starting with the swap would spend the whole fade on the re-render, so it would look like a snap.
+  useEffect(() => {
+    if (!uri || flipping) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        opacity.value = withTiming(0, { duration: MOTION.slow, easing: EASE });
+        timer.current = setTimeout(() => setUri(null), MOTION.slow);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [uri, flipping, opacity]);
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const overlay = uri && (
     <Animated.Image
       key={uri}
       source={{ uri }}
       fadeDuration={0}
-      onLoad={onLoad}
+      resizeMethod="scale"
+      onLoad={() => setHeld(latest.current)}
       onError={() => { setHeld(latest.current); setUri(null); }}
       style={[StyleSheet.absoluteFill, styles.top, fade]}
     />
