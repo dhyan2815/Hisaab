@@ -1,4 +1,15 @@
+import type { EntryFilter } from '../db/repo/entries';
 import type { Entry } from '../db/schema';
+
+/** The Home cards ignore the In/Out type: it narrows the list only, so Net stays In − Out. */
+export const cardFilter = ({ type: _, ...rest }: EntryFilter): EntryFilter => rest;
+
+/** Net card: unsigned amount, with the sign and colour carried separately. */
+export const netParts = (net: number) => ({
+  rupees: Math.abs(net),
+  type: net > 0 ? ('income' as const) : net < 0 ? ('expense' as const) : undefined,
+  prefix: net > 0 ? '+' : net < 0 ? '−' : '',
+});
 
 type E = Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>;
 

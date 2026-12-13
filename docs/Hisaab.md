@@ -169,7 +169,7 @@ Decisions made in the visual mockup session:
 |---|---|---|---|
 | 1 | **Sign-in** | First launch | Google button (optional) |
 | 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
-| 3 | **Home** (tab) | — | Balance (if on), today's in/out, month budget bar, recent entries, search icon |
+| 3 | **Home** (tab) | — | Balance (if on), today's in/out/net (the filter's totals while a category filter is on), month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
 | 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |

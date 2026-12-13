@@ -3,6 +3,7 @@ import { seedPresets } from '../../src/db/seed';
 import {
   createEntry, listEntries, restoreEntry, softDeleteEntry, updateEntry, type EntryInput,
 } from '../../src/db/repo/entries';
+import { cardFilter } from '../../src/domain/home';
 import { presetId } from '../../src/lib/ids';
 import { createTestDb } from './testDb';
 
@@ -85,4 +86,12 @@ test('SQLite CHECK constraints reject bad rows that bypass the repo', () => {
     occurredAt: now, occurredDate: '2026-11-28', categoryId: food, paymentModeId: upi };
   expect(() => db.insert(entries).values(raw).run()).toThrow(/CHECK/);
   expect(() => db.insert(entries).values({ ...raw, amountRupees: 1, note: 'x'.repeat(201) }).run()).toThrow(/CHECK/);
+});
+
+test('card query keeps income rows when a type is selected inside a category filter', () => {
+  createEntry(db, 'u1', base);
+  createEntry(db, 'u1', { ...base, type: 'income', amountRupees: 500 });
+  const filter = { type: 'expense' as const, categoryIds: [food] };
+  expect(listEntries(db, filter).map((e) => e.type)).toEqual(['expense']);
+  expect(listEntries(db, cardFilter(filter)).map((e) => e.type).sort()).toEqual(['expense', 'income']);
 });

@@ -4,7 +4,7 @@ import { Text } from 'react-native-paper';
 import { formatINR } from '../lib/money';
 import { useT } from '../theme/theme';
 
-type Props = { rupees: number; type?: 'expense' | 'income'; style?: TextStyle; prefix?: string };
+type Props = { rupees: number; type?: 'expense' | 'income'; style?: TextStyle; prefix?: string; fit?: boolean };
 
 /**
  * Always shows exactly formatINR(rupees) for the current render. It used to tween the text of a read-only
@@ -14,7 +14,7 @@ type Props = { rupees: number; type?: 'expense' | 'income'; style?: TextStyle; p
  * and screen readers still hear "minus".
  * ponytail: no tween; bring one back only if it renders through <Text> and is verified on an Android device.
  */
-export function AnimatedAmount({ rupees, type, style, prefix = '' }: Props) {
+export function AnimatedAmount({ rupees, type, style, prefix = '', fit }: Props) {
   const { t } = useTranslation();
   const { colors, font } = useT();
   const negative = rupees < 0;
@@ -22,7 +22,7 @@ export function AnimatedAmount({ rupees, type, style, prefix = '' }: Props) {
   const color = kind === 'expense' ? colors.expense : kind === 'income' ? colors.income : colors.ink;
   const text = prefix + formatINR(Math.abs(rupees));
   return (
-    <Text accessibilityLabel={negative ? t('common.minus', { amount: text }) : undefined} style={[styles.text, { color, fontFamily: font.num.semibold }, style]}>
+    <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} accessibilityLabel={negative ? t('common.minus', { amount: text }) : undefined} style={[styles.text, { color, fontFamily: font.num.semibold }, style]}>
       {text}
     </Text>
   );

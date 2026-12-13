@@ -24,7 +24,7 @@ import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenin
 import { applyPot, POTS } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { budgetProgress } from '../../src/domain/budgets';
-import { dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
+import { cardFilter, dayRows, groupRows, netParts, rowKey, type ListRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
 import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
@@ -61,7 +61,7 @@ export default function HomeScreen() {
   // Tapping Today · In / Out narrows the list to today's income / expense; tap again to clear.
   const [todayType, setTodayType] = useState<EntryType | null>(null);
   // Category filter (header icon): type + categories over all dates. While on, the cards show its
-  // In / Out totals and a card tap narrows its type instead of meaning "today".
+  // In / Out / Net totals and a card tap narrows the list's type instead of meaning "today".
   const [filter, setFilter] = useState<EntryFilter>({});
   const filtered = !!filter.type || !!filter.categoryIds?.length;
   const filterSheet = useRef<BottomSheetModal>(null);
@@ -83,7 +83,7 @@ export default function HomeScreen() {
   const head = useLiveEntries(listFilter, todayOnly ? undefined : want + 1);
   const cut = !todayOnly && head.length > want ? head[want - 1].occurredDate : undefined;
   // Filtered card totals count every match, not just the loaded page. Off → matches nothing.
-  const filterEntries = useLiveEntries(filtered ? listFilter : { from: '9999-12-31' });
+  const filterEntries = useLiveEntries(filtered ? applyPot(cardFilter(filter), pot, allModes) : { from: '9999-12-31' });
   const fullDays = useLiveEntries(cut ? { ...listFilter, from: cut } : { from: '9999-12-31' });
   const recent = cut ? fullDays : head;
   const { status } = useSync();
@@ -121,6 +121,8 @@ export default function HomeScreen() {
     for (const e of todayEntries) e.type === 'income' ? (inP += e.amountRupees) : (outP += e.amountRupees);
     return { inP, outP };
   }, [filtered, filterEntries, todayEntries]);
+  const net = totals.inP - totals.outP;
+  const caption = filtered ? t('home.filteredCaption') : t('home.today');
 
   const [expanded, toggle] = useExpanded();
   const rows = useMemo<Row[]>(() => groupRows(dayRows(recent), expanded), [recent, expanded]);
@@ -157,11 +159,15 @@ export default function HomeScreen() {
         </Rise>
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
-      <Rise step={1} style={styles.cards}>
-        <TodayCard label={filtered ? t('home.in') : `${t('home.today')} · ${t('home.in')}`} rupees={totals.inP} type="income" theme={theme}
-          selected={(filtered ? filter.type : todayType) === 'income'} dim={filtered && !totals.inP} onPress={toggleToday} />
-        <TodayCard label={filtered ? t('home.out') : `${t('home.today')} · ${t('home.out')}`} rupees={totals.outP} type="expense" theme={theme}
-          selected={(filtered ? filter.type : todayType) === 'expense'} dim={filtered && !totals.outP} onPress={toggleToday} />
+      <Rise step={1} style={styles.cardBlock}>
+        <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{caption}</Text>
+        <View style={styles.cards}>
+          <StatCard caption={caption} label={t('home.in')} rupees={totals.inP} type="income" theme={theme}
+            selected={(filtered ? filter.type : todayType) === 'income'} muted={filtered && !totals.inP} onPress={toggleToday} />
+          <StatCard caption={caption} label={t('home.out')} rupees={totals.outP} type="expense" theme={theme}
+            selected={(filtered ? filter.type : todayType) === 'expense'} muted={filtered && !totals.outP} onPress={toggleToday} />
+          <StatCard caption={caption} label={t('home.net')} {...netParts(net)} theme={theme} muted={!net} />
+        </View>
       </Rise>
       {filtered && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -294,24 +300,27 @@ const PotRow = memo(function PotRow({ label, inRupees, outRupees, balance, theme
   );
 });
 
-function TodayCard({ label, rupees, type, theme, selected, dim, onPress }: {
-  label: string; rupees: number; type: EntryType; theme: AppTheme; selected: boolean; dim: boolean; onPress: (t: EntryType) => void;
+/** One Home total. With onPress it is a toggle button (In, Out); without, plain display (Net). */
+function StatCard({ caption, label, rupees, type, prefix, theme, selected, muted, onPress }: {
+  caption: string; label: string; rupees: number; type?: EntryType; prefix?: string; theme: AppTheme;
+  selected?: boolean; muted: boolean; onPress?: (t: EntryType) => void;
 }) {
+  const { t } = useTranslation();
   const { colors, font } = theme;
   const accent = type === 'income' ? colors.income : colors.expense;
+  const amount = formatINR(rupees);
+  const spoken = `${caption}, ${label}, ${prefix === '−' ? t('common.minus', { amount }) : amount}`;
+  const box = [styles.card, { backgroundColor: colors.surface, borderColor: selected ? accent : colors.hairline, borderWidth: selected ? 2 : 1 }];
+  const body = (
+    <View style={styles.cardIn}>
+      <Text style={[styles.caps, { color: selected ? accent : colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
+      <AnimatedAmount fit rupees={rupees} type={type} prefix={prefix} style={muted ? { ...styles.cardAmount, color: colors.muted } : styles.cardAmount} />
+    </View>
+  );
+  if (!onPress || !type) return <View accessible accessibilityLabel={spoken} style={box}>{body}</View>;
   return (
-    <TouchableRipple
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      borderless
-      onPress={() => onPress(type)}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: selected ? accent : colors.hairline, borderWidth: selected ? 2 : 1 }]}
-    >
-      <View style={styles.cardIn}>
-        <Text style={[styles.caps, { color: selected ? accent : colors.muted, fontFamily: font.semibold }]} numberOfLines={1}>{label}</Text>
-        {/* Filter on but nothing of this type matches: a grey ₹0. */}
-        <AnimatedAmount rupees={rupees} type={type} prefix={type === 'expense' && !dim ? '−' : ''} style={dim ? { ...styles.cardAmount, color: colors.muted } : styles.cardAmount} />
-      </View>
+    <TouchableRipple accessibilityRole="button" accessibilityLabel={spoken} accessibilityState={{ selected }} borderless onPress={() => onPress(type)} style={box}>
+      {body}
     </TouchableRipple>
   );
 }
@@ -326,8 +335,9 @@ const styles = StyleSheet.create({
   potFlow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
   potBalance: { width: 84, textAlign: 'right', fontSize: 14, fontVariant: ['tabular-nums'] },
   balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
+  cardBlock: { gap: 8 },
   cards: { flexDirection: 'row', gap: 8 },
-  card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 },
+  card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 },
   cardIn: { gap: 8 },
   cardAmount: { fontSize: 19 },
   chips: { gap: 8 },

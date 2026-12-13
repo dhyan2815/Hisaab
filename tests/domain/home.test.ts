@@ -1,4 +1,4 @@
-import { dayRows, groupByDay, groupRows } from '../../src/domain/home';
+import { cardFilter, dayRows, groupByDay, groupRows, netParts } from '../../src/domain/home';
 import { groupInput } from '../../src/lib/money';
 
 const e = (occurredDate: string, type: 'expense' | 'income', amountRupees: number) => ({ occurredDate, type, amountRupees });
@@ -46,4 +46,15 @@ describe('groupRows', () => {
     expect(shape(groupRows(fewer, new Set(['2026-11-30:expense:food'])))).toEqual(['day 2026-11-30 -140', `entry ${food1.id}`, `entry ${tea.id}`]);
     expect(groupRows(rows, new Set())).toEqual(groupRows(rows, new Set()));
   });
+});
+
+test('cardFilter drops the In/Out type and keeps the rest', () => {
+  expect(cardFilter({ type: 'expense', categoryIds: ['a'] })).toEqual({ categoryIds: ['a'] });
+  expect(cardFilter({ type: 'income' })).toEqual({});
+});
+
+test('netParts carries sign and colour apart from the amount', () => {
+  expect(netParts(200)).toEqual({ rupees: 200, type: 'income', prefix: '+' });
+  expect(netParts(-300)).toEqual({ rupees: 300, type: 'expense', prefix: '−' });
+  expect(netParts(0)).toEqual({ rupees: 0, type: undefined, prefix: '' });
 });
