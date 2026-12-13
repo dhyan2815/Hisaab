@@ -12,6 +12,8 @@
     "today": "Today",
     "in": "In",
     "out": "Out",
+    "net": "Net",
+    "filteredCaption": "Filtered · all dates",
     "recent": "Recent entries",
     "empty": "No entries yet.",
     "balance": "Balance",
