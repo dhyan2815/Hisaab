@@ -34,7 +34,9 @@ export default function ExportScreen() {
   const { colors, font } = useT();
   const { db } = useDb();
   const { language, potsEnabled } = useLiveSettings();
-  const month = istMonthRange(toISTMonth(new Date()));
+  // Running periods end today, not on their last calendar day.
+  const today = toISTDate(new Date());
+  const month = { startDate: istMonthRange(today.slice(0, 7)).startDate, endDate: today };
   const [from, setFrom] = useState(month.startDate);
   const [to, setTo] = useState(month.endDate);
   const [busy, setBusy] = useState<Format | null>(null);
@@ -49,7 +51,7 @@ export default function ExportScreen() {
   const pick = (q: Quick) => {
     setQuick(q);
     const now = toISTMonth(new Date());
-    const r = q === 'month' ? month : q === 'last' ? istMonthRange(prevMonth(now)) : q === 'year' ? { startDate: `${now.slice(0, 4)}-01-01`, endDate: `${now.slice(0, 4)}-12-31` } : null;
+    const r = q === 'month' ? month : q === 'last' ? istMonthRange(prevMonth(now)) : q === 'year' ? { startDate: `${now.slice(0, 4)}-01-01`, endDate: today } : null;
     if (r) {
       setFrom(r.startDate);
       setTo(r.endDate);
