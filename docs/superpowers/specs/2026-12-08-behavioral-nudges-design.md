@@ -11,7 +11,7 @@ Fixed reminders are easy to ignore. Hisaab should send short Swiggy/Zomato-style
 ## Decisions (Dhyan, 2026-12-08)
 
 - Remove the daily reminder and its Settings controls. Nudges are always on.
-- 4 nudges a day at random times, one in each equal block of 09:00–22:00 IST.
+- 3 nudges a day at random times, one in each equal block of 09:00–21:00 IST (updated from 4 / 09:00–22:00): slots 1 and 2 are data-driven, slot 3 is general.
 - Messages live in a JSON file: 5 categories, 30 lines each, in `en` and `gu`. The user's language picks the set.
 - Categories: `noLog`, `overspend`, `lowBalance`, `milestone`, `general`.
 - Lines are used one by one within each category.
@@ -88,7 +88,7 @@ Update `docs/Hisaab.md` (notifications, onboarding, settings), the notification 
 
 ## Goals, non-goals, anti-goals
 
-- **Goal:** 4 varied, relevant messages a day in the user's language.
+- **Goal:** 3 varied, relevant messages a day in the user's language.
 - **Non-goals:** server push, per-category toggles, LLM-written text, expense-category messages.
 - **Anti-goals:** duplicate notifications, "nothing logged" after the user logged, shaming the user.
 

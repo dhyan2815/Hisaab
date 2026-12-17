@@ -115,7 +115,7 @@ All for a selectable month (default: current month):
 - Results show total of filtered entries.
 
 ### 3.8 Notifications (all local, on-device)
-- **Nudges (#41):** 4 a day at random times, one in each quarter of 09:00–22:00 IST. Always on; there is no in-app switch. Messages react to no expense logged, overspending, low balance and milestones, otherwise they are general. They may show amounts. The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
+- **Nudges (#41):** 3 a day at random times, one in each third of 09:00–21:00 IST. The first two carry data-driven messages (low balance, overspending, milestones; "no expense logged" only fills a data slot nothing else took), the third is always general. Always on; there is no in-app switch. Budget alerts and the monthly summary are outside this cap, and an alert saved outside 09:00–21:00 IST is held until 09:00. They may show amounts. The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
 - **Budget alerts:** see 3.5.
 - **Monthly summary:** on the 1st at 9:00 AM: "November: spent ₹18,200, earned ₹25,000, saved ₹6,800. Top: Food". **(my call: time)**
   - Implementation note: local notifications have fixed content, so the summary notification is **rescheduled with fresh totals every time an entry is saved/edited/deleted**. Last change of the month = correct summary.
@@ -367,4 +367,4 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Name | **Hisaab** |
 | Screens | 14 as listed in §4.2, incl. 2-step onboarding |
 | Balance prompt | Asked during onboarding, toggle in Settings |
-| Notification defaults | 4 nudges a day (09:00–22:00), summary 1st 9:00 AM, alerts 80%/100% |
+| Notification defaults | 3 nudges a day (09:00–21:00), summary 1st 9:00 AM, alerts 80%/100% |

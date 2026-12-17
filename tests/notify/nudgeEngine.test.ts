@@ -11,7 +11,7 @@ import catalog from '../../server/nudges.json';
 
 const food = presetId('u1', 'cat:food');
 const cash = presetId('u1', 'mode:cash');
-const half = () => 0.5; // slots at 10:37, 13:52, 17:07, 20:22 IST
+const half = () => 0.5; // slots at 11:00, 15:00, 19:00 IST
 /** IST wall clock → instant. */
 const ist = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00+05:30`);
 const D = '2026-12-09';
@@ -38,20 +38,20 @@ const spend = (rupees: number, day = D) =>
 const rows = (day: string) => db.select().from(nudgeLog).all().filter((r) => r.istDate === day).sort((a, b) => a.slot - b.slot);
 const cats = (day: string) => rows(day).map((r) => r.category);
 
-test('first run plans 28 nudges inside 09:00-22:00, at least 30 minutes apart', async () => {
+test('first run plans 21 nudges inside 09:00-21:00, at least 30 minutes apart', async () => {
   for (const random of [() => 0, () => 0.999999, (() => { let i = 0; return () => (i++ % 2 ? 0 : 0.999999); })()]) {
     db.delete(nudgeLog).run();
     const s = fake();
     await runNudges(db, 'u1', ist(D, '08:00'), s, random);
-    expect(s.live.size).toBe(28);
+    expect(s.live.size).toBe(21);
     for (let d = 0; d < 7; d++) {
       const day = addDays(D, d);
-      const at = [0, 1, 2, 3].map((slot) => s.live.get(`nudge:${day}:${slot}`)!.at);
+      const at = [0, 1, 2].map((slot) => s.live.get(`nudge:${day}:${slot}`)!.at);
       for (const t of at) {
         expect(toISTDate(t)).toBe(day);
-        expect(toISTHourMinute(t) >= '09:00' && toISTHourMinute(t) <= '22:00').toBe(true);
+        expect(toISTHourMinute(t) >= '09:00' && toISTHourMinute(t) <= '21:00').toBe(true);
       }
-      for (let i = 1; i < 4; i++) expect(at[i].getTime() - at[i - 1].getTime()).toBeGreaterThanOrEqual(30 * 60_000);
+      for (let i = 1; i < 3; i++) expect(at[i].getTime() - at[i - 1].getTime()).toBeGreaterThanOrEqual(30 * 60_000);
     }
   }
 });
@@ -62,25 +62,25 @@ test('re-runs, including two at once, keep the same times and one notification p
   const before = [...s.live].map(([id, v]) => `${id}@${v.at.toISOString()}`).sort();
   await Promise.all([runNudges(db, 'u1', ist(D, '08:05'), s), runNudges(db, 'u1', ist(D, '08:05'), s)]);
   expect([...s.live].map(([id, v]) => `${id}@${v.at.toISOString()}`).sort()).toEqual(before);
-  expect(db.select().from(nudgeLog).all()).toHaveLength(28);
+  expect(db.select().from(nudgeLog).all()).toHaveLength(21);
 });
 
 test('nothing is scheduled in the past', async () => {
   const s = fake();
-  await runNudges(db, 'u1', ist(D, '15:00'), s, half);
-  expect(s.live.size).toBe(26);
-  for (const v of s.live.values()) expect(v.at.getTime()).toBeGreaterThan(ist(D, '15:00').getTime());
+  await runNudges(db, 'u1', ist(D, '16:00'), s, half);
+  expect(s.live.size).toBe(19);
+  for (const v of s.live.values()) expect(v.at.getTime()).toBeGreaterThan(ist(D, '16:00').getTime());
 });
 
-test('noLog takes the last slot; saving an expense replaces it', async () => {
+test('noLog fills the second data slot, never the general slot; saving an expense replaces it', async () => {
   const s = fake();
   await runNudges(db, 'u1', ist(D, '08:00'), s, half);
-  expect(cats(D)).toEqual(['general', 'general', 'general', 'noLog']);
-  expect(cats(addDays(D, 3))).toEqual(['general', 'general', 'general', 'noLog']);
+  expect(cats(D)).toEqual(['general', 'noLog', 'general']);
+  expect(cats(addDays(D, 3))).toEqual(['general', 'noLog', 'general']);
   spend(50);
   await runNudges(db, 'u1', ist(D, '12:00'), s, half);
-  expect(cats(D)).toEqual(['general', 'general', 'general', 'general']);
-  expect(catalog.en.general).toContain(s.live.get(`nudge:${D}:3`)!.body);
+  expect(cats(D)).toEqual(['general', 'general', 'general']);
+  expect(catalog.en.general).toContain(s.live.get(`nudge:${D}:1`)!.body);
 });
 
 test('a fired category does not repeat that day, even after delete and re-add', async () => {
@@ -111,9 +111,9 @@ test('lines are used one by one and continue after what has fired', async () => 
   const s = fake();
   spend(50);
   await runNudges(db, 'u1', ist(D, '08:00'), s, half);
-  expect(rows(D).map((r) => r.lineIndex)).toEqual([0, 1, 2, 3]);
+  expect(rows(D).map((r) => r.lineIndex)).toEqual([0, 1, 2]);
   await runNudges(db, 'u1', ist(D, '15:00'), s, half);
-  expect(rows(D).map((r) => r.lineIndex)).toEqual([0, 1, 2, 3]);
+  expect(rows(D).map((r) => r.lineIndex)).toEqual([0, 1, 2]);
 });
 
 test('language change rewrites pending text', async () => {
@@ -156,5 +156,15 @@ test('a slot that failed to schedule is not recorded as sent', async () => {
   await expect(runNudges(db, 'u1', ist(D, '08:00'), s, half)).rejects.toThrow('denied');
   expect(db.select().from(nudgeLog).all()).toEqual([]);
   await runNudges(db, 'u1', ist(D, '08:00'), s, half);
-  expect(s.live.size).toBe(28);
+  expect(s.live.size).toBe(21);
+});
+
+test('at most 3 nudges a day, with the third always general', async () => {
+  updateSettings(db, 'u1', { balanceEnabled: 1, openingBalanceRupees: 0, balanceStartDate: '2026-12-01' });
+  for (let d = 0; d < 3; d++) spend(900, addDays(D, -d)); // low balance + overspend + milestone all apply
+  const s = fake();
+  await runNudges(db, 'u1', ist(D, '08:00'), s, half);
+  expect(rows(D)).toHaveLength(3);
+  expect(cats(D)[2]).toBe('general');
+  expect(cats(D).slice(0, 2).every((c) => c !== 'general' && c !== 'noLog')).toBe(true);
 });

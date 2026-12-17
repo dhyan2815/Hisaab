@@ -47,7 +47,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - **Haptics:** call `expo-haptics` only through `src/ui/haptics.ts`.
 - **Loading:** no spinners and no blank screens. Keep the splash up until fonts and migrations are ready. The only placeholder is the skeleton on the first sync after sign-in on an empty device.
 - **Lists:** use `FlashList` for any list that may exceed 30 rows. Wrap rows in `React.memo`. Keep heavy work out of render with `useMemo`.
-- **Notifications** (all local): 4 behavioral nudges a day at random times in 09:00–22:00 IST (#41, `src/notify/behavior/`, no daily reminder), monthly summary on the 1st at 09:00 IST, budget alerts at 80% and 100%, each threshold once per budget per month.
+- **Notifications** (all local): 3 behavioral nudges a day at random times in 09:00–21:00 IST, one in each third (2 data-driven + 1 general; #41, `src/notify/behavior/`, no daily reminder), monthly summary on the 1st at 09:00 IST, budget alerts at 80% and 100%, each threshold once per budget per month. The summary and alerts are outside the nudge cap; an alert saved outside 09:00–21:00 IST is held until 09:00.
 
 ## Out of scope for v1 (do not build)
 
