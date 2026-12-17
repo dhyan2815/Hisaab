@@ -8,6 +8,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -186,6 +187,8 @@ function ThemedApp() {
         </PaperProvider>
       </View>
       {overlay}
+      {/* Icon colour follows the app theme, which can differ from the device's. */}
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </View>
   );
 }

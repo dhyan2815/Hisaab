@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
@@ -19,7 +20,8 @@ const HOLD_MS = 600; // how long the finished wordmark stays before the app show
 export function LaunchOverlay() {
   const { t } = useTranslation();
   const { reduce } = useMotion();
-  const p = useColorScheme() === 'dark' ? PALETTE.dark : PALETTE.light;
+  const dark = useColorScheme() === 'dark';
+  const p = dark ? PALETTE.dark : PALETTE.light;
   const [done, setDone] = useState(reduce);
   const title = useSharedValue(0);
   const screen = useSharedValue(1);
@@ -42,6 +44,8 @@ export function LaunchOverlay() {
   if (done) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { backgroundColor: p.ground }, screenStyle]} pointerEvents="none">
+      {/* Mounted last, so it wins over the app's until the overlay is gone. */}
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <View style={[styles.ring, { borderColor: p.outline }]}>
         <View style={[styles.halo, { borderColor: p.primary }]} />
         <KhataMark size={MARK} />
