@@ -317,10 +317,14 @@
     "tagline": "Every rupee, in its place"
   },
   "export": {
+    "ready": "File ready",
+    "open": "Open",
+    "share": "Share",
+    "noViewer": "No app on this phone can open this file. You can still share it.",
     "title": "Export",
     "from": "From",
     "to": "To",
-    "hint": "Shared via the share sheet: Files, Drive, WhatsApp or email. Labels follow your app language.",
+    "hint": "Open the file to check it, or share it to Files, Drive, WhatsApp or email. Labels follow your app language.",
     "xlsx": "Export Excel",
     "pdf": "Export PDF",
     "empty": "No entries in this range",

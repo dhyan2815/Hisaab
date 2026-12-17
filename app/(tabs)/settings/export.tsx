@@ -6,6 +6,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Snackbar, Text, TouchableRipple } from 'react-native-paper';
 import { ExportSheet } from '../../../src/components/ExportSheet';
+import { ExportReadyDialog } from '../../../src/components/ExportReadyDialog';
 import { DateTimeButton } from '../../../src/components/DateTimeButton';
 import { listEntries } from '../../../src/db/repo/entries';
 import { categories, paymentModes } from '../../../src/db/schema';
@@ -14,7 +15,7 @@ import { pdfFontCss } from '../../../src/export/fonts';
 import { exportLabels } from '../../../src/export/labels';
 import { toPdfHtml } from '../../../src/export/pdf';
 import { buildExportRows, summarize } from '../../../src/export/rows';
-import { exportFileName, shareFile, sharePdf } from '../../../src/export/share';
+import { exportFileName, makePdf, makeXlsx, type ExportFile } from '../../../src/export/share';
 import { toXlsxBase64 } from '../../../src/export/xlsx';
 import { filterTotal } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, istMonthRange, prevMonth, toISTDate, toISTMonth } from '../../../src/lib/dates';
@@ -39,6 +40,7 @@ export default function ExportScreen() {
   const [to, setTo] = useState(month.endDate);
   const [busy, setBusy] = useState<Format | null>(null);
   const [msg, setMsg] = useState('');
+  const [ready, setReady] = useState<ExportFile | null>(null);
   const [quick, setQuick] = useState<Quick>('month');
   const inRange = useLiveEntries({ from, to });
   const total = filterTotal(inRange);
@@ -96,8 +98,9 @@ export default function ExportScreen() {
     const range = `${label(from)} – ${label(to)}`;
     setBusy(format);
     try {
-      if (format === 'xlsx') await shareFile(name, toXlsxBase64(rows, sum, range, L, note), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      else await sharePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language), note));
+      setReady(format === 'xlsx'
+        ? makeXlsx(name, toXlsxBase64(rows, sum, range, L, note))
+        : await makePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language), note)));
     } catch {
       setMsg(t('export.failed'));
     } finally {
@@ -138,13 +141,14 @@ export default function ExportScreen() {
                 <Text style={{ color: colors.ink, fontFamily: font.bold, fontSize: 16 }}>{t(`export.${f}`)}</Text>
                 <Text style={{ color: colors.muted, fontFamily: font.regular, fontSize: 13, marginTop: 3 }}>{t(`export.${f}Hint`)}</Text>
               </View>
-              <MaterialCommunityIcons name="share-variant-outline" size={20} color={colors.muted} />
+              <MaterialCommunityIcons name="file-download-outline" size={20} color={colors.muted} />
             </View>
           </TouchableRipple>
         ))}
         <Text style={[styles.hint, { color: colors.muted, fontFamily: font.regular }]}>{t('export.hint')}</Text>
       </ScrollView>
       <ExportSheet ref={sheet} entries={inRange} categories={allCategories} actionLabel={t(`export.${format}`)} onExport={(s) => void run(s)} />
+      <ExportReadyDialog file={ready} onDismiss={() => setReady(null)} />
       <Snackbar visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
     </View>
   );

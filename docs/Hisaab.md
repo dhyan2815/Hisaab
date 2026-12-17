@@ -126,7 +126,7 @@ All for a selectable month (default: current month):
 - Android only (iOS widget deferred).
 
 ### 3.10 Export
-- Choose date range → pick **Excel (.xlsx)** or **PDF** → choose categories (nothing selected on a side means all of it) → share (#54). Both put income on the left and expense on the right, with category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
+- Choose date range → pick **Excel (.xlsx)** or **PDF** → choose categories (nothing selected on a side means all of it) → **Open** (the phone's own PDF/Excel app) or **Share** (#54). Both put income on the left and expense on the right, with category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
