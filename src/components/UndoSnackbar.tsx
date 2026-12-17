@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import Animated, { cancelAnimation, FadeIn, FadeOut, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomInset } from '../ui/useBottomInset';
 import { restoreEntry, softDeleteEntry } from '../db/repo/entries';
 import { deleteCategory, restoreCategory } from '../db/repo/categories';
 import { deletePaymentMode, restorePaymentMode } from '../db/repo/paymentModes';
@@ -71,7 +71,7 @@ function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletabl
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { reduce, duration } = useMotion();
-  const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
   const left = useSharedValue(1);
   useEffect(() => {
     if (!reduce) left.value = withTiming(0, { duration: UNDO_MS, easing: Easing.linear });
@@ -89,7 +89,7 @@ function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletabl
       entering={FadeIn.duration(duration(MOTION.fast))}
       exiting={FadeOut.duration(duration(MOTION.fast))}
       accessibilityLiveRegion="polite"
-      style={[styles.bar, { bottom: insets.bottom + ABOVE_TABS - 14, backgroundColor: colors.snackbar }]}
+      style={[styles.bar, { bottom: bottomInset + ABOVE_TABS - 14, backgroundColor: colors.snackbar }]}
     >
       <View style={styles.row}>
         <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.onSnackbar} />
