@@ -25,14 +25,15 @@ type Item = Category | PaymentMode;
  */
 export const CategoryPicker = forwardRef<BottomSheetModal, {
   cats: Item[]; selectedId?: string; onPick: (id: string) => void; kind?: 'category' | 'paymentMode'; title?: string;
-  /** Given for categories: a "New category" row and a pencil on each row. */
-  onAdd?: () => void; onEdit?: (c: Category) => void;
+  /** A "New …" row and a pencil on each row. */
+  onAdd?: () => void; onEdit?: (c: Item) => void;
 }>(function CategoryPicker({ cats, selectedId, onPick, kind = 'category', title, onAdd, onEdit }, ref) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { duration } = useMotion();
   const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });
   const [q, setQ] = useState('');
+  const editLabel = t(kind === 'category' ? 'manage.editCategory' : 'manage.editPaymentMode');
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return needle ? cats.filter((c) => presetName(kind, c).toLowerCase().includes(needle)) : cats;
@@ -76,7 +77,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
               <View style={[styles.avatar, { backgroundColor: colors.primaryContainer }]}>
                 <MaterialCommunityIcons name="plus" size={22} color={colors.primary} />
               </View>
-              <Text style={[styles.name, { color: colors.primary, fontFamily: font.semibold }]}>{t('manage.addCategory')}</Text>
+              <Text style={[styles.name, { color: colors.primary, fontFamily: font.semibold }]}>{t(kind === 'category' ? 'manage.addCategory' : 'manage.addPaymentMode')}</Text>
             </View>
           </TouchableRipple>
         )}
@@ -84,8 +85,8 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
         renderItem={({ item: c }: { item: Item }) => {
           const av = avatarColors('color' in c ? c.color : colors.primary, dark);
           const on = c.id === selectedId;
-          // A deleted category (kept for the entry being edited) has no pencil.
-          const editable = onEdit && 'color' in c && !c.deletedAt ? c : null;
+          // A deleted row (kept for the entry being edited) has no pencil.
+          const editable = onEdit && !c.deletedAt ? c : null;
           return (
             // Siblings, not nested, so TalkBack can reach the pencil.
             <View style={[styles.line, { borderBottomColor: colors.hairline }]}>
@@ -108,7 +109,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
             </TouchableRipple>
             {editable && (
               <IconButton icon="pencil-outline" size={20} iconColor={colors.muted} style={styles.pencil}
-                accessibilityLabel={`${t('manage.editCategory')}: ${presetName('category', editable)}`} onPress={() => onEdit!(editable)} />
+                accessibilityLabel={`${editLabel}: ${presetName(kind, editable)}`} onPress={() => onEdit!(editable)} />
             )}
             </View>
           );
