@@ -8,7 +8,9 @@ import { readCatalog, type Category } from './catalog';
 import { evaluate, type Candidate } from './rules';
 
 const DAYS = 7;
-const SLOTS = [0, 1, 2, 3];
+/** 3 a day: slots 0 and 1 carry data-driven messages (low balance, overspend, milestone), slot 2 is general. */
+const SLOTS = [0, 1, 2];
+const DATA_SLOTS = 2;
 const TITLE = 'Hisaab';
 
 type Pick = { category: Category; values: Candidate['values']; key?: string };
@@ -16,9 +18,9 @@ const GENERAL: Pick = { category: 'general', values: {} };
 
 const nudgeId = (date: string, slot: number) => `nudge:${date}:${slot}`;
 
-/** One random time in each quarter of 09:00-22:00 IST, always at least 30 minutes after the previous one. */
+/** One random time in each third of 09:00-21:00 IST (09:15-20:44 in all), always at least 30 minutes after the previous one. */
 function slotTime(date: string, slot: number, random: () => number): string {
-  const min = 9 * 60 + slot * 195 + 15 + Math.floor(random() * 165);
+  const min = 9 * 60 + slot * 240 + 15 + Math.floor(random() * 210);
   const hhmm = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
   return istDateTime(date, hhmm).toISOString();
 }
@@ -29,7 +31,7 @@ const fill = (line: string, values: Candidate['values']) =>
 let queue: Promise<unknown> = Promise.resolve();
 
 /**
- * Plans the next 7 days x 4 nudges (#41). Safe to call any number of times: ids are per slot and a slot keeps
+ * Plans the next 7 days x 3 nudges (#41). Safe to call any number of times: ids are per slot and a slot keeps
  * its time. Slots already fired are history; every later one is rewritten from the current data.
  */
 export function runNudges(db: AppDb, userId: string, now: Date, scheduler: Scheduler, random: () => number = Math.random): Promise<void> {
@@ -63,7 +65,7 @@ async function plan(db: AppDb, userId: string, now: Date, scheduler: Scheduler, 
     const free = SLOTS
       .map((slot) => ({ slot, id: `${date}:${slot}`, fireAt: stored.get(`${date}:${slot}`)?.fireAt ?? slotTime(date, slot, random) }))
       .filter((s) => new Date(s.fireAt) > now);
-    const picks = assign(date === today ? todayCandidates() : [{ category: 'noLog', values: {} }], free.length);
+    const picks = assign(date === today ? todayCandidates() : [{ category: 'noLog', values: {} }], free.map((f) => f.slot));
 
     for (const [i, { slot, id, fireAt }] of free.entries()) {
       let pick = picks[i];
@@ -98,12 +100,16 @@ async function plan(db: AppDb, userId: string, now: Date, scheduler: Scheduler, 
   }
 }
 
-/** Candidates take the earliest free slots in priority order, except noLog which takes the last; rest general. */
-function assign(candidates: Pick[], count: number): Pick[] {
-  const chosen = candidates.slice(0, count);
-  const out: Pick[] = Array(count).fill(GENERAL);
-  const noLog = chosen.find((c) => c.category === 'noLog');
-  chosen.filter((c) => c !== noLog).forEach((c, i) => { out[i] = c; });
-  if (noLog) out[count - 1] = noLog;
+/**
+ * Data candidates take the free data slots (0 and 1) in priority order; noLog only fills a data slot they left
+ * empty (the later one). Slot 2 and everything else is general.
+ */
+function assign(candidates: Pick[], freeSlots: number[]): Pick[] {
+  const out: Pick[] = Array(freeSlots.length).fill(GENERAL);
+  const dataAt = freeSlots.flatMap((slot, i) => (slot < DATA_SLOTS ? [i] : []));
+  const data = candidates.filter((c) => c.category !== 'noLog').slice(0, dataAt.length);
+  data.forEach((c, i) => { out[dataAt[i]] = c; });
+  const noLog = candidates.find((c) => c.category === 'noLog');
+  if (noLog && data.length < dataAt.length) out[dataAt[dataAt.length - 1]] = noLog;
   return out;
 }

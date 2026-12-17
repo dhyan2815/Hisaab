@@ -21,7 +21,7 @@ import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
 import { registerAfterWrite } from '../src/events/afterEntryWrite';
 import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
-import { ensurePermission, expoScheduler, notifyNow } from '../src/notify/channel';
+import { ensurePermission, expoScheduler, notifyInWindow } from '../src/notify/channel';
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
 import { refreshCatalog } from '../src/notify/behavior/catalog';
 import { runNudges } from '../src/notify/behavior/engine';
@@ -89,7 +89,7 @@ function ThemedApp() {
   const { theme: themePref, language, summaryEnabled, onboarded } = settings;
   useEffect(() => {
     const offs = [
-      registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyNow)),
+      registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyInWindow)),
       registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
       registerAfterWrite(updateWidget),
       registerAfterWrite((d) => runNudges(d, userId, new Date(), expoScheduler)),
