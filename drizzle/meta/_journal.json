@@ -6,7 +6,7 @@
       "idx": 0,
       "version": "6",
       "when": 1795877815458,
-      "tag": "0000_spooky_ben_parker",
+      "tag": "0000_initial_schema",
       "breakpoints": true
     },
     {
@@ -20,28 +20,28 @@
       "idx": 2,
       "version": "6",
       "when": 1795964423124,
-      "tag": "0002_supreme_serpent_society",
+      "tag": "0002_payment_mode_pot",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "6",
       "when": 1795964789295,
-      "tag": "0003_green_dark_phoenix",
+      "tag": "0003_settings_pots_enabled",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "6",
       "when": 1795966153108,
-      "tag": "0004_lovely_starhawk",
+      "tag": "0004_transfers",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "6",
       "when": 1795966372093,
-      "tag": "0005_lumpy_donald_blake",
+      "tag": "0005_pot_opening_balances",
       "breakpoints": true
     },
     {
@@ -62,14 +62,14 @@
       "idx": 8,
       "version": "6",
       "when": 1796020941419,
-      "tag": "0008_tiny_christian_walker",
+      "tag": "0008_settings_hidden_notes",
       "breakpoints": true
     },
     {
       "idx": 9,
       "version": "6",
       "when": 1796751331730,
-      "tag": "0009_faithful_clint_barton",
+      "tag": "0009_nudge_tables",
       "breakpoints": true
     }
   ]
