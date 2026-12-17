@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
-import type { Entry, EntryType } from '../db/schema';
+import type { Category, Entry, EntryType, PaymentMode } from '../db/schema';
 import { afterEntryWrite } from '../events/afterEntryWrite';
 import { dayMonth, presetName } from '../i18n';
 import { addDays, formatISTDate, formatISTTime } from '../lib/dates';
@@ -39,6 +39,7 @@ import { Keypad } from './AmountKeypad';
 import { Pop } from '../ui/Pop';
 import { useCategoryEditor } from './CategoryEditor';
 import { CategoryPicker } from './CategoryPicker';
+import { usePaymentModeEditor } from './PaymentModeEditor';
 import { keypadReducer, type KeypadKey } from './keypad';
 import { useUndoDelete } from './UndoSnackbar';
 
@@ -196,6 +197,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const cat = cats.find((c) => c.id === selectedCat);
   // A newly added category is picked straight away.
   const { add: addCat, edit: editCat, dialogs: categoryDialogs } = useCategoryEditor(type, (id) => { setCategoryId(id); catRef.current?.dismiss(); });
+  const { add: addMode, edit: editMode, dialogs: modeDialogs } = usePaymentModeEditor((id) => { setModeId(id); modeRef.current?.dismiss(); });
   const mode = visibleModes.find((m) => m.id === selectedMode);
   const rupees = parseRupees(amount);
   const canSave = !!rupees && !!selectedCat && !!selectedMode;
@@ -281,12 +283,13 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   const pickers = useMemo(() => (
     <>
-      <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat} onAdd={addCat} onEdit={editCat}
+      <CategoryPicker ref={catRef} cats={pickerCats} selectedId={selectedCat} onAdd={addCat} onEdit={(c) => editCat(c as Category)}
         onPick={(id) => { setCategoryId(id); catRef.current?.dismiss(); }} />
       <CategoryPicker ref={modeRef} kind="paymentMode" title={modeLabel} cats={visibleModes} selectedId={selectedMode}
+        onAdd={addMode} onEdit={(m) => editMode(m as PaymentMode)}
         onPick={(id) => { setModeId(id); modeRef.current?.dismiss(); }} />
     </>
-  ), [pickerCats, selectedCat, visibleModes, selectedMode, modeLabel, addCat, editCat]);
+  ), [pickerCats, selectedCat, visibleModes, selectedMode, modeLabel, addCat, editCat, addMode, editMode]);
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
@@ -416,6 +419,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
       )}
       {pickers}
       {categoryDialogs}
+      {modeDialogs}
       <HideNoteDialog note={hideAsk} onDismiss={() => setHideAsk(null)}
         onConfirm={() => { if (hideAsk) hideRecentNote(db, userId, hideAsk); haptic('light'); setHideAsk(null); }} />
     </BottomSheetView>
