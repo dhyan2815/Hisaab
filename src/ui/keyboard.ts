@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomInset } from './useBottomInset';
 
 /**
  * How far the keyboard reaches up from the bottom of the screen, 0 when hidden.
@@ -8,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * and dialogs make room themselves with this. RN's height leaves out the nav bar, so it's added back.
  */
 export function useKeyboardInset(): number {
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const [height, setHeight] = useState(0);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', (e) => setHeight(e.endCoordinates.height));
@@ -41,6 +42,7 @@ export function dialogMaxHeight(windowHeight: number, keyboardInset: number, top
 export function useDialogFrame(): ViewStyle {
   const kb = useKeyboardInset();
   const { height } = useWindowDimensions();
-  const { top, bottom } = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
+  const bottom = useBottomInset();
   return { marginBottom: kb, maxHeight: dialogMaxHeight(height, kb, top, bottom) };
 }

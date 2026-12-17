@@ -4,12 +4,12 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, StyleSheet, ToastAndroid, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNeedsOnboarding } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { headerOptions } from '../../src/ui/header';
 import { useMotion } from '../../src/ui/motion';
 import { TabPill } from '../../src/ui/TabPill';
+import { useBottomInset } from '../../src/ui/useBottomInset';
 import { pageTransition } from '../../src/ui/transitions';
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
@@ -31,8 +31,8 @@ export default function TabLayout() {
   const needsOnboarding = useNeedsOnboarding();
   const { reduce } = useMotion();
   const owner = ownerTab(usePathname());
-  // A fixed height drops React Navigation's own inset, so add the system nav bar (3-button or gesture) back.
-  const { bottom } = useSafeAreaInsets();
+  // A fixed height drops React Navigation's own inset, so add the system nav bar back (floored to the 3-button bar height, since some phones report 0 for it).
+  const bottom = useBottomInset();
 
   // At the root of history, Back shows a toast first and only exits on a second press within 2 s.
   useEffect(() => {

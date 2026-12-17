@@ -6,7 +6,7 @@ import { forwardRef, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomInset } from '../ui/useBottomInset';
 import type { Category, Entry } from '../db/schema';
 import { filterTotal } from '../domain/reports';
 import { activeCategories, filterByCategories } from '../export/filter';
@@ -33,7 +33,7 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { duration } = useMotion();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [open, setOpen] = useState(false);
   const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });

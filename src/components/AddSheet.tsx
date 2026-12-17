@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomInset } from '../ui/useBottomInset';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
@@ -142,7 +143,7 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
 function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => void }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const { height } = useWindowDimensions();
   const { db, userId } = useDb();
   // With deleted rows, so editing an old entry keeps its (deleted) category and mode selected (#19).

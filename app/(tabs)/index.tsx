@@ -6,7 +6,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
-import { formatINR, groupDigits } from '../../src/lib/money';
+import { formatINR } from '../../src/lib/money';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { haptic } from '../../src/ui/haptics';
@@ -284,15 +284,15 @@ const PotRow = memo(function PotRow({ label, inRupees, outRupees, balance, theme
   const flow = (rupees: number, type: EntryType, width: number) => (
     <View style={[styles.potFlow, { width }]}>
       <MaterialCommunityIcons name={type === 'income' ? 'arrow-up' : 'arrow-down'} size={16} color={type === 'income' ? colors.income : colors.expense} />
-      <Text style={{ color: type === 'income' ? colors.income : colors.expense, fontFamily: font.num.medium, fontSize: 13 }}>{groupDigits(rupees)}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: type === 'income' ? colors.income : colors.expense, fontFamily: font.num.medium, fontSize: 13, fontVariant: ['tabular-nums'] }}>{formatINR(rupees)}</Text>
     </View>
   );
   return (
     <View style={styles.potRow} accessible
       accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${formatSignedPot(balance)}`}>
       <Text style={[styles.flex, { color: colors.muted, fontFamily: font.medium, fontSize: 14 }]}>{label}</Text>
-      {flow(inRupees, 'income', 80)}
-      {flow(outRupees, 'expense', 72)}
+      {flow(inRupees, 'income', 96)}
+      {flow(outRupees, 'expense', 88)}
       <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.potBalance, { color: balance < 0 ? colors.expense : colors.ink, fontFamily: font.num.semibold }]}>
         {formatSignedPot(balance)}
       </Text>
