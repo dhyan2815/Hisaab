@@ -210,7 +210,8 @@
     "languageHint": "Change this anytime in Settings.",
     "langHint": "Category names, reports and reminders in English",
     "shownOnHome": "Shown on Home as",
-    "balanceNote": "One total across all your money. You can turn it on or off later in Settings."
+    "balanceNote": "One total across all your money. You can turn it on or off later in Settings.",
+    "balanceArt": "Opening balance plus income minus expenses"
   },
   "settings": {
     "theme": "Theme",
