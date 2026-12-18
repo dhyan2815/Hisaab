@@ -14,7 +14,7 @@ import { saveProfile } from '../db/repo/profile';
 import { isEmail, isName, NAME_MAX, phoneDigits, toPhone } from '../lib/profile';
 import { useDb, useLiveProfile } from '../state/DbProvider';
 import { httpRemote } from '../sync/remote';
-import { syncOnce } from '../sync/sync';
+import { hasUnsyncedChanges, syncOnce } from '../sync/sync';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { Field, Group, Row } from '../ui/Group';
@@ -52,6 +52,7 @@ export function AccountSection() {
     setError(null);
     const res = await signOut({
       isOnline: async () => (await NetInfo.fetch()).isConnected !== false,
+      unsynced: () => hasUnsyncedChanges(db),
       flush: async () => { await syncOnce(db, httpRemote(API_URL!, identity)); }, // throws unless the backup lands
       wipeAndForget: () => restart(async () => {
         await wipeLocal(db, () => Notifications.cancelAllScheduledNotificationsAsync());
@@ -61,7 +62,9 @@ export function AccountSection() {
     });
     if (!res.ok) {
       setBusy(false);
-      setError(res.reason === 'offline' ? t('account.offline') : t('profile.signOutFailed'));
+      setError(
+        res.reason === 'offline' ? t('account.unsyncedBlock', { count: res.unsynced }) : t('profile.signOutFailed'),
+      );
     }
   };
 

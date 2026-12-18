@@ -308,7 +308,8 @@
     "typeToConfirm": "Type {{word}} to confirm",
     "confirmWord": "DELETE",
     "confirm": "Delete forever",
-    "offline": "You're offline. Connect to the internet and try again.",
+    "unsyncedBlock_one": "{{count}} entry not backed up yet. Connect to the internet and try again.",
+    "unsyncedBlock_other": "{{count}} entries not backed up yet. Connect to the internet and try again.",
     "failed": "Couldn't delete. Please try again.",
     "deleteHint": "From this phone and the cloud backup",
     "needsInternet": "Needs internet: the cloud copy is deleted first."

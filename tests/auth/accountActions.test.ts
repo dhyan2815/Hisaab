@@ -64,10 +64,11 @@ describe('deleteAllMyData', () => {
 });
 
 describe('signOut', () => {
-  const run = async (over: { isOnline?: boolean; flushFails?: boolean } = {}) => {
+  const run = async (over: { isOnline?: boolean; flushFails?: boolean; unsynced?: number } = {}) => {
     const calls: string[] = [];
     const res = await signOut({
       isOnline: async () => over.isOnline ?? true,
+      unsynced: () => over.unsynced ?? 0,
       flush: async () => { if (over.flushFails) throw new Error('500'); calls.push('flush'); },
       wipeAndForget: async () => void calls.push('wipe'),
     });
@@ -76,8 +77,19 @@ describe('signOut', () => {
   it('backs up first, then wipes', async () => {
     expect(await run()).toEqual({ res: { ok: true }, calls: ['flush', 'wipe'] });
   });
-  it('offline or a failed backup: nothing is wiped', async () => {
-    expect(await run({ isOnline: false })).toEqual({ res: { ok: false, reason: 'offline' }, calls: [] });
+  it('offline with nothing unsynced: signs out without a backup', async () => {
+    expect(await run({ isOnline: false, unsynced: 0 })).toEqual({ res: { ok: true }, calls: ['wipe'] });
+  });
+  it('offline with unsynced rows: blocked, names the count, nothing wiped', async () => {
+    expect(await run({ isOnline: false, unsynced: 3 })).toEqual({
+      res: { ok: false, reason: 'offline', unsynced: 3 },
+      calls: [],
+    });
+  });
+  it('a failed backup: nothing is wiped', async () => {
     expect(await run({ flushFails: true })).toEqual({ res: { ok: false, reason: 'failed' }, calls: [] });
+  });
+  it('rows still unsynced after the backup block the wipe', async () => {
+    expect(await run({ unsynced: 2 })).toEqual({ res: { ok: false, reason: 'failed', unsynced: 2 }, calls: ['flush'] });
   });
 });
