@@ -20,7 +20,7 @@ build, never Expo Go (`npx eas-cli build -p android --profile development` for a
 
 Mark each line ✅/❌ and note the device + Android version.
 
-1. Fresh install → splash → onboarding (language, balance, reminder) → Home. No spinner anywhere.
+1. Fresh install → splash → onboarding (language, balance) → Home. No spinner anywhere.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
 3. Airplane mode off → Settings → Backup shows "Backed up …" within a few seconds; rows are in
@@ -28,10 +28,10 @@ Mark each line ✅/❌ and note the device + Android version.
 4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
 5. Budgets: set an overall limit just above the month's spend, add an expense crossing 80% →
    one notification; delete and re-add it → no second 80% notification.
-6. Daily reminder: set it 2 minutes ahead → notification arrives.
+6. Nudges: 4 a day at random times 09:00–22:00 IST; none arrive outside that window.
 7. Widget: long-press home screen → Widgets → Hisaab → place it. Add an expense in the app →
    widget amounts update. Tap "+ Add" on the widget → app opens with the Add sheet.
-8. Export: Settings → Export → CSV, Excel and PDF each open from the share sheet (Google Sheets /
+8. Export: Settings → Export → Excel and PDF each open from the share sheet (Google Sheets /
    a PDF viewer). The note from step 2 appears as plain text; the `=` cell is not a formula.
 9. Settings → Language → ગુજરાતી: tabs, categories, month names, widget switch to Gujarati.
 10. Settings → Theme → Dark, then System: colours follow; red = expense, green = income.

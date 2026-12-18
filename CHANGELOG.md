@@ -3,6 +3,20 @@
 All notable changes to Hisaab are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 The app version lives in `package.json` and `app.json` (`expo.version`); Android build numbers are managed by EAS.
 
+## [Unreleased]
+
+### Added
+- Cash and online pots (#19), nudges (#41) and the sign-out backup guard.
+
+### Changed
+- Offline sign-out is blocked only when entries are not yet backed up; the message gives the count.
+- Category picker uses FlashList.
+
+### Removed
+- Move money (moving cash between pots) and its transfers table. The cloud table is dropped by `server/migrations/006_drop_transfers.sql`.
+- Reports trend and month-vs-month, and the Home 14-day sparkline.
+- The daily reminder (replaced by the nudges), CSV export, and saved favorites templates.
+
 ## [1.0.0] - 2026-11-28
 
 First release of Hisaab: a local-first personal income and expense tracker for Android (iOS-ready).

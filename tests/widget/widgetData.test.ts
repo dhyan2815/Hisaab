@@ -1,6 +1,5 @@
 import { createEntry, softDeleteEntry } from '../../src/db/repo/entries';
 import { updateSettings } from '../../src/db/repo/settings';
-import { createTransfer } from '../../src/db/repo/transfers';
 import { seedPresets } from '../../src/db/seed';
 import { presetId } from '../../src/lib/ids';
 import { istDateTime } from '../../src/lib/dates';
@@ -59,10 +58,9 @@ describe('pot balances (#19)', () => {
     updateSettings(db, 'u', { potsEnabled: 1, balanceEnabled: 1, balanceStartDate: '2026-11-01',
       cashOpeningRupees: 100000, cashStartDate: '2026-11-01', onlineOpeningRupees: 5000000, onlineStartDate: '2026-11-01', ...patch });
     createEntry(db, 'u', { type: 'expense', amountRupees: 30000, occurredAt: istDateTime('2026-11-10', '12:00'), categoryId: 'c', paymentModeId: presetId('u', 'mode:cash') });
-    createTransfer(db, 'u', { fromPot: 'online', toPot: 'cash', amountRupees: 200000, occurredAt: istDateTime('2026-11-12', '12:00') });
     return db;
   };
-  test('pots + balance set up: balances by pot; transfers no longer count (#40)', () => {
+  test('pots + balance set up: balances by pot', () => {
     expect(widgetData(setup({}), now).balances).toEqual({ cash: 70000, online: 5000000 });
   });
   test('entries before a pot start date still count (#40)', () => {

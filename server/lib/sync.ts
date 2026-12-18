@@ -12,7 +12,6 @@ export const COLUMNS: Record<string, string[]> = {
   categories: [...SYNC, 'name', 'type', 'icon', 'color', 'sort_order', 'is_preset', 'preset_key', 'hidden'],
   payment_modes: [...SYNC, 'name', 'icon', 'sort_order', 'is_preset', 'preset_key', 'hidden', 'pot'],
   entries: [...SYNC, 'type', 'amount_rupees', 'occurred_at', 'occurred_date', 'category_id', 'payment_mode_id', 'note'],
-  transfers: [...SYNC, 'from_pot', 'to_pot', 'amount_rupees', 'occurred_at', 'occurred_date', 'note'],
   budgets: [...SYNC, 'category_id', 'limit_rupees'],
   budget_alerts_sent: [...SYNC, 'budget_id', 'month', 'threshold'],
   favorites: [...SYNC, 'label', 'type', 'amount_rupees', 'category_id', 'payment_mode_id', 'note', 'sort_order'],

@@ -11,6 +11,7 @@ import m0006 from './0006_hidden_to_deleted.sql';
 import m0007 from './0007_whole_rupees.sql';
 import m0008 from './0008_settings_hidden_notes.sql';
 import m0009 from './0009_nudge_tables.sql';
+import m0010 from './0010_drop_transfers.sql';
 
   export default {
     journal,
@@ -24,7 +25,8 @@ m0005,
 m0006,
 m0007,
 m0008,
-m0009
+m0009,
+m0010
     }
   }
   
