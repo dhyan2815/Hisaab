@@ -10,7 +10,7 @@ export const POST = (req: Request) =>
   guard(async () => {
     const audience = process.env.GOOGLE_WEB_CLIENT_ID;
     if (!audience) throw new Error('GOOGLE_WEB_CLIENT_ID not set');
-    const { idToken } = await req.json();
+    const { idToken } = (await req.json()) ?? {};
     const claims = await verifyGoogleIdToken(String(idToken ?? ''), audience);
     if (!claims) return json({ error: 'unauthorized' }, 401);
     return json(await signInWithGoogle(tx, claims, req.headers.get('authorization')));
