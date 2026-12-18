@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {
-  BottomSheetBackdrop, BottomSheetFlatList, BottomSheetModal, BottomSheetTextInput,
+  BottomSheetBackdrop, BottomSheetFlashList, BottomSheetModal, BottomSheetTextInput,
   useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
@@ -67,7 +67,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
           />
         </View>}
       </View>
-      <BottomSheetFlatList
+      <BottomSheetFlashList
         data={shown}
         keyExtractor={(c: Item) => c.id}
         keyboardShouldPersistTaps="handled"

@@ -29,13 +29,13 @@ Legend: items marked **(my call)** were filled in by Claude as sensible defaults
 - Fast daily logging of income & expense with date/time, category, payment mode, note.
 - Optional running balance.
 - Budgets (overall + per category) with alerts.
-- Reports: category donut, trend, calendar, month-vs-month.
+- Reports: category donut (spending and income), budget bars.
 - Works fully offline; backed up to the cloud.
 - English + Gujarati.
 
 ### Non-goals (v1)
 - Bill splitting / shared groups (that's Splitwise's job).
-- Named per-bank accounts (HDFC, SBI, wallets…). Cash vs Online pots with transfers between them are in scope since #19 (§3.4).
+- Named per-bank accounts (HDFC, SBI, wallets…). Cash vs Online pots are in scope since #19 (§3.4). Moving money between them is removed for good and will not come back.
 - Recurring/automatic entries.
 - Reading bank/UPI SMS automatically (planned for v2, Android only).
 - Receipt photos.
@@ -93,7 +93,7 @@ Each entry has:
 - When on: user enters an **opening balance** and a **start date**.
 - `Balance = opening + Σ income − Σ expense` (entries on/after start date).
 - Shown at the top of Home. Single total by default.
-- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date. **Move money** records a transfer between pots (ATM withdrawal, cash deposit); transfers are never income or expense and never count in reports, budgets or alerts. Home shows `Cash ₹X · Online ₹Y` and an All / Cash / Online filter; Reports and Search filter by pot; widget and monthly summary show the split. Toggle off = single total as above.
+- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date. Home shows `Cash ₹X · Online ₹Y` and an All / Cash / Online filter; Reports and Search filter by pot; widget and monthly summary show the split. Toggle off = single total as above.
 
 ### 3.5 Budgets
 - Configured on a **Budgets** page inside Settings.
@@ -104,10 +104,9 @@ Each entry has:
 
 ### 3.6 Reports
 All for a selectable month (default: current month):
-1. **Category donut** — expense share by category; tap slice → entries list.
-2. **Trend** — daily bars for selected month; toggle to monthly bars for last 6/12 months (income vs expense).
+1. **Category donut** — spending share by category and income share by category; tap slice → entries list.
+2. **Budget bars** — per-category and overall budget progress for the month (see 3.5).
 3. **Calendar view** — its own tab (see 4.2).
-4. **Month vs month** — this month vs last month, per category, with ▲/▼ % change (e.g. "Food ▲ 32%").
 
 ### 3.7 Search & filters
 - Search note text.
@@ -173,7 +172,7 @@ Decisions made in the visual mockup session:
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
 | 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
-| 7 | **Reports** (tab) | — | Month picker; donut, trend, month-vs-month, budget bars |
+| 7 | **Reports** (tab) | — | Month picker; spending and income donuts, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
 | 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle, monthly summary |
 | 10 | **Categories** | Settings | Manage expense/income categories |
@@ -346,7 +345,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 | Balance | Optional, single total; optional Cash + Online split (#19) |
 | SMS auto-read | Later (v2) |
 | v1 extras | Monthly budgets + alerts, daily nudges, export Excel/PDF |
-| Reports | Category donut, trend, calendar, month vs month |
+| Reports | Category donut (spending and income), budget bars |
 | Categories | Presets + custom |
 | App lock | None for now |
 | Navigation | 4 tabs + center Add |

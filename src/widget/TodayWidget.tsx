@@ -8,7 +8,7 @@ import { PALETTE } from '../theme/tokens';
  */
 export function TodayWidget({ todayOut, monthOut, todayLabel, monthLabel, addLabel, dark, split }: {
   todayOut: number; monthOut: number; todayLabel: string; monthLabel: string; addLabel: string; dark: boolean;
-  /** Cash vs Online line (#19), e.g. "Cash ₹1,200.00 · Online ₹8,400.00"; absent when tracking is off. */
+  /** Cash vs Online line (#19), e.g. "Cash ₹1,200 · Online ₹8,400"; absent when tracking is off. */
   split?: string;
 }) {
   const p = dark ? PALETTE.dark : PALETTE.light;

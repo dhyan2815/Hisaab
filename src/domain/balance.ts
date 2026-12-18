@@ -17,7 +17,7 @@ export type PotBalances = { cash: number; online: number; total: number; in: Rec
 
 /**
  * Per-pot balance (#19): opening(p) + income(p) − expense(p), with each pot's income and expense totals
- * (Home's Cash / Online rows). Every entry counts, whatever its date (#40); transfers no longer count (#40).
+ * (Home's Cash / Online rows). Every entry counts, whatever its date (#40).
  * Integer rupees; total = cash + online.
  */
 export function computePotBalances(

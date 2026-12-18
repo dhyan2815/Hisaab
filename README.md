@@ -10,7 +10,7 @@ Log every income and expense in under 10 seconds, see where the money goes, and 
 
 - Fast entry: amount keypad, category, payment mode, date/time, note (max 200 chars); add or edit categories and payment modes without leaving the sheet
 - Home list, calendar view, search and filters
-- Reports: category donut, trend, month-vs-month
+- Reports: category donut (spending and income), budget bars
 - Budgets (overall + per category) with 80% / 100% alerts
 - Four daily nudges based on your logging and spending, and a monthly summary notification
 - Optional Google sign-in, offline-first sync to Neon Postgres via Vercel (RLS per user)
