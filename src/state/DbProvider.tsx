@@ -84,13 +84,16 @@ const filterKey = (f?: EntryFilter, limit?: number) => JSON.stringify([f ?? {}, 
 
 /**
  * useLiveQuery starts with [] and resolves async; the first frame after the splash must show real
- * rows, so until the live result arrives we return the same query run synchronously.
+ * rows, so until the live result arrives we return the same query run synchronously. The same holds when
+ * `key` changes: the live data still belongs to the old key until a new result lands (a new updatedAt).
  */
-function useLive<T>(query: { all(): T[] } & Parameters<typeof useLiveQuery>[0], key: string): T[] {
+export function useLive<T>(query: { all(): T[] } & Parameters<typeof useLiveQuery>[0], key: string): T[] {
   const live = useLiveQuery(query, [key]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = useMemo(() => query.all(), [key]);
-  return live.updatedAt ? (live.data as T[]) : initial;
+  const stale = useRef({ key, at: live.updatedAt });
+  if (stale.current.key !== key) stale.current = { key, at: live.updatedAt };
+  return live.updatedAt && live.updatedAt !== stale.current.at ? (live.data as T[]) : initial;
 }
 
 /** Live, non-deleted entries matching filter, newest first. Re-renders on any table change. */

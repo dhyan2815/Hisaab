@@ -14,7 +14,7 @@ import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import type { Entry } from '../../src/db/schema';
-import { dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
+import { dayRows, groupRows, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
@@ -73,7 +73,7 @@ export default function CalendarScreen() {
   const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
   const [want, setWant] = useState(PAGE);
   useEffect(() => setWant(PAGE), [month, pot]);
-  const cut = entries.length > want ? entries[want - 1].occurredDate : undefined;
+  const cut = pageCut(entries, want);
   const rows = useMemo(() => {
     const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
     return groupRows(dayRows(shown), expanded);

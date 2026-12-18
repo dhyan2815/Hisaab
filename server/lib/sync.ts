@@ -75,12 +75,17 @@ export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown
   const keep = KEEP_IF_MISSING[table] ?? [];
   const set = cols.filter((c) => c !== 'id')
     .map((c) => (keep.includes(c) ? `${c} = coalesce(excluded.${c}, ${table}.${c})` : `${c} = excluded.${c}`)).join(', ');
-  await run(tx, uid, [{
-    sql: `insert into ${table} (${list})
-      select ${list} from jsonb_populate_recordset(null::${table}, $1::jsonb)
-      on conflict (id) do update set ${set} where ${table}.updated_at < excluded.updated_at`,
-    params: [JSON.stringify(rows)],
-  }]);
+  await run(tx, uid, [
+    // One push per user at a time: server_seq is taken at insert but seen at commit, so two overlapping pushes
+    // could commit out of order and a pull between them would move the cursor past the later-committing row.
+    { sql: 'select pg_advisory_xact_lock(hashtextextended($1, 0))', params: [uid] },
+    {
+      sql: `insert into ${table} (${list})
+        select ${list} from jsonb_populate_recordset(null::${table}, $1::jsonb)
+        on conflict (id) do update set ${set} where ${table}.updated_at < excluded.updated_at`,
+      params: [JSON.stringify(rows)],
+    },
+  ]);
 }
 
 /** Select list for a table's whitelisted columns; bigint rupees come back as exact float8 numbers. */

@@ -331,8 +331,9 @@ function LangCard({ lang, on, theme, onPress }: { lang: Language; on: boolean; t
 
 /** S04: opening balance page, income flowing in, expenses flowing out. */
 function BalanceIllustration({ c }: { c: AppTheme['colors'] }) {
+  const { t } = useTranslation();
   return (
-    <Svg width={342} height={200} viewBox="0 0 342 200" fill="none" accessibilityLabel="Opening balance plus income minus expenses">
+    <Svg width={342} height={200} viewBox="0 0 342 200" fill="none" accessibilityLabel={t('onboarding.balanceArt')}>
       <Rect x={96} y={20} width={150} height={160} rx={14} strokeWidth={1.5} fill={c.surface} stroke={c.outline} />
       <Rect x={96} y={20} width={22} height={160} rx={10} fill={c.fab} />
       <Path d="M134 62h92M134 90h92M134 118h92M134 146h60" strokeWidth={2} strokeLinecap="round" stroke={c.outline} />
