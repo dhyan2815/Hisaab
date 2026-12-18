@@ -80,6 +80,15 @@ export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<
   return out;
 }
 
+/**
+ * Paging over a fully loaded, newest-first list (Calendar): the oldest day the page shows, or undefined when
+ * nothing older is left. A page always finishes the day it reaches, so a cut only exists if an entry predates it.
+ */
+export function pageCut(entries: Pick<Entry, 'occurredDate'>[], want: number): string | undefined {
+  const cut = entries.length > want ? entries[want - 1].occurredDate : undefined;
+  return cut && entries[entries.length - 1].occurredDate < cut ? cut : undefined;
+}
+
 /** FlashList key: `d<date>`, `g:<group key>`, `m:<id>`, or the entry id. */
 export const rowKey = (r: ListRow<G>): string =>
   r.kind === 'day' ? `d${r.date}` : r.kind === 'group' ? `g:${r.key}`
