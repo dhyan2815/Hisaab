@@ -2,6 +2,7 @@
   "name": "hisaab",
   "version": "1.1.0",
   "main": "index.ts",
+  "engines": { "node": ">=24 <25" },
   "dependencies": {
     "@expo-google-fonts/inter-tight": "^0.4.2",
     "@expo-google-fonts/mukta-vaani": "^0.4.1",
