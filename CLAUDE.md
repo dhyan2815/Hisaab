@@ -19,11 +19,16 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 
 ## Git workflow (mandatory)
 
-- Branches: `main` is the default branch and receives PRs only from phase branches. There is no `dev` branch. Phase branches are `feat/phase-1` through `feat/phase-5`.
-- Start a phase: `git switch main && git pull --ff-only && git switch -c feat/phase-N && git push -u origin feat/phase-N`.
+- Branches, in the order work flows: `feature or fix branch` → `dev` → `main`.
+  - `main` is production. It receives PRs only from `dev`, and only when a release is cut. Nothing else goes to `main`.
+  - `dev` is the development stage. Everything is merged and checked here first. Open every feature, fix and phase PR against `dev`.
+  - Work branches: phase branches `feat/phase-1` through `feat/phase-5`, fix branches such as `fix/<issue>-<topic>`, or the branch a session is told to use. Branch from the latest `dev`.
+- Start a phase: `git switch dev && git pull --ff-only && git switch -c feat/phase-N && git push -u origin feat/phase-N`.
 - Commit once per task, using a Conventional Commit message. Push after each task commit.
-- At the end of a phase: open a PR to `main` with `gh pr create --base main --head feat/phase-N`, then stop.
-- Wait for Dhyan to confirm the merge before starting the next phase.
+- End of a phase or fix: open a PR to `dev` with `gh pr create --base dev --head <branch>`, then stop. Do the work only on the branch you were given, and never push to `dev` or `main` directly.
+- Release: when Dhyan asks for a release, bump the version and update `CHANGELOG.md` on `dev`, then open one PR `dev` → `main` with `gh pr create --base main --head dev`, then stop. After it is merged, tag the release on `main`.
+- Wait for Dhyan to confirm each merge before starting the next phase or opening the next PR.
+- Keep `dev` ahead of or equal to `main`: after a release, `main` must contain nothing that `dev` lacks. A hotfix goes to `dev` first, then is released like any other change.
 - Never:
   - merge a PR yourself
   - force-push, `reset --hard`, rebase a pushed branch, delete branches, or rewrite history
