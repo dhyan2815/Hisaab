@@ -40,28 +40,60 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [1.1.0] - 2026-12-09
 
+Second release of Hisaab: a full Midnight Ledger redesign, Google sign-in with cloud backup tied to your account, Cash and Online balances, and smarter notifications.
+
 ### Added
-- Midnight Ledger theme: a fixed palette with light and dark, Inter Tight for amounts, Mukta Vaani for Gujarati (#17).
-- Optional Google sign-in with a profile step in onboarding; returning accounts skip onboarding (#18, #35).
-- Cash and Online pots, with a pot on each payment mode, All/Cash/Online filters, and per-pot opening balances (#19, #20, #21, #23).
-- A labelled-rows Add sheet with a note mode and recent notes, a themed When picker, and same-day category grouping (#25, #26).
-- A category filter on Home with all-time In and Out totals, and a month list under the Calendar grid (#28, #31).
-- Behavioral nudges based on your logging and spending, replacing the daily reminder (#41, #49).
-- Back and forward arrows between onboarding steps (#36).
+- **Google sign-in**: sign in during onboarding, then edit your name, email and phone under Settings → Account, or sign out. Backup now belongs to your account instead of one install, and returning accounts skip onboarding and restore their data on a new phone.
+- **Cash and Online balances**: an optional "Track cash and online separately" setting. Every payment mode belongs to a Cash or Online pot, with opening balances for each, an All / Cash / Online filter on Home, Reports and Search, a Pot column in exports, and a Cash / Online split in the widget and monthly summary.
+- **Behavioral nudges**: 4 nudges a day at random times between 09:00 and 22:00 IST (no expense logged, overspending, low balance, milestones, general), in English and Gujarati. Messages are served by the API, cached on the phone and refreshed in the background.
+- **Home**: category filter with all-time In / Out totals, 15-entry pages with Load more and Back to top, and same-day entries of one category folded into an expandable group.
+- **Calendar**: the month's entries listed below the grid, with Earned, Spent and closing Balance and a Cash / Online filter.
+- **Reports**: Income by category next to Spending by category; tap a slice to open Search for that category and month.
+- **Add sheet**: labelled rows, a note mode with recent notes you can hide, and a themed date and time picker with day chips, meal chips and drag-to-adjust hour and minute. Future times are blocked.
+- **Categories & payment modes**: delete any of them, with Undo and an impact summary, drag to reorder, restore defaults, and compact colour and icon pickers (24 colours, 93 icons). Old entries keep the names of deleted items.
+- **Navigation**: the tab bar stays on sub-pages, back goes through history, and a double back exits.
 
 ### Changed
-- Amounts are whole rupees with no decimals, entered on a faster keypad.
-- Home and Reports are simpler: the Reports trend and month-vs-month views and the Home 14-day sparkline are gone (#40, #44).
-- The balance counts every entry regardless of the start date (#43).
-
-### Fixed
-- Tab bar safe-area inset, eager tab mounting and freeze on blur (#22).
-- The Add sheet, screens and dialogs stay above the keyboard (#27, #37).
-- Live balance and language switch on Home (#30); labels, limits, copy and docs that disagreed (#47).
+- **Midnight Ledger theme**: new palette, Inter Tight for every amount and Mukta Vaani for Gujarati, redesigned screens, widget and notification accent, and matching light and dark splash screens. Red is expense and green is income. This replaces Material You colours.
+- **Whole-rupee money**: amounts are stored as integer rupees instead of paise, with no decimals in input, display, notifications, widget or exports. Existing data is converted on upgrade (rounded half up, minimum ₹1). The maximum amount is ₹99,99,99,999.
+- **Keypad**: responds on touch-down, has a 00 key, and repeats when you hold backspace.
+- **Home and Reports**: simpler layout. Home shows Cash and Online rows with in, out and balance, and Reports covers the selected month only.
+- **Balance**: counts every entry, whatever the start date.
+- Income entries read "Received in", and budget percentages round down.
 
 ### Removed
-- The Move money screens and sheets (the transfers table was dropped later, in 1.2.0).
-- The daily reminder.
+- The 9:30 PM daily reminder, its Settings controls and its onboarding step. Nudges replace it.
+- Move money transfers. Cash and Online balances are now opening amount plus income minus expense, so they shift by any transfers you recorded; the total balance does not change.
+- The spend graph on Home, and the Trend and This month vs last month sections in Reports.
+
+### Fixed
+- Add sheet, screens and dialogs stay above the keyboard, and Save stays above the gesture bar.
+- The keypad stays full-size when note chips are long.
+- Home rows update when the language changes, and balance and totals always show the current amount.
+- Sub-pages no longer redirect to Home, and the tab bar clears the system navigation bar.
+- Large numbers no longer clip.
+
+### Known limitations
+- Signing in rotates your session. Signing in with the same account on a second phone signs the first one out until you sign in there again.
+- Nudge delivery and the background refresh are not yet verified on physical devices, and the Gujarati lines are awaiting a native read.
+- No iOS widget; iOS device builds need the Apple Developer Program.
+- When the app is closed, the widget refreshes every 30 minutes; its labels show which day the amounts are for.
+
+### Install
+Download the Android build from EAS: `npx eas-cli build -p android --profile production-apk` for an APK, or `--profile production` for the Play Store AAB. See `docs/RELEASE.md` for the build steps and the smoke checklist.
+
+### Development history
+- Midnight Ledger UI overhaul (#17)
+- Google sign-in and profile onboarding (#18)
+- Cash vs Online pots, phases A and B (#20, #21)
+- Manage presets: delete, reorder, compact pickers (#23)
+- Add sheet, When picker and same-day grouping (#25, #26)
+- Home category filter (#28), Calendar month list (#31)
+- Home and Reports simplification (#44)
+- Audit fixes (#47)
+- Behavioral nudges (#49)
+
+**Full changelog:** [[v1.0.0...v1.1.0](https://github.com/dhyan2815/Hisaab/compare/v1.0.0...v1.1.0)](https://github.com/dhyan2815/Hisaab/compare/v1.0.0...v1.1.0)
 
 ## [1.0.0] - 2026-11-28
 
