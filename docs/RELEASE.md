@@ -2,9 +2,9 @@
 
 ## Build
 
-The API URL is public (not a secret) and lives in `eas.json` (`build.base.env`), so cloud builds
-get it without a local `.env`. No other `EXPO_PUBLIC_*` values exist: there is no sign-in yet,
-so no Google/Supabase keys and no OAuth SHA-1 to register.
+The API URL and the Google web client ID are public (not secrets) and live in `eas.json`
+(`build.base.env`), so cloud builds get them without a local `.env`. No secret is ever put in
+`eas.json`.
 
 ```sh
 npx eas-cli login                                  # once
@@ -12,6 +12,11 @@ npx eas-cli build -p android --profile preview     # → APK download URL
 npx eas-cli build -p android --profile production      # → AAB for Play Store
 npx eas-cli build -p android --profile production-apk  # → production APK to install directly
 ```
+
+You can also start the build from the Expo dashboard (expo.dev → project `hisaab` → Builds → New
+build) with the GitHub repo connected: pick branch `main`, then the exact commit hash of the merged
+release PR, and the `production` or `production-apk` profile. Android build numbers
+(`versionCode`) are bumped by EAS (`autoIncrement`); the app version comes from `app.json`.
 
 The widget, notifications and SQLite are native modules: test on a development or preview
 build, never Expo Go (`npx eas-cli build -p android --profile development` for a dev client).
@@ -24,11 +29,13 @@ Mark each line ✅/❌ and note the device + Android version.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
 3. Airplane mode off → Settings → Backup shows "Backed up …" within a few seconds; rows are in
-   Neon (`select count(*) from entries` in the Neon console).
+   Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/pull`
+   and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
 4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
 5. Budgets: set an overall limit just above the month's spend, add an expense crossing 80% →
    one notification; delete and re-add it → no second 80% notification.
-6. Nudges: 4 a day at random times 09:00–22:00 IST; none arrive outside that window.
+6. Nudges: at most 3 a day at random times 09:00–21:00 IST (none outside that window); a budget
+   alert saved outside it arrives at 09:00.
 7. Widget: long-press home screen → Widgets → Hisaab → place it. Add an expense in the app →
    widget amounts update. Tap "+ Add" on the widget → app opens with the Add sheet.
 8. Export: Settings → Export → Excel and PDF each open from the share sheet (Google Sheets /
@@ -40,10 +47,36 @@ Mark each line ✅/❌ and note the device + Android version.
 12. Settings → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
     for the old id.
 
-Known limits (v1): backup is per install (reinstall = new identity, old backup unreachable until a
-real sign-in is added); no iOS widget; iOS needs the Apple Developer Program for a device build.
+Known limits: backup follows the signed-in Google account or, without sign-in, the install (a
+reinstall without sign-in starts a new identity and the old backup is unreachable); no iOS widget;
+iOS needs the Apple Developer Program for a device build.
+
+## Version, changelog and tag
+
+1. Bump the version in `package.json`, `package-lock.json` (two places) and `app.json`
+   (`expo.version`) together. `tests/lib/version.test.ts` fails if they drift.
+2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a dated `[X.Y.Z]` heading, add the compare
+   link at the bottom, and update the status line in `README.md`.
+3. Open the release PR to `main`; after it is merged, build the exact merge commit.
+4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
+   `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
+
+Current release: 1.2.0 (tag `v1.2.0`). Earlier: 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
+
+## Backend compatibility (read before any server change)
+
+Installed apps keep running for weeks after a release, so the API must keep accepting what they
+send. Never remove a synced table or column from `server/lib/sync.ts` while a still-installed build
+uses it. On 18 Dec 2026 the API dropped `transfers` while production build 11 still synced it:
+every sync failed with HTTP 400 (`unknown table transfers`) until the app was updated (#75).
+
+- Removing a synced table: release the app without it first, wait until old builds are gone, then
+  deploy the server change and run the drop migration.
+- If the app must go second, make the server ignore the removed table (empty pull, no-op push)
+  until old builds are gone.
+- After any server deploy, smoke-test with the previous production build: push and pull must return 200.
 
 ## Before merging the release PR
 
 - `npx jest` all pass, `npx tsc --noEmit` 0 errors.
-- After merge, tag on `main` only if Dhyan says yes: `git tag v1.0.0 && git push origin v1.0.0`.
+- Versions in `package.json`, `package-lock.json` and `app.json` match, and `CHANGELOG.md` has the new section.
