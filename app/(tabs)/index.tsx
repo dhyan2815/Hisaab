@@ -20,7 +20,7 @@ import { presetName } from '../../src/i18n';
 import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
-import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
+import { balanceOn as isBalanceOn, computeBalance, computePotBalances, flowShare, potOpenings } from '../../src/domain/balance';
 import { applyPot, POTS } from '../../src/domain/pots';
 import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
 import { budgetProgress } from '../../src/domain/budgets';
@@ -33,6 +33,7 @@ import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT, type AppTheme } from '../../src/theme/theme';
 import { AddFab } from '../../src/ui/AddFab';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
+import { FlowBar } from '../../src/ui/FlowBar';
 import { HeaderTitle } from '../../src/ui/header';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
@@ -153,9 +154,13 @@ export default function HomeScreen() {
           <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
           {/* Overdraft shows unsigned in the expense colour (AnimatedAmount handles negatives). */}
           <AnimatedAmount rupees={balance} style={styles.balance} />
-          {potBalances && POTS.map((p) => (
-            <PotRow key={p} label={t(`pots.${p}`)} inRupees={potBalances.in[p]} outRupees={potBalances.out[p]} balance={potBalances[p]} theme={theme} />
-          ))}
+          {potBalances && (
+            <View style={styles.pots}>
+              {POTS.map((p) => (
+                <PotRow key={p} label={t(`pots.${p}`)} inRupees={potBalances.in[p]} outRupees={potBalances.out[p]} balance={potBalances[p]} theme={theme} />
+              ))}
+            </View>
+          )}
         </Rise>
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
@@ -273,29 +278,36 @@ export default function HomeScreen() {
 }
 
 /**
- * One pot on Home (#40): name, all-time ↑ income and ↓ expense, then its balance. Fixed column widths keep the
- * two rows aligned; the balance is the only bold number and lines up with the list amounts.
+ * One pot on Home (#40, #78): the name and balance on the first line, a thin in/out meter, then ↑ income and
+ * ↓ expense (all-time) on the last line. No fixed widths: each amount has a line or half a line to itself, so a
+ * long amount can never run into its neighbour; at the largest font the last line wraps instead of overlapping.
+ * The balance is the only bold number and lines up with the list amounts.
  */
 const PotRow = memo(function PotRow({ label, inRupees, outRupees, balance, theme }: {
   label: string; inRupees: number; outRupees: number; balance: number; theme: AppTheme;
 }) {
   const { t } = useTranslation();
   const { colors, font } = theme;
-  const flow = (rupees: number, type: EntryType, width: number) => (
-    <View style={[styles.potFlow, { width }]}>
+  const flow = (rupees: number, type: EntryType) => (
+    <View style={styles.potFlow}>
       <MaterialCommunityIcons name={type === 'income' ? 'arrow-up' : 'arrow-down'} size={16} color={type === 'income' ? colors.income : colors.expense} />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: type === 'income' ? colors.income : colors.expense, fontFamily: font.num.medium, fontSize: 13, fontVariant: ['tabular-nums'] }}>{formatINR(rupees)}</Text>
+      <Text style={{ color: type === 'income' ? colors.income : colors.expense, fontFamily: font.num.medium, fontSize: 13, fontVariant: ['tabular-nums'] }}>{formatINR(rupees)}</Text>
     </View>
   );
   return (
-    <View style={styles.potRow} accessible
+    <View style={styles.potBlock} accessible
       accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${formatSignedPot(balance)}`}>
-      <Text style={[styles.flex, { color: colors.muted, fontFamily: font.medium, fontSize: 14 }]}>{label}</Text>
-      {flow(inRupees, 'income', 96)}
-      {flow(outRupees, 'expense', 88)}
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.potBalance, { color: balance < 0 ? colors.expense : colors.ink, fontFamily: font.num.semibold }]}>
-        {formatSignedPot(balance)}
-      </Text>
+      <View style={styles.potHead}>
+        <Text style={[styles.potName, { color: colors.muted, fontFamily: font.medium }]}>{label}</Text>
+        <Text style={[styles.potBalance, { color: balance < 0 ? colors.expense : colors.ink, fontFamily: font.num.semibold }]}>
+          {formatSignedPot(balance)}
+        </Text>
+      </View>
+      <FlowBar share={flowShare(inRupees, outRupees)} />
+      <View style={styles.potFlows}>
+        {flow(inRupees, 'income')}
+        {flow(outRupees, 'expense')}
+      </View>
     </View>
   );
 });
@@ -331,9 +343,13 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', marginRight: 4 },
   header: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   caps: { fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
-  potRow: { flexDirection: 'row', alignItems: 'center', height: 26 },
-  potFlow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
-  potBalance: { width: 84, textAlign: 'right', fontSize: 14, fontVariant: ['tabular-nums'] },
+  pots: { gap: 16, marginTop: 2 },
+  potBlock: { gap: 7 },
+  potHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
+  potName: { flexShrink: 1, fontSize: 14 },
+  potBalance: { flexShrink: 0, fontSize: 14, fontVariant: ['tabular-nums'] },
+  potFlows: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16, rowGap: 2 },
+  potFlow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
   cardBlock: { gap: 8 },
   cards: { flexDirection: 'row', gap: 8 },

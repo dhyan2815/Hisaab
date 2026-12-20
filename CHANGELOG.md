@@ -5,6 +5,9 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Fixed
+- Home: the Cash and Online rows no longer run into each other when the totals are large. Each pot now shows its name and balance, a thin in/out meter, then ↑ In and ↓ Out on their own line, in English and Gujarati and at large font sizes (#78).
+
 ## [1.2.0] - 2026-12-20
 
 > **Backup note:** the cloud API stopped accepting the removed `transfers` table on 18 Dec 2026, so every earlier build (up to production build 11) fails its sync with HTTP 400 and cannot back up. Updating to 1.2.0 restores cloud backup; entries made in the meantime stay on the phone and upload on the first sync (#75).
