@@ -104,3 +104,13 @@ export function balanceAt(
   }
   return balanceOn(s) ? computeBalance(s.openingBalanceRupees, shown) : null;
 }
+
+/**
+ * Share of money in, as a percent for Home's pot meter (#78): in / (in + out), kept within 2–98 so both colours
+ * always show; 50 when nothing has moved. The amounts beside the bar stay exact; this only draws the bar.
+ */
+export function flowShare(inRupees: number, outRupees: number): number {
+  const total = inRupees + outRupees;
+  if (total <= 0) return 50;
+  return Math.min(98, Math.max(2, (inRupees / total) * 100));
+}
