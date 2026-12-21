@@ -5,11 +5,14 @@ import { Button, Dialog, Portal, Text } from 'react-native-paper';
 import { openExport, shareExport, type ExportFile } from '../export/share';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
+import { DialogBody } from '../ui/DialogBody';
+import { useDialogFrame } from '../ui/keyboard';
 
 /** Lets the file be checked before it is sent: Open in the phone's viewer, or Share. */
 export function ExportReadyDialog({ file, onDismiss }: { file: ExportFile | null; onDismiss: () => void }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const frame = useDialogFrame(); // caps the height so the buttons stay clear of the bars
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const close = () => {
@@ -33,12 +36,12 @@ export function ExportReadyDialog({ file, onDismiss }: { file: ExportFile | null
 
   return (
     <Portal>
-      <Dialog visible={!!file} onDismiss={close} style={[styles.dialog, { borderColor: colors.hairline }]}>
+      <Dialog visible={!!file} onDismiss={close} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
         <Dialog.Title>{t('export.ready')}</Dialog.Title>
-        <Dialog.Content>
+        <DialogBody>
           <Text style={{ color: colors.ink, fontFamily: font.medium, fontSize: 15, lineHeight: 22 }}>{file?.name}</Text>
           {!!error && <Text accessibilityLiveRegion="polite" style={{ color: colors.expense, fontFamily: font.regular, fontSize: 13, marginTop: 8 }}>{error}</Text>}
-        </Dialog.Content>
+        </DialogBody>
         <Dialog.Actions>
           {/* iOS has no open intent; its share sheet already offers a preview. */}
           {Platform.OS === 'android' && <Button disabled={busy} onPress={() => void run(openExport, 'export.noViewer')}>{t('export.open')}</Button>}

@@ -14,6 +14,7 @@ import { RADIUS } from '../theme/tokens';
 import { avatarColors } from '../ui/avatar';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
+import { SHEET_SNAP, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -31,6 +32,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { duration } = useMotion();
+  const { topInset, bottom } = useSheetFrame();
   const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });
   const [q, setQ] = useState('');
   const editLabel = t(kind === 'category' ? 'manage.editCategory' : 'manage.editPaymentMode');
@@ -46,7 +48,8 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
     <BottomSheetModal
       ref={ref}
       stackBehavior="push"
-      snapPoints={['75%']}
+      snapPoints={[SHEET_SNAP.picker]}
+      topInset={topInset}
       enableDynamicSizing={false}
       animationConfigs={animationConfigs}
       backdropComponent={backdrop}
@@ -71,6 +74,8 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
         data={shown}
         keyExtractor={(c: Item) => c.id}
         keyboardShouldPersistTaps="handled"
+        // The last row scrolls fully above the navigation bar.
+        contentContainerStyle={{ paddingBottom: sheetFooterPadding(bottom) }}
         ListHeaderComponent={onAdd && (
           <TouchableRipple accessibilityRole="button" onPress={onAdd} style={[styles.row, { borderBottomColor: colors.hairline }]}>
             <View style={styles.rowIn}>

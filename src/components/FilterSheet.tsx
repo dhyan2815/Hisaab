@@ -20,6 +20,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { Pill } from '../ui/Pill';
 import { Segmented } from '../ui/Segmented';
+import { SHEET_SNAP, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
 import { WhenPicker } from './WhenPicker';
 
 /** categoriesOnly: just type + categories (Home's filter). */
@@ -35,6 +36,7 @@ const toggle = (ids: string[] | undefined, id: string) => {
 export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSheet({ filter, onApply, categoriesOnly }, ref) {
   const { colors } = useT();
   const { duration } = useMotion();
+  const { topInset } = useSheetFrame();
   const [openCount, setOpenCount] = useState(0);
   const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });
   const backdrop = useCallback(
@@ -44,7 +46,8 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
   return (
     <BottomSheetModal
       ref={ref}
-      snapPoints={[categoriesOnly ? '60%' : '85%']}
+      snapPoints={[categoriesOnly ? SHEET_SNAP.filterHome : SHEET_SNAP.filterFull]}
+      topInset={topInset}
       enableDynamicSizing={false}
       enablePanDownToClose
       animationConfigs={animationConfigs}
@@ -62,6 +65,7 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
 function Draft({ filter, onApply, categoriesOnly }: Props) {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const { bottom } = useSheetFrame();
   const cats = useLiveCategories();
   const modes = useLivePaymentModes();
   const allModes = useLivePaymentModesWithDeleted();
@@ -110,7 +114,8 @@ function Draft({ filter, onApply, categoriesOnly }: Props) {
   );
 
   return (
-    <BottomSheetScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <View style={styles.fill}>
+    <BottomSheetScrollView style={styles.fill} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <View style={styles.head}>
         <Text variant="titleLarge" style={{ color: colors.ink }}>{t('search.filters')}</Text>
         <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('search.draftHint')}</Text>
@@ -164,16 +169,20 @@ function Draft({ filter, onApply, categoriesOnly }: Props) {
       </View>
       <HelperText type="error" visible={badAmount}>{t('search.badAmount')}</HelperText>
       </>)}
-      <View style={styles.row}>
-        <ActionButton tone="outline" style={styles.flex} onPress={reset}>{t('search.reset')}</ActionButton>
-        <ActionButton style={styles.flex} disabled={badAmount} onPress={apply}>{t('search.apply')}</ActionButton>
-      </View>
     </BottomSheetScrollView>
+    {/* Pinned under the scrolling body and above the navigation bar, so it never scrolls away or sits beneath the bar. */}
+    <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.hairline, paddingBottom: sheetFooterPadding(bottom) }]}>
+      <ActionButton tone="outline" style={styles.flex} onPress={reset}>{t('search.reset')}</ActionButton>
+      <ActionButton style={styles.flex} disabled={badAmount} onPress={apply}>{t('search.apply')}</ActionButton>
+    </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   body: { padding: 16, paddingTop: 4, gap: 10 },
+  footer: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   label: { fontSize: 14, marginTop: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
