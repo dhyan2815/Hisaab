@@ -57,7 +57,10 @@ iOS needs the Apple Developer Program for a device build.
    (`expo.version`) together. `tests/lib/version.test.ts` fails if they drift.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a dated `[X.Y.Z]` heading, add the compare
    link at the bottom, and update the status line in `README.md`.
-3. Open the release PR to `main`; after it is merged, build the exact merge commit.
+3. Open the release PR `DEV` → `main`. Merging it is the release, and everything ships from that
+   merge commit: Vercel deploys `server/` by itself, and you start the EAS build from the same hash.
+   Check that the Vercel deployment is Ready before starting the build (Vercel may skip it when
+   nothing in `server/` changed).
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
@@ -75,6 +78,18 @@ every sync failed with HTTP 400 (`unknown table transfers`) until the app was up
 - If the app must go second, make the server ignore the removed table (empty pull, no-op push)
   until old builds are gone.
 - After any server deploy, smoke-test with the previous production build: push and pull must return 200.
+
+## Server deploys (Vercel)
+
+The Vercel project `hisaab-api` is connected to this repo with root directory `server` and production
+branch `main`. Only `main` deploys (`git.deploymentEnabled` in `server/vercel.json`): preview
+deployments would use the live database, so every other branch is off.
+
+- The live API changes as soon as the release PR is merged, before any phone has the new app. The
+  server change must work with the app version people already have (see above).
+- Migrations are not automatic. Run one that adds something before the merge; run one that drops
+  something only after the old builds are gone.
+- To undo a bad deploy, use Instant Rollback in the Vercel dashboard.
 
 ## Before merging the release PR
 
