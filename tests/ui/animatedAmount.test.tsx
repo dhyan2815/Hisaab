@@ -19,3 +19,13 @@ test('the displayed amount follows every new value without a remount', async () 
   expect(text(root)).toContain('−' + formatINR(4800));
   expect(text(root)).not.toContain(formatINR(5000));
 });
+
+test('a tightly tracked amount keeps a gap after the rupee sign', async () => {
+  const root = createRoot();
+  await act(async () => { root.render(<AnimatedAmount rupees={-79132} style={{ letterSpacing: -1.8 }} />); });
+  const out = text(root);
+  expect(out).toMatch(/"letterSpacing":2\b[^[]*\["₹"\]/);
+  expect(out).toContain('79,132');
+  // Screen readers still get the whole amount, with its sign.
+  expect(out).toContain('common.minus');
+});

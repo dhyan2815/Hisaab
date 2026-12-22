@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { configureFonts, MD3DarkTheme, MD3LightTheme, useTheme, type MD3Theme } from 'react-native-paper';
-import { FONTS, PALETTE, RADIUS, type FontSet, type Palette } from './tokens';
+import { FONTS, HERO_EXPENSE, PALETTE, RADIUS, type FontSet, type Palette } from './tokens';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 export type Lang = 'en' | 'gu';
@@ -97,6 +97,16 @@ export function buildTheme(dark: boolean, lang: Lang = 'en'): AppTheme {
       income: p.income,
     },
   };
+}
+
+/**
+ * Colours inside Home's balance card: deep indigo with light text in both themes. Provide it around the card
+ * so amounts and meters pick it up through useT(). `ground` is the card's own background.
+ */
+export function heroTheme(theme: AppTheme): AppTheme {
+  const { ink, income, onPrimaryContainer: muted } = PALETTE.dark;
+  const ground = theme.dark ? PALETTE.dark.primaryContainer : PALETTE.light.onPrimaryContainer;
+  return { ...theme, colors: { ...theme.colors, ground, ink, muted, income, expense: HERO_EXPENSE } };
 }
 
 /** Light/dark follows the system unless overridden in Settings. */

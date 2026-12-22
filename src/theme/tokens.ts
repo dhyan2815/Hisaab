@@ -60,6 +60,9 @@ export const PALETTE = {
   },
 } as const;
 
+/** Expense on Home's indigo balance card, in both themes: the usual red is too deep to read there. */
+export const HERO_EXPENSE = '#FF8AA0';
+
 export type Palette = { [K in keyof (typeof PALETTE)['dark']]: string };
 
 /** Corner radii (dp). Chips and the FAB are pills. */

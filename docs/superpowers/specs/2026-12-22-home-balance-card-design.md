@@ -22,7 +22,7 @@ On Home, the balance, Cash and Online sit directly on the page background and do
 - Expense contrast on the card is 6.9 in dark and 6.0 in light; today's red would be 5.2 and 4.5. The soft red colours the arrow, the amount, the red part of the bar, and an overdrawn balance.
 - The thin divider in the in/out bar takes the card colour, so it still looks like a gap.
 - The ₹ in the big balance gets its own spacing (+2 instead of -1.8), so it never touches the first digit.
-- A balance too long for one line shrinks to fit, because the card padding leaves it less width.
+- A balance longer than ₹12,34,567 uses a smaller size (40 instead of 52) so it stays on one line, because the card padding leaves it less width. Large system fonts shrink it further on phones.
 
 ## Approaches
 

@@ -5,6 +5,9 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Changed
+- Home: the balance, Cash and Online now sit together on one deep indigo card in light and dark, with a softer red for money out and a clear gap after the ₹.
+
 ### Fixed
 - Home: the Cash and Online rows no longer run into each other when the totals are large. Each pot now shows its name and balance, a thin in/out meter, then ↑ In and ↓ Out on their own line, in English and Gujarati and at large font sizes (#78).
 

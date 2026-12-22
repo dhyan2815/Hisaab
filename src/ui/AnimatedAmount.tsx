@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, type TextStyle } from 'react-native';
+import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import { formatINR } from '../lib/money';
 import { useT } from '../theme/theme';
@@ -20,12 +20,19 @@ export function AnimatedAmount({ rupees, type, style, prefix = '', fit }: Props)
   const negative = rupees < 0;
   const kind = negative ? 'expense' : type;
   const color = kind === 'expense' ? colors.expense : kind === 'income' ? colors.income : colors.ink;
-  const text = prefix + formatINR(Math.abs(rupees));
+  const amount = formatINR(Math.abs(rupees));
+  const text = prefix + amount;
+  // Tight tracking pulls the first digit into the ₹, so the sign keeps its own spacing. Plain RN Text: Paper's
+  // would reset the colour and font it inherits here.
+  const tight = (style?.letterSpacing ?? 0) < 0;
   return (
     <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} accessibilityLabel={negative ? t('common.minus', { amount: text }) : undefined} style={[styles.text, { color, fontFamily: font.num.semibold }, style]}>
-      {text}
+      {tight ? <>{prefix}<RNText style={styles.sign}>{amount[0]}</RNText>{amount.slice(1)}</> : text}
     </Text>
   );
 }
 
-const styles = StyleSheet.create({ text: { padding: 0, fontVariant: ['tabular-nums'] } });
+const styles = StyleSheet.create({
+  text: { padding: 0, fontVariant: ['tabular-nums'] },
+  sign: { letterSpacing: 2 },
+});

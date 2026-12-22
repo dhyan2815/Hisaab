@@ -5,7 +5,7 @@ import { router, Tabs } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { Button, IconButton, Text, ThemeProvider, TouchableRipple } from 'react-native-paper';
 import { formatINR } from '../../src/lib/money';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
@@ -30,7 +30,7 @@ import { addDays, istMonthRange } from '../../src/lib/dates';
 import { byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
-import { useT, type AppTheme } from '../../src/theme/theme';
+import { heroTheme, useT, type AppTheme } from '../../src/theme/theme';
 import { AddFab } from '../../src/ui/AddFab';
 import { AnimatedAmount } from '../../src/ui/AnimatedAmount';
 import { FlowBar } from '../../src/ui/FlowBar';
@@ -49,6 +49,7 @@ export default function HomeScreen() {
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
+  const hero = useMemo(() => heroTheme(theme), [theme]);
   const { duration, reduce } = useMotion();
   const listRef = useRef<FlashListRef<Row>>(null);
   const { openAddSheet } = useAddSheet();
@@ -102,6 +103,8 @@ export default function HomeScreen() {
     () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, balanceEntries) : 0),
     [potBalances, balanceOn, settings.openingBalanceRupees, balanceEntries],
   );
+  // ₹12,34,567 is the longest that fits the card at full size on a 360 dp phone; `fit` covers large system fonts.
+  const longBalance = formatINR(Math.abs(balance)).length > 10;
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);
   const month = istMonthRange(today.slice(0, 7));
@@ -150,18 +153,20 @@ export default function HomeScreen() {
   const header = (
     <View style={styles.header}>
       {balanceOn && (
-        <Rise>
-          <Text style={[styles.caps, { color: colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
-          {/* Overdraft shows unsigned in the expense colour (AnimatedAmount handles negatives). */}
-          <AnimatedAmount rupees={balance} style={styles.balance} />
-          {potBalances && (
-            <View style={styles.pots}>
-              {POTS.map((p) => (
-                <PotRow key={p} label={t(`pots.${p}`)} inRupees={potBalances.in[p]} outRupees={potBalances.out[p]} balance={potBalances[p]} theme={theme} />
-              ))}
-            </View>
-          )}
-        </Rise>
+        <ThemeProvider theme={hero}>
+          <Rise style={[styles.hero, { backgroundColor: hero.colors.ground }]}>
+            <Text style={[styles.caps, { color: hero.colors.muted, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
+            {/* Overdraft shows unsigned in the expense colour (AnimatedAmount handles negatives). */}
+            <AnimatedAmount fit rupees={balance} style={longBalance ? { ...styles.balance, ...styles.balanceLong } : styles.balance} />
+            {potBalances && (
+              <View style={styles.pots}>
+                {POTS.map((p) => (
+                  <PotRow key={p} label={t(`pots.${p}`)} inRupees={potBalances.in[p]} outRupees={potBalances.out[p]} balance={potBalances[p]} theme={hero} />
+                ))}
+              </View>
+            )}
+          </Rise>
+        </ThemeProvider>
       )}
       {!!settings.potsEnabled && <PotFilter value={potChoice} onChange={setPotChoice} />}
       <Rise step={1} style={styles.cardBlock}>
@@ -342,15 +347,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { flexDirection: 'row', marginRight: 4 },
   header: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
+  hero: { borderRadius: RADIUS.card, padding: 18 },
   caps: { fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
-  pots: { gap: 16, marginTop: 2 },
+  pots: { gap: 16, marginTop: 8 },
   potBlock: { gap: 7 },
   potHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   potName: { flexShrink: 1, fontSize: 14 },
   potBalance: { flexShrink: 0, fontSize: 14, fontVariant: ['tabular-nums'] },
   potFlows: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16, rowGap: 2 },
   potFlow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6, marginBottom: 6 },
+  balance: { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, marginTop: 6 },
+  balanceLong: { fontSize: 40, lineHeight: 48, letterSpacing: -1.4 },
   cardBlock: { gap: 8 },
   cards: { flexDirection: 'row', gap: 8 },
   card: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 },
