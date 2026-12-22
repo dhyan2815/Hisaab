@@ -57,10 +57,8 @@ iOS needs the Apple Developer Program for a device build.
    (`expo.version`) together. `tests/lib/version.test.ts` fails if they drift.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a dated `[X.Y.Z]` heading, add the compare
    link at the bottom, and update the status line in `README.md`.
-3. Open the release PR `DEV` → `main`. Merging it is the release, and everything ships from that
-   merge commit: Vercel deploys `server/` by itself, and you start the EAS build from the same hash.
-   Check that the Vercel deployment is Ready before starting the build (Vercel may skip it when
-   nothing in `server/` changed).
+3. Open the release PR `DEV` → `main`. After it is merged, everything ships from that merge commit:
+   deploy the server first if `server/` changed (see Server deploys), then build the same hash in EAS.
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
@@ -81,13 +79,20 @@ every sync failed with HTTP 400 (`unknown table transfers`) until the app was up
 
 ## Server deploys (Vercel)
 
-The Vercel project `hisaab-api` is connected to this repo with root directory `server` and production
-branch `main`. Only `main` deploys (`git.deploymentEnabled` in `server/vercel.json`): preview
-deployments would use the live database, so every other branch is off.
+The Vercel project `hisaab-api` is deliberately not connected to GitHub: pushing or merging to `main`
+does not deploy it. Deploy by hand, from `main`, after merging the release PR:
 
-- The live API changes as soon as the release PR is merged, before any phone has the new app. The
-  server change must work with the app version people already have (see above).
-- Migrations are not automatic. Run one that adds something before the merge; run one that drops
+```sh
+git switch main && git pull --ff-only
+git status --short          # must print nothing: the CLI uploads the files on disk, not a commit
+cd server && npx vercel --prod
+```
+
+To see whether `server/` changed since the last release: `git diff --stat vX.Y.Z main -- server`.
+
+- The live API changes at once, before any phone has the new app. The server change must work with
+  the app version people already have (see above).
+- Migrations are not automatic. Run one that adds something before the deploy; run one that drops
   something only after the old builds are gone.
 - To undo a bad deploy, use Instant Rollback in the Vercel dashboard.
 
