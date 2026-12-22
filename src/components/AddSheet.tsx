@@ -6,7 +6,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../ui/useBottomInset';
@@ -386,7 +386,9 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         <View>
           <Text style={[caps, styles.listHead]}>{t('add.recentNotes')}</Text>
           {notes.map((n) => (
-            <TouchableRipple key={n.note} accessibilityRole="button" onPress={() => { haptic('selection'); setNote(n.note); }}
+            // Web renders the button role as <button>, which can't hold the ✕ button.
+            <TouchableRipple key={n.note} accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
+              onPress={() => { haptic('selection'); setNote(n.note); }}
               style={[styles.noteRow, { borderBottomColor: colors.hairline }]}>
               <View style={styles.rowIn}>
                 <MaterialCommunityIcons name="history" size={18} color={colors.muted} />
