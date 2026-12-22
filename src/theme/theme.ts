@@ -106,7 +106,7 @@ export function buildTheme(dark: boolean, lang: Lang = 'en'): AppTheme {
 export function heroTheme(theme: AppTheme): AppTheme {
   const { ink, income, onPrimaryContainer: muted } = PALETTE.dark;
   const ground = theme.dark ? PALETTE.dark.primaryContainer : PALETTE.light.onPrimaryContainer;
-  return { ...theme, colors: { ...theme.colors, ground, ink, muted, income, expense: HERO_EXPENSE } };
+  return { ...theme, colors: { ...theme.colors, ground, ink, onSurface: ink, muted, income, expense: HERO_EXPENSE } };
 }
 
 /** Light/dark follows the system unless overridden in Settings. */

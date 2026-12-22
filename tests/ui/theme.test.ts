@@ -13,7 +13,8 @@ test('text font follows the language, amounts stay Inter Tight', () => {
 });
 
 test('Home balance card: indigo in both themes, light text, soft red for expense', () => {
-  const inside = { ink: '#F2F4F8', muted: '#C9D0FF', income: '#3EE6A0', expense: '#FF8AA0' };
+  // `onSurface` is what Paper's Text uses when no colour is given.
+  const inside = { ink: '#F2F4F8', onSurface: '#F2F4F8', muted: '#C9D0FF', income: '#3EE6A0', expense: '#FF8AA0' };
   // `ground` is the card itself: FlowBar draws its divider in it.
   expect(heroTheme(buildTheme(true)).colors).toMatchObject({ ...inside, ground: '#1B2050' });
   expect(heroTheme(buildTheme(false)).colors).toMatchObject({ ...inside, ground: '#101C8C' });
