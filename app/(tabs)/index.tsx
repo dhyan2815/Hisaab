@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
@@ -127,10 +127,10 @@ export default function HomeScreen() {
   }, [filtered, filterEntries, todayEntries]);
   const caption = filtered ? t('home.filteredCaption') : t('home.today');
 
-  // A new tab or filter lets the rows rise into place.
+  // A new tab or filter lets the rows rise into place. A layout effect, so they never paint in full first.
   const { move, rise } = useMove();
   const settled = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (settled.current) rise();
     settled.current = true;
   }, [pot, todayType, filter, rise]);

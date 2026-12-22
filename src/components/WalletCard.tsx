@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, ThemeProvider } from 'react-native-paper';
@@ -34,7 +34,8 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
   const { dark, font } = theme;
   const hero = useMemo(() => heroTheme(theme), [theme]);
   const [open, setOpen] = useState<Record<Pot, boolean>>({ cash: false, online: false });
-  const toggle = (p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); };
+  // Stable, so opening one card doesn't re-render the other (PotCard is memoized).
+  const toggle = useCallback((p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); }, []);
   const shadow = depth(dark);
   // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; `fit` covers large system fonts.
   const long = formatINR(Math.abs(balance)).length > 10;

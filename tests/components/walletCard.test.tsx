@@ -8,7 +8,8 @@ import '../../src/i18n';
 import { HERO_EXPENSE, WALLET } from '../../src/theme/tokens';
 
 jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+const mockIcon = jest.fn();
+jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ name }: { name: string }) => { mockIcon(name); return null; });
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
 jest.mock('react-native-paper', () => ({ Text: jest.requireActual('react-native').Text, ThemeProvider: ({ children }: { children: React.ReactNode }) => children }));
@@ -42,6 +43,14 @@ test('Cash and Online open and close on their own, and both can be open', async 
   expect(state()).toEqual([true, true]);
   await r.press(/^Cash/);
   expect(state()).toEqual([false, true]);
+});
+
+test('opening one card does not re-render the other', async () => {
+  const r = await render(<WalletCard balance={-2300} pots={pots} />);
+  mockIcon.mockClear();
+  await r.press(/^Cash/);
+  expect(mockIcon).toHaveBeenCalledWith('cash');
+  expect(mockIcon).not.toHaveBeenCalledWith('bank');
 });
 
 test('each card always speaks its balance, In and Out, even while closed', async () => {

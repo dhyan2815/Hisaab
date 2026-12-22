@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { EASE, GLIDE_PX, MOTION, RISE, useMotion } from './motion';
+import { EASE, GLIDE_PX, MOTION, RISE, ROW_RISE, useMotion } from './motion';
 
 /** One change on a page: a new `id` replays the move, starting `x` / `y` px away. */
 export type Move = { id: number; x: number; y: number };
@@ -26,7 +26,7 @@ export function Shift({ move, step = 0, scale = 1, style, children }: {
     seen.current = move.id;
     if (reduce) return;
     p.value = 0;
-    p.value = withDelay(Math.min(step, 5) * 30, withTiming(1, { duration: MOTION.base, easing: EASE }));
+    p.value = withDelay(Math.min(step, ROW_RISE.steps - 1) * ROW_RISE.stagger, withTiming(1, { duration: MOTION.base, easing: EASE }));
     return () => { cancelAnimation(p); p.value = 1; };
   }, [move.id, reduce, step, p]);
   const x = move.x * scale;

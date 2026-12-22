@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -23,7 +23,8 @@ export function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: 
   const { colors, font } = useT();
   const { move, rise } = useMove();
   const first = useRef(true);
-  useEffect(() => {
+  // A layout effect, so new amounts never paint in full before they fade in.
+  useLayoutEffect(() => {
     if (first.current) first.current = false;
     else rise();
   }, [inRupees, outRupees, rise]);
