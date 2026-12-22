@@ -5,8 +5,15 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Changed
+- Home: the balance is now a wallet. Cash and Online are two cards tucked into a deep indigo pocket with the total; tap a card to see its all-time In and Out. Each card opens on its own.
+- Home: Today shows the net beside the title and one bar of money in against money out, in place of the three boxes. Tapping In or Out still filters the list.
+- Home, Calendar and Reports: new All / Cash / Online tabs with icons. They stay at the top as you scroll, and don't affect the wallet cards.
+- Calendar: the month grid sits on a card like the report sections. On Calendar and Reports the month name is closer to the tabs.
+- Softer shadows in both themes, and smoother motion when you switch tabs, months and cards. Reduce-motion turns the motion off.
+
 ### Fixed
-- Home: the Cash and Online rows no longer run into each other when the totals are large. Each pot now shows its name and balance, a thin in/out meter, then ↑ In and ↓ Out on their own line, in English and Gujarati and at large font sizes (#78).
+- Home: Cash and Online amounts no longer run into each other when the totals are large, in English and Gujarati and at large font sizes (#78).
 
 ## [1.2.0] - 2026-12-20
 

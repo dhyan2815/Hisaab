@@ -6,6 +6,7 @@ import type { EntryType } from '../../db/schema';
 import type { categoryBreakdown } from '../../domain/reports';
 import { formatINR, formatINRWhole } from '../../lib/money';
 import { useT } from '../../theme/theme';
+import { depth } from '../../ui/depth';
 import { MOTION, useMotion } from '../../ui/motion';
 
 type Slice = ReturnType<typeof categoryBreakdown>[number];
@@ -13,7 +14,7 @@ type Slice = ReturnType<typeof categoryBreakdown>[number];
 /** Category donut + legend for expense (default) or income (#40). Slices and legend rows both call onSelect. */
 export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slice[]; onSelect?: (categoryId: string) => void; type?: EntryType }) {
   const { t } = useTranslation();
-  const { colors, font } = useT();
+  const { colors, font, dark } = useT();
   const { duration, reduce } = useMotion();
   const total = rows.reduce((s, r) => s + r.rupees, 0);
 
@@ -21,6 +22,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
 
   return (
     <View style={styles.wrap}>
+      <View style={[styles.pie, { boxShadow: depth(dark).chart }]}>
       <PieChart
         donut
         radius={90}
@@ -36,6 +38,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
           </View>
         )}
       />
+      </View>
       <View style={styles.legend}>
         {rows.map((r) => (
           <TouchableRipple key={r.categoryId} onPress={() => onSelect?.(r.categoryId)} style={[styles.row, { borderBottomColor: colors.hairline }]}>
@@ -54,6 +57,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
+  pie: { borderRadius: 90 },
   center: { alignItems: 'center' },
   legend: { alignSelf: 'stretch' },
   row: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },

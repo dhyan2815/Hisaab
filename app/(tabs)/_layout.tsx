@@ -6,6 +6,7 @@ import { BackHandler, Platform, StyleSheet, ToastAndroid, View } from 'react-nat
 import { IconButton, Text } from 'react-native-paper';
 import { useNeedsOnboarding } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
+import { depth } from '../../src/ui/depth';
 import { headerOptions } from '../../src/ui/header';
 import { useMotion } from '../../src/ui/motion';
 import { TabPill } from '../../src/ui/TabPill';
@@ -94,7 +95,7 @@ export default function TabLayout() {
         // Screens now shrink above the keyboard; keep the tab bar out of the way while typing.
         tabBarHideOnKeyboard: true,
         ...pageTransition(reduce),
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0 },
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0, boxShadow: depth(theme.dark).menu },
       }}
     >
       <Tabs.Screen name="index" options={tab('index', 'home-outline', t('tabs.home'))} />

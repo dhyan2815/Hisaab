@@ -1,4 +1,4 @@
-import { buildTheme } from '../../src/theme/theme';
+import { buildTheme, heroTheme } from '../../src/theme/theme';
 
 test('money colours come from the Midnight Ledger palette', () => {
   expect(buildTheme(false).colors).toMatchObject({ expense: '#D21C45', income: '#00774B', background: '#F4F5F7' });
@@ -10,6 +10,15 @@ test('text font follows the language, amounts stay Inter Tight', () => {
   expect(gu.fonts.bodyLarge.fontFamily).toBe('MuktaVaani_400Regular');
   expect(gu.font.num.semibold).toBe('InterTight_600SemiBold');
   expect(buildTheme(true, 'en').fonts.titleMedium.fontFamily).toBe('InterTight_600SemiBold');
+});
+
+test('Home wallet pocket: indigo in both themes, light text, soft red for expense', () => {
+  // `onSurface` is what Paper's Text uses when no colour is given.
+  const inside = { ink: '#F2F4F8', onSurface: '#F2F4F8', muted: '#C9D0FF', income: '#3EE6A0', expense: '#FF8AA0' };
+  // `ground` is the pocket itself.
+  expect(heroTheme(buildTheme(true)).colors).toMatchObject({ ...inside, ground: '#1B2050' });
+  expect(heroTheme(buildTheme(false)).colors).toMatchObject({ ...inside, ground: '#101C8C' });
+  expect(heroTheme(buildTheme(true, 'gu')).font.semibold).toBe('MuktaVaani_600SemiBold');
 });
 
 import { avatarColors } from '../../src/ui/avatar';

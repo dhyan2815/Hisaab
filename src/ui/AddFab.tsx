@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
+import { depth } from './depth';
 import { haptic } from './haptics';
 import { MOTION, useMotion } from './motion';
 
@@ -26,7 +27,7 @@ export function AddFab({ label, onPress, bottom = 16 }: { label: string; onPress
         }}
         onPressOut={() => press(1)}
         onPress={onPress}
-        style={[styles.fab, { backgroundColor: colors.fab, shadowColor: dark ? colors.primary : '#0B0D12' }]}
+        style={[styles.fab, { backgroundColor: colors.fab, boxShadow: depth(dark).float }]}
       >
         <MaterialCommunityIcons name="plus" size={26} color={colors.onFab} />
         <Text style={[styles.label, { color: colors.onFab, fontFamily: font.bold }]}>{label}</Text>
@@ -40,7 +41,6 @@ const styles = StyleSheet.create({
   fab: {
     minWidth: 140, height: 56, paddingHorizontal: 24, borderRadius: RADIUS.fab,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    elevation: 8, shadowOpacity: 0.45, shadowRadius: 15, shadowOffset: { width: 0, height: 12 },
   },
   label: { fontSize: 16 },
 });

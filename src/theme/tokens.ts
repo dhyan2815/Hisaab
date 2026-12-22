@@ -60,6 +60,28 @@ export const PALETTE = {
   },
 } as const;
 
+/** Expense on Home's indigo balance card, in both themes: the usual red is too deep to read there. */
+export const HERO_EXPENSE = '#FF8AA0';
+
+/** Home's wallet, the same in both themes except the pocket's glow. Green and red only ever sit on `strip` or `pill`. */
+export const WALLET = {
+  online: ['#8C9BFF', '#A3AFFF'],
+  cash: ['#C9D0FF', '#E3E7FF'],
+  ink: '#0A0D2E',
+  strip: 'rgba(255,255,255,0.9)',
+  income: '#00774B',
+  expense: '#D21C45',
+  zero: '#545B6A',
+  pill: '#1B2050',
+  glow: { dark: '#2A3180', light: '#1F2DB4' },
+} as const;
+
+/** The Today bar's two gradients. */
+export const FLOW = {
+  dark: { income: ['#1FBF83', '#3EE6A0'], expense: ['#FF8AA0', '#FF5C7A'] },
+  light: { income: ['#00774B', '#0A9A64'], expense: ['#E5476A', '#D21C45'] },
+} as const;
+
 export type Palette = { [K in keyof (typeof PALETTE)['dark']]: string };
 
 /** Corner radii (dp). Chips and the FAB are pills. */
