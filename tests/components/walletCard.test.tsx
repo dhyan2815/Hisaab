@@ -72,6 +72,17 @@ test('an overdrawn card shows its amount in soft red on a pill that sizes to the
   expect(flat(pill[0])).not.toHaveProperty('flexBasis');
 });
 
+test('an overdrawn total shows a minus like the cards do, and is spoken with it once', async () => {
+  const total = (nodes: Node[]) => nodes.find((n) => n.type === 'Text' && /1,156|2,300/.test(JSON.stringify(n.children)))!;
+  const textOf = (n: Node): string => (n.children ?? []).map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
+  const over = total((await render(<WalletCard balance={-2300} pots={null} />)).nodes());
+  expect(textOf(over)).toBe('−₹2,300');
+  expect(over.props.accessibilityLabel).toBe('minus ₹2,300');
+  const fine = total((await render(<WalletCard balance={1156} pots={null} />)).nodes());
+  expect(textOf(fine)).toBe('₹1,156');
+  expect(fine.props.accessibilityLabel).toBeUndefined();
+});
+
 test('Cash and Online tracking off: only the total', async () => {
   const labels = (await render(<WalletCard balance={500} pots={null} />)).nodes().map((n) => n.props.accessibilityLabel ?? '');
   expect(labels.some((l) => /^(Cash|Online)/.test(l))).toBe(false);

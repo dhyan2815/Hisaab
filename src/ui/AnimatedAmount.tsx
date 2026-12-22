@@ -11,7 +11,7 @@ type Props = { rupees: number; type?: 'expense' | 'income'; style?: TextStyle; p
  * TextInput through Reanimated, but on Android (New Architecture) that animated `text` prop did not apply,
  * and TextInput ignores defaultValue after mount, so the balance stayed stale until a remount.
  * A negative amount (overdrawn balance) shows unsigned in the expense colour; the colour carries the sign,
- * and screen readers still hear "minus".
+ * and screen readers still hear "minus". Pass `prefix="−"` where the sign should show too (Home's wallet).
  * ponytail: no tween; bring one back only if it renders through <Text> and is verified on an Android device.
  */
 export function AnimatedAmount({ rupees, type, style, prefix = '', fit }: Props) {
@@ -26,7 +26,7 @@ export function AnimatedAmount({ rupees, type, style, prefix = '', fit }: Props)
   // would reset the colour and font it inherits here.
   const tight = (style?.letterSpacing ?? 0) < 0;
   return (
-    <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} accessibilityLabel={negative ? t('common.minus', { amount: text }) : undefined} style={[styles.text, { color, fontFamily: font.num.semibold }, style]}>
+    <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} accessibilityLabel={negative ? t('common.minus', { amount }) : undefined} style={[styles.text, { color, fontFamily: font.num.semibold }, style]}>
       {tight ? <>{prefix}<RNText style={styles.sign}>{amount[0]}</RNText>{amount.slice(1)}</> : text}
     </Text>
   );

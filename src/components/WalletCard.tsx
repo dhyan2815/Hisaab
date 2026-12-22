@@ -50,8 +50,8 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
             <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, hero.colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={StyleSheet.absoluteFill} />
             <Text accessibilityElementsHidden importantForAccessibility="no" allowFontScaling={false} style={[styles.mark, { color: hero.colors.muted, fontFamily: font.num.bold }]}>₹</Text>
             <Text style={{ color: hero.colors.muted, fontFamily: font.medium, fontSize: 14 }}>{t('home.balance')}</Text>
-            {/* Overdraft shows unsigned in the soft red (AnimatedAmount handles negatives). */}
-            <AnimatedAmount fit rupees={balance} style={long ? styles.totalLong : styles.total} />
+            {/* Overdrawn: soft red with a minus, matching the cards above. */}
+            <AnimatedAmount fit rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
           </View>
         </View>
       </ThemeProvider>
