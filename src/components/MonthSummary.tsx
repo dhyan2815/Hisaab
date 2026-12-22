@@ -6,6 +6,7 @@ import type { Money } from '../domain/reports';
 import { formatINRWhole } from '../lib/money';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
+import { depth } from '../ui/depth';
 
 const ALIGN = ['flex-start', 'center', 'flex-end'] as const;
 
@@ -16,7 +17,7 @@ const ALIGN = ['flex-start', 'center', 'flex-end'] as const;
  */
 export const MonthSummary = memo(function MonthSummary({ money, balance }: { money: Money; balance: number | null }) {
   const { t } = useTranslation();
-  const { colors, font } = useT();
+  const { colors, font, dark } = useT();
   // [label, shown value, colour, spoken value]
   const cells: [string, string, string, string][] = [
     [t('reports.earned'), formatINRWhole(money.inRupees), colors.income, formatINRWhole(money.inRupees)],
@@ -28,7 +29,7 @@ export const MonthSummary = memo(function MonthSummary({ money, balance }: { mon
     cells.push([t('reports.balance'), v, balance < 0 ? colors.expense : colors.ink, balance < 0 ? t('common.minus', { amount: v }) : v]);
   }
   return (
-    <View style={[styles.strip, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
+    <View style={[styles.strip, { backgroundColor: colors.surface, borderColor: colors.hairline, boxShadow: depth(dark).rest }]}>
       {cells.map(([label, value, color, spoken], i) => {
         const align = i === 0 ? ALIGN[0] : i === cells.length - 1 ? ALIGN[2] : ALIGN[1];
         return (

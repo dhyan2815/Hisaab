@@ -100,8 +100,8 @@ export function buildTheme(dark: boolean, lang: Lang = 'en'): AppTheme {
 }
 
 /**
- * Colours inside Home's balance card: deep indigo with light text in both themes. Provide it around the card
- * so amounts and meters pick it up through useT(). `ground` is the card's own background.
+ * Colours inside the wallet's pocket on Home: deep indigo with light text in both themes. Provide it around the
+ * pocket so the total picks it up through useT(). `ground` is the pocket's own background.
  */
 export function heroTheme(theme: AppTheme): AppTheme {
   const { ink, income, onPrimaryContainer: muted } = PALETTE.dark;

@@ -12,7 +12,8 @@ import { EntryRow } from '../../src/components/EntryRow';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
-import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import type { PotChoice } from '../../src/components/PotFilter';
+import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import type { Entry } from '../../src/db/schema';
 import { dayRows, groupRows, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
@@ -34,6 +35,8 @@ import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
 import { Rise } from '../../src/ui/Rise';
+import { Shift, useMove } from '../../src/ui/Shift';
+import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** Heat steps: expense blended into the surface by spend relative to the month's top day. */
@@ -79,6 +82,12 @@ export default function CalendarScreen() {
     return groupRows(dayRows(shown), expanded);
   }, [entries, expanded, cut]);
   const { duration, reduce } = useMotion();
+  // The month slides the way it was turned; a new tab lets the content rise.
+  const { move, turn, rise } = useMove();
+  const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
+  const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
+  const scrollTo = useCallback((offset: number) => listRef.current?.scrollToOffset({ offset, animated: !reduce }), [reduce]);
+  const { floating, onScroll, onLayout: onTabsLayout, settle } = useFloatingTabs(scrollTo);
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
@@ -87,10 +96,10 @@ export default function CalendarScreen() {
 
   const header = (
     <View>
-      <MonthPicker month={month} onChange={setMonth} />
-      {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
-      <MonthSummary money={total} balance={balance} />
-      <View style={styles.gridWrap}>
+      <MonthPicker month={month} onChange={changeMonth} />
+      {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
+      <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
+      <Shift move={move} step={1} style={styles.gridWrap}>
         <View style={styles.grid}>
           {WEEKDAYS.map((d) => (
             <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
@@ -107,7 +116,7 @@ export default function CalendarScreen() {
           ))}
           <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
         </View>
-      </View>
+      </Shift>
     </View>
   );
 
@@ -126,6 +135,8 @@ export default function CalendarScreen() {
           data={rows}
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.body}
           ListHeaderComponent={<Rise>{header}</Rise>}
           ListFooterComponent={entries.length >= PAGE ? (
@@ -147,8 +158,8 @@ export default function CalendarScreen() {
             </View>
           ) : null}
           ListEmptyComponent={<LedgerEmpty title={t('calendar.empty')} />}
-          renderItem={({ item }) =>
-            item.kind === 'day' ? (
+          renderItem={({ item, index }) => (
+            <Shift move={move} step={index}>{item.kind === 'day' ? (
               <DayHeader label={dayLabel(item.date)} net={item.net} />
             ) : item.kind === 'group' ? (
               <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
@@ -159,10 +170,11 @@ export default function CalendarScreen() {
               </Animated.View>
             ) : (
               <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
-            )
-          }
+            )}</Shift>
+          )}
         />
       )}
+      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={(p) => { changePot(p); settle(); }} />}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
   );
@@ -185,7 +197,7 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
         accessibilityLabel={isToday ? t('calendar.todayLabel', { date }) : date}
         style={[
           styles.dayCell,
-          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1 },
+          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1, boxShadow: isToday ? `0 3px 10px ${colors.primary}4D` : undefined },
           isFuture && styles.future,
         ]}
       >
@@ -205,6 +217,7 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { paddingBottom: 96 },
+  tabs: { marginHorizontal: 20, marginBottom: 6 },
   gridWrap: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6, fontSize: 12 },

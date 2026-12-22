@@ -94,7 +94,7 @@ export default function TabLayout() {
         // Screens now shrink above the keyboard; keep the tab bar out of the way while typing.
         tabBarHideOnKeyboard: true,
         ...pageTransition(reduce),
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0 },
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0, boxShadow: '0 -4px 16px rgba(7,8,11,0.06)' },
       }}
     >
       <Tabs.Screen name="index" options={tab('index', 'home-outline', t('tabs.home'))} />

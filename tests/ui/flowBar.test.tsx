@@ -4,47 +4,38 @@ import { FlowBar } from '../../src/ui/FlowBar';
 import { MOTION } from '../../src/ui/motion';
 
 let mockReduce = false;
-const mockTiming = jest.fn((v: number, _cfg?: unknown) => v);
+const mockTiming = jest.fn();
+jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock({ reduce: () => mockReduce, onTiming: (to: number, cfg: unknown) => mockTiming(to, cfg) }));
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
+jest.mock('../../src/theme/theme', () => ({ useT: () => ({ dark: false, colors: { container2: 'grey' } }) }));
 
-jest.mock('react-native-reanimated', () => {
-  const { View } = jest.requireActual('react-native');
-  return {
-    __esModule: true,
-    default: { View },
-    useReducedMotion: () => mockReduce,
-    useSharedValue: (value: number) => ({ value }),
-    useAnimatedStyle: (f: () => object) => f(),
-    withTiming: (v: number, cfg: { duration: number }) => mockTiming(v, cfg),
-    cancelAnimation: () => {},
-    Easing: { bezier: () => (t: number) => t },
-  };
-});
-jest.mock('../../src/theme/theme', () => ({
-  useT: () => ({ colors: { expense: 'red', income: 'green', ground: 'black' } }),
-}));
-
+const render = async (el: React.ReactElement) => {
+  const r = createRoot();
+  await act(async () => { r.render(el); });
+  return r;
+};
 const json = (r: ReturnType<typeof createRoot>) => JSON.stringify(r.container.toJSON());
 
 beforeEach(() => { mockReduce = false; mockTiming.mockClear(); });
 
-test('grows to the share over MOTION.slow and is hidden from screen readers', async () => {
-  const r = createRoot();
-  await act(async () => { r.render(<FlowBar share={58} />); });
+test('grows to the share over MOTION.slow, follows a new one, and is hidden from screen readers', async () => {
+  const r = await render(<FlowBar share={58} />);
   expect(mockTiming).toHaveBeenCalledWith(58, expect.objectContaining({ duration: MOTION.slow }));
   expect(json(r)).toContain('no-hide-descendants');
+  await act(async () => { r.render(<FlowBar share={70} />); });
+  expect(mockTiming).toHaveBeenCalledWith(70, expect.anything());
 });
 
-test('follows a new share', async () => {
-  const r = createRoot();
-  await act(async () => { r.render(<FlowBar share={40} />); });
-  await act(async () => { r.render(<FlowBar share={70} />); });
-  expect(mockTiming).toHaveBeenLastCalledWith(70, expect.anything());
+test('nothing moved: only the grey track, no green or red', async () => {
+  const out = json(await render(<FlowBar share={null} />));
+  expect(out).toContain('grey');
+  expect(out).not.toContain('flexGrow');
 });
 
 test('reduce motion: shows the final width at once, with no tween', async () => {
   mockReduce = true;
-  const r = createRoot();
-  await act(async () => { r.render(<FlowBar share={58} />); });
+  const out = json(await render(<FlowBar share={58} />));
   expect(mockTiming).not.toHaveBeenCalled();
-  expect(json(r)).toContain('58%');
+  expect(out).toContain('"flexGrow":58');
+  expect(out).toContain('"flexGrow":42');
 });

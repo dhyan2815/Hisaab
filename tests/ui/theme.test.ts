@@ -12,10 +12,10 @@ test('text font follows the language, amounts stay Inter Tight', () => {
   expect(buildTheme(true, 'en').fonts.titleMedium.fontFamily).toBe('InterTight_600SemiBold');
 });
 
-test('Home balance card: indigo in both themes, light text, soft red for expense', () => {
+test('Home wallet pocket: indigo in both themes, light text, soft red for expense', () => {
   // `onSurface` is what Paper's Text uses when no colour is given.
   const inside = { ink: '#F2F4F8', onSurface: '#F2F4F8', muted: '#C9D0FF', income: '#3EE6A0', expense: '#FF8AA0' };
-  // `ground` is the card itself: FlowBar draws its divider in it.
+  // `ground` is the pocket itself.
   expect(heroTheme(buildTheme(true)).colors).toMatchObject({ ...inside, ground: '#1B2050' });
   expect(heroTheme(buildTheme(false)).colors).toMatchObject({ ...inside, ground: '#101C8C' });
   expect(heroTheme(buildTheme(true, 'gu')).font.semibold).toBe('MuktaVaani_600SemiBold');

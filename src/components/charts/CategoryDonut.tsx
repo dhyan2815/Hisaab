@@ -21,6 +21,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
 
   return (
     <View style={styles.wrap}>
+      <View style={styles.pie}>
       <PieChart
         donut
         radius={90}
@@ -36,6 +37,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
           </View>
         )}
       />
+      </View>
       <View style={styles.legend}>
         {rows.map((r) => (
           <TouchableRipple key={r.categoryId} onPress={() => onSelect?.(r.categoryId)} style={[styles.row, { borderBottomColor: colors.hairline }]}>
@@ -54,6 +56,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
+  pie: { borderRadius: 90, boxShadow: '0 4px 12px rgba(7,8,11,0.18)' },
   center: { alignItems: 'center' },
   legend: { alignSelf: 'stretch' },
   row: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
