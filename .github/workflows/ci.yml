@@ -1,0 +1,52 @@
+name: CI
+
+# Tests and typecheck for the app and the server, on every push to a pull request.
+on:
+  pull_request:
+    branches: [DEV, main]
+
+permissions:
+  contents: read
+
+# A new push cancels the run for the older commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # No package here needs its install script: better-sqlite3 ships its binaries.
+      - run: npm ci --ignore-scripts
+      # tests/server imports the server's code, which needs its own packages.
+      - run: npm ci --ignore-scripts --prefix server
+      - run: npx jest
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix server
+      - run: npx tsc --noEmit
+      # Runs even if the app's typecheck failed, so one run shows every error.
+      - if: ${{ !cancelled() }}
+        run: npm run typecheck --prefix server
