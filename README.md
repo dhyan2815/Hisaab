@@ -30,6 +30,7 @@ Expo (React Native, TypeScript), Expo Router, SQLite + Drizzle, Vercel + Neon, r
 npm install
 npx expo start              # dev server
 npx expo run:android        # development build on device/emulator (not Expo Go)
+npm run preview             # phone-sized browser window, live edits, no build; cloud backup off
 ```
 
 Checks:
