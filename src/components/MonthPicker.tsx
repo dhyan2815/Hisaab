@@ -10,7 +10,7 @@ export function MonthPicker({ month, onChange }: { month: string; onChange: (m: 
   const { t } = useTranslation();
   const { colors, font } = useT();
   return (
-    <View style={styles.row}>
+    <View pointerEvents="box-none" style={styles.row}>
       <IconButton icon="chevron-left" iconColor={colors.ink} accessibilityLabel={t('calendar.prevMonth')} onPress={() => onChange(prevMonth(month))} />
       <Text accessibilityLiveRegion="polite" style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 18 }}>{monthLabel(month)}</Text>
       <IconButton icon="chevron-right" iconColor={colors.ink} accessibilityLabel={t('calendar.nextMonth')} onPress={() => onChange(nextMonth(month))} />

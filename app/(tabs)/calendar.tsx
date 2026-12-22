@@ -3,7 +3,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
@@ -28,7 +28,9 @@ import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
+import { RADIUS } from '../../src/theme/tokens';
 import { AddFab } from '../../src/ui/AddFab';
+import { depth } from '../../src/ui/depth';
 import { haptic } from '../../src/ui/haptics';
 import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
@@ -43,10 +45,16 @@ const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
 const CELL_RADIUS = 16;
 const PAGE = 15;
+/**
+ * How far the month row overlaps the tabs so 5 dp is left between the month's name and the tab words. The two rows
+ * are 52 and 44 tall with their text centred; bigger system fonts fill that space, so the overlap shrinks with them.
+ */
+const monthTuck = (fontScale: number) => Math.min(0, 11 * fontScale + 8.5 * Math.min(fontScale, 1.4) + 5 - (52 + 44) / 2);
 
 export default function CalendarScreen() {
   const { t } = useTranslation();
-  const { colors, font } = useT();
+  const { colors, font, dark } = useT();
+  const { fontScale } = useWindowDimensions();
   const { openAddSheet } = useAddSheet();
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
@@ -96,10 +104,11 @@ export default function CalendarScreen() {
 
   const header = (
     <View>
-      <MonthPicker month={month} onChange={changeMonth} />
+      {/* Tucked into the tabs row, and drawn over it so the arrows keep their whole tap area. */}
+      <View pointerEvents="box-none" style={potsOn && [styles.monthOverTabs, { marginBottom: monthTuck(fontScale) }]}><MonthPicker month={month} onChange={changeMonth} /></View>
       {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
       <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
-      <Shift move={move} step={1} style={styles.gridWrap}>
+      <Shift move={move} step={1} style={[styles.gridCard, { backgroundColor: colors.surface, borderColor: colors.hairline, boxShadow: depth(dark).rest }]}>
         <View style={styles.grid}>
           {WEEKDAYS.map((d) => (
             <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
@@ -217,15 +226,16 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { paddingBottom: 96 },
+  monthOverTabs: { zIndex: 1 },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
-  gridWrap: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
+  gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 14, borderRadius: RADIUS.card, borderWidth: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
   cell: { width: `${100 / 7}%`, height: 62, padding: 2 },
   dayCell: { flex: 1, borderRadius: CELL_RADIUS },
-  dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 6, paddingRight: 4 },
+  dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 5, paddingRight: 3 },
   future: { opacity: 0.45 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10, marginRight: 6 },
   legendText: { fontSize: 12 },
   swatch: { width: 18, height: 12, borderRadius: 4, borderWidth: 1 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
