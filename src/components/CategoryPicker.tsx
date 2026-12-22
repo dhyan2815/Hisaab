@@ -1,11 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {
-  BottomSheetBackdrop, BottomSheetFlashList, BottomSheetModal, BottomSheetTextInput,
+  BottomSheetBackdrop, BottomSheetFlashList, BottomSheetFlatList, BottomSheetModal, BottomSheetTextInput,
   useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { IconButton, Text, TouchableRipple } from 'react-native-paper';
 import type { Category, PaymentMode } from '../db/schema';
 import { presetName } from '../i18n';
@@ -19,6 +19,9 @@ import { SHEET_SNAP, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 type Item = Category | PaymentMode;
+
+// The library's web BottomSheetFlashList renders nothing, so the browser preview uses its FlatList.
+const SheetList = (Platform.OS === 'web' ? BottomSheetFlatList : BottomSheetFlashList) as typeof BottomSheetFlashList;
 
 /**
  * Picker sheet stacked over the Add sheet: every visible category of the type (searchable), or with
@@ -70,7 +73,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
           />
         </View>}
       </View>
-      <BottomSheetFlashList
+      <SheetList
         data={shown}
         keyExtractor={(c: Item) => c.id}
         keyboardShouldPersistTaps="handled"
