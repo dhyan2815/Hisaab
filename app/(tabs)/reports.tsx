@@ -93,7 +93,7 @@ export default function ReportsScreen() {
       />
       {skeleton ? <Skeleton rows={5} /> : (
         <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.body}>
-          <MonthPicker month={month} onChange={changeMonth} />
+          <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
           {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
           <Rise>
             <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
