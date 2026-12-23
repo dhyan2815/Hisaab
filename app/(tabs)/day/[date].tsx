@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   listPad: { paddingBottom: 104 },
   card: { marginHorizontal: 16, marginTop: 4, marginBottom: 10, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: RADIUS.card, borderWidth: 1 },
-  total: { flex: 1, gap: 6 },
+  total: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, gap: 6 },
   right: { alignItems: 'flex-end' },
   label: { fontSize: 13 },
   amount: { fontSize: 22 },

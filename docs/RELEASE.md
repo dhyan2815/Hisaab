@@ -57,7 +57,10 @@ iOS needs the Apple Developer Program for a device build.
    (`expo.version`) together. `tests/lib/version.test.ts` fails if they drift.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a dated `[X.Y.Z]` heading, add the compare
    link at the bottom, and update the status line in `README.md`.
-3. Open the release PR to `main`; after it is merged, build the exact merge commit.
+3. Open the release PR `DEV` → `main`. After it is merged, everything ships from that merge commit:
+   if `server/` changed, deploy it first (see Server deploys), then build the same hash in EAS.
+   Exception: a server change that removes something installed apps still use waits until those builds
+   are gone (see Backend compatibility).
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
@@ -75,6 +78,47 @@ every sync failed with HTTP 400 (`unknown table transfers`) until the app was up
 - If the app must go second, make the server ignore the removed table (empty pull, no-op push)
   until old builds are gone.
 - After any server deploy, smoke-test with the previous production build: push and pull must return 200.
+
+## Server deploys (Vercel)
+
+The Vercel project `hisaab-api` is deliberately not connected to GitHub: pushing or merging to `main`
+does not deploy it. Deploy by hand, from `main`, after merging the release PR.
+
+Once per clone, link `server/` to the project. `.vercel/` is gitignored, so in an unlinked clone the
+deploy command offers to set up a project, and accepting the defaults can create a new one that the app
+never calls:
+
+```sh
+cd server && npx vercel link --project hisaab-api
+```
+
+Then, for each deploy, from the repo root:
+
+```sh
+git switch main && git pull --ff-only
+git status --short          # must print nothing: the CLI uploads the files on disk, not a commit
+cd server && npx vercel --prod
+```
+
+Run both `vercel` commands inside `server/`: the project's Root Directory setting is `.`, so the folder
+you run them from is what gets deployed.
+
+To see whether `server/` changed: `git diff --stat <last-deployed> main -- server`, where
+`<last-deployed>` is the commit the live server was deployed from. Use a release tag only if the server
+was deployed from that release; tags are optional, so the latest one may be older or newer than the live
+server.
+
+- The live API changes at once, before any phone has the new app. The server change must work with
+  the app version people already have (see above).
+- Migrations are not automatic. Run one that adds something before the deploy; run one that drops
+  something only after the old builds are gone. From `server/`:
+  `node --env-file=<pulled env> scripts/migrate.mjs migrations/NNN_name.sql`. Always pass the file:
+  without it the script applies `schema.sql`, which is for an empty database.
+- To undo a bad deploy, use Instant Rollback in the Vercel dashboard. On the Hobby plan it only goes
+  back to the previous production deployment, and it does not undo a database migration.
+- After a rollback, Vercel stops giving the production domain to new deployments, so the fixed
+  `npx vercel --prod` may not go live by itself. Undo the rollback in the dashboard, or run
+  `npx vercel promote <url>` with the fixed deployment's URL, then check that the live API has the fix.
 
 ## Before merging the release PR
 

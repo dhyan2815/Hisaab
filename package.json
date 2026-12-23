@@ -1,6 +1,6 @@
 {
   "name": "hisaab",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "main": "index.ts",
   "engines": { "node": ">=24 <25" },
   "dependencies": {
@@ -79,6 +79,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "preview": "node scripts/preview.js",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },

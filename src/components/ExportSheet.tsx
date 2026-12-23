@@ -6,7 +6,8 @@ import { forwardRef, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
-import { useBottomInset } from '../ui/useBottomInset';
+import { FitText } from '../ui/FitText';
+import { SHEET_SNAP, sheetBodyPadding, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
 import type { Category, Entry } from '../db/schema';
 import { filterTotal } from '../domain/reports';
 import { activeCategories, filterByCategories } from '../export/filter';
@@ -33,7 +34,7 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { duration } = useMotion();
-  const bottom = useBottomInset();
+  const { topInset, bottom } = useSheetFrame();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [open, setOpen] = useState(false);
   const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });
@@ -86,13 +87,13 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
   );
   const footer = (p: BottomSheetFooterProps) => (
     <BottomSheetFooter {...p}>
-      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.hairline, paddingBottom: bottom + 12 }]}>
+      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.hairline, paddingBottom: sheetFooterPadding(bottom) }]}>
         <View style={styles.sum}>
           <Text style={{ flex: 1, color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>
             {`${count ? t('export.selected', { count }) : t('export.allCategories')} · ${t('search.count', { count: kept.length })}`}
           </Text>
-          <Text style={{ color: colors.income, fontFamily: font.num.semibold, fontSize: 13 }}>{`+${formatINR(total.inRupees)}`}</Text>
-          <Text style={{ color: colors.expense, fontFamily: font.num.semibold, fontSize: 13 }}>{`−${formatINR(total.outRupees)}`}</Text>
+          <FitText style={{ flexShrink: 1, color: colors.income, fontFamily: font.num.semibold, fontSize: 13 }}>{`+${formatINR(total.inRupees)}`}</FitText>
+          <FitText style={{ flexShrink: 1, color: colors.expense, fontFamily: font.num.semibold, fontSize: 13 }}>{`−${formatINR(total.outRupees)}`}</FitText>
         </View>
         <ActionButton onPress={() => { dismiss(); onExport(selected); }}>{actionLabel}</ActionButton>
       </View>
@@ -102,7 +103,8 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
   return (
     <BottomSheetModal
       ref={ref}
-      snapPoints={['85%']}
+      snapPoints={[SHEET_SNAP.export]}
+      topInset={topInset}
       enableDynamicSizing={false}
       enablePanDownToClose
       animationConfigs={animationConfigs}
@@ -115,7 +117,7 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
       onChange={(i) => setOpen(i >= 0)}
       onDismiss={() => { setOpen(false); setSelected(new Set()); }}
     >
-      <BottomSheetScrollView contentContainerStyle={[styles.body, { paddingBottom: FOOTER_HEIGHT + bottom }]}>
+      <BottomSheetScrollView contentContainerStyle={[styles.body, { paddingBottom: sheetBodyPadding(FOOTER_HEIGHT, bottom) }]}>
         <View style={styles.sectionHead}>
           <Text variant="titleLarge" style={{ flex: 1, color: colors.ink }}>{t('export.sheetTitle')}</Text>
           {count > 0 && <Button compact textColor={colors.primary} onPress={() => setSelected(new Set())}>{t('search.reset')}</Button>}

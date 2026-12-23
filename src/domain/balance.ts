@@ -104,3 +104,13 @@ export function balanceAt(
   }
   return balanceOn(s) ? computeBalance(s.openingBalanceRupees, shown) : null;
 }
+
+/**
+ * Share of money in, as a percent, for Home's Today bar: in / (in + out). null when nothing moved, 0 or 100 when
+ * only one side did; otherwise kept within 4–96 so both colours show. The amounts beside the bar stay exact.
+ */
+export function flowShare(inRupees: number, outRupees: number): number | null {
+  if (!inRupees && !outRupees) return null;
+  if (!inRupees || !outRupees) return inRupees ? 100 : 0;
+  return Math.min(96, Math.max(4, (inRupees / (inRupees + outRupees)) * 100));
+}

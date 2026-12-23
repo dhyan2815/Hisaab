@@ -7,7 +7,8 @@ import { BudgetBar } from '../../src/components/BudgetBar';
 import { CategoryDonut } from '../../src/components/charts/CategoryDonut';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
-import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import type { PotChoice } from '../../src/components/PotFilter';
+import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import type { EntryType } from '../../src/db/schema';
 import { budgetProgress } from '../../src/domain/budgets';
 import { filterToParams } from '../../src/domain/filterParams';
@@ -22,13 +23,16 @@ import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
+import { depth } from '../../src/ui/depth';
 import { Section } from '../../src/ui/Section';
+import { Shift, useMove } from '../../src/ui/Shift';
+import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
 import { Skeleton } from '../../src/ui/Skeleton';
 import { Rise } from '../../src/ui/Rise';
 
 export default function ReportsScreen() {
   const { t } = useTranslation();
-  const { colors, font } = useT();
+  const { colors, font, dark } = useT();
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const potsOn = !!useLiveSettings().potsEnabled;
@@ -42,6 +46,12 @@ export default function ReportsScreen() {
   const cats = useLiveCategoriesWithDeleted();
   const budgets = useLiveBudgets();
   const skeleton = useShowSkeleton();
+  // The month slides the way it was turned; a new tab lets the content rise.
+  const { move, turn, rise } = useMove();
+  const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
+  const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
+  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
+  const raised = { boxShadow: depth(dark).rest };
 
   const { spending, income, budgetRows, total } = useMemo(() => {
     // Cash vs Online (#19) narrows totals and both donuts; budgets stay on every entry.
@@ -78,27 +88,31 @@ export default function ReportsScreen() {
         }}
       />
       {skeleton ? <Skeleton rows={5} /> : (
-        <ScrollView contentContainerStyle={styles.body}>
-          <MonthPicker month={month} onChange={setMonth} />
-          {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
+        <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.body}>
+          <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
+          {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
           <Rise>
-            <MonthSummary money={total} balance={balance} />
+            <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
           </Rise>
 
           <Rise step={1}>
-            <Section title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
-              <CategoryDonut rows={spending} onSelect={openSearch('expense')} />
-            </Section>
+            <Shift move={move} step={1}>
+              <Section style={raised} title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
+                <CategoryDonut rows={spending} onSelect={openSearch('expense')} />
+              </Section>
+            </Shift>
           </Rise>
 
           <Rise step={2}>
-            <Section title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
-              <CategoryDonut rows={income} type="income" onSelect={openSearch('income')} />
-            </Section>
+            <Shift move={move} step={2}>
+              <Section style={raised} title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
+                <CategoryDonut rows={income} type="income" onSelect={openSearch('income')} />
+              </Section>
+            </Shift>
           </Rise>
 
           {budgetRows.length > 0 && (
-            <Section title={t('budgets.title')} right={accessory(t('reports.edit'), () => router.push('/settings/budgets'))}>
+            <Section style={raised} title={t('budgets.title')} right={accessory(t('reports.edit'), () => router.push('/settings/budgets'))}>
               <View style={styles.gap18}>
                 {budgetRows.map((r) => <BudgetBar key={r.id} label={r.label} spentRupees={r.spentRupees} limitRupees={r.limitRupees} />)}
               </View>
@@ -106,6 +120,7 @@ export default function ReportsScreen() {
           )}
         </ScrollView>
       )}
+      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
     </View>
   );
 }
@@ -113,5 +128,6 @@ export default function ReportsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { paddingBottom: 24 },
+  tabs: { marginHorizontal: 20, marginBottom: 6 },
   gap18: { gap: 18 },
 });

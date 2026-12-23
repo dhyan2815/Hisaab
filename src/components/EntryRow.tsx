@@ -8,7 +8,9 @@ import { presetName } from '../i18n';
 import { formatISTTime } from '../lib/dates';
 import { formatSignedINR } from '../lib/money';
 import { useT } from '../theme/theme';
+import Animated from 'react-native-reanimated';
 import { avatarColors } from '../ui/avatar';
+import { usePressScale } from '../ui/usePressScale';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -23,12 +25,13 @@ type Props = {
 export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress }: Props) {
   useTranslation(); // memo skips re-renders on unchanged props; this subscribes the row to language changes
   const { colors, font, dark } = useT();
+  const press = usePressScale();
   const av = avatarColors(category?.color ?? colors.muted, dark);
   // Note truncates on its own; payment mode and time stay fully visible.
   const meta = [mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
   return (
-    <TouchableRipple onPress={onPress && (() => onPress(entry))} style={[styles.row, { borderBottomColor: colors.hairline }]}>
-      <View style={styles.inner}>
+    <TouchableRipple onPress={onPress && (() => onPress(entry))} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={[styles.row, { borderBottomColor: colors.hairline }]}>
+      <Animated.View style={[styles.inner, press.style]}>
         <View style={[styles.avatar, { backgroundColor: av.bg }]}>
           <MaterialCommunityIcons name={(category?.icon ?? 'help') as Icon} size={20} color={av.fg} />
         </View>
@@ -44,7 +47,7 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
         <Text style={[styles.amount, { color: entry.type === 'expense' ? colors.expense : colors.income, fontFamily: font.num.semibold }]}>
           {formatSignedINR(entry.amountRupees, entry.type)}
         </Text>
-      </View>
+      </Animated.View>
     </TouchableRipple>
   );
 });

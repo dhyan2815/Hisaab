@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { memo } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
@@ -16,7 +16,8 @@ export const Pill = memo(function Pill({ label, icon, selected = false, onPress,
   const fg = selected ? colors.onPrimary : colors.ink;
   return (
     <TouchableRipple
-      accessibilityRole="button"
+      // Web renders this role as <button>, which can't hold the ✕ button.
+      accessibilityRole={Platform.OS === 'web' && onClose ? undefined : 'button'}
       accessibilityState={{ selected }}
       borderless
       onPress={onPress}

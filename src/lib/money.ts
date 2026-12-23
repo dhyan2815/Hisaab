@@ -46,6 +46,12 @@ export function formatINRWorklet(rupees: number): string {
 /** 320 → "320": the keypad string for an existing amount. */
 export const rupeesToInput = (rupees: number): string => String(Math.round(rupees));
 
+/** Calendar day cells are too narrow for big amounts: from ₹1 lakh they show whole lakhs or crores. */
+export function shortRupees(rupees: number): { rupees: number; unit: 'lakh' | 'crore' | null; more: boolean } {
+  const [unit, size] = rupees >= 10_000_000 ? (['crore', 10_000_000] as const) : rupees >= 100_000 ? (['lakh', 100_000] as const) : ([null, 1] as const);
+  return { unit, rupees: Math.floor(rupees / size), more: rupees % size > 0 };
+}
+
 /** Compact cells (calendar): same as formatINR now that amounts are whole. */
 export const formatINRWhole = formatINR;
 

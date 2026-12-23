@@ -12,6 +12,7 @@ import { useT } from '../theme/theme';
 import { avatarColors } from '../ui/avatar';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
+import { usePressScale } from '../ui/usePressScale';
 import { EntryRow } from './EntryRow';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
@@ -35,6 +36,7 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { duration } = useMotion();
+  const press = usePressScale();
   const av = avatarColors(category?.color ?? colors.muted, dark);
   const name = category ? presetName('category', category) : '—';
   const count = entries.length;
@@ -51,9 +53,11 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
       accessibilityState={{ expanded }}
       accessibilityLabel={t('home.groupA11y', { name, count, amount, state: t(expanded ? 'home.expanded' : 'home.collapsed') })}
       onPress={() => { haptic('selection'); onToggle(groupKey); }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       style={[styles.row, { borderBottomColor: colors.hairline }]}
     >
-      <View style={styles.inner}>
+      <Animated.View style={[styles.inner, press.style]}>
         <View style={[styles.avatar, { backgroundColor: av.bg }]}>
           <MaterialCommunityIcons name={(category?.icon ?? 'help') as Icon} size={20} color={av.fg} />
           <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
@@ -68,7 +72,7 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
         <Animated.View style={chevron}>
           <MaterialCommunityIcons name="chevron-down" size={20} color={colors.muted} />
         </Animated.View>
-      </View>
+      </Animated.View>
     </TouchableRipple>
   );
 });

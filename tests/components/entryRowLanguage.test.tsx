@@ -4,6 +4,7 @@ import { EntryRow } from '../../src/components/EntryRow';
 import type { Category, Entry } from '../../src/db/schema';
 import i18n from '../../src/i18n';
 
+jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-paper', () => {
   const { Text, View } = jest.requireActual('react-native');

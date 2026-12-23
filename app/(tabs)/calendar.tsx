@@ -12,14 +12,15 @@ import { EntryRow } from '../../src/components/EntryRow';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
-import { PotFilter, type PotChoice } from '../../src/components/PotFilter';
+import type { PotChoice } from '../../src/components/PotFilter';
+import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import type { Entry } from '../../src/db/schema';
 import { dayRows, groupRows, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
 import { addDays, istMonthRange, mondayOffset } from '../../src/lib/dates';
-import { formatINRWhole } from '../../src/lib/money';
+import { formatINRWhole, shortRupees } from '../../src/lib/money';
 import {
   byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
@@ -27,13 +28,18 @@ import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
+import { RADIUS } from '../../src/theme/tokens';
 import { AddFab } from '../../src/ui/AddFab';
+import { depth } from '../../src/ui/depth';
+import { FitText } from '../../src/ui/FitText';
 import { haptic } from '../../src/ui/haptics';
 import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
 import { Rise } from '../../src/ui/Rise';
+import { Shift, useMove } from '../../src/ui/Shift';
+import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** Heat steps: expense blended into the surface by spend relative to the month's top day. */
@@ -43,7 +49,7 @@ const PAGE = 15;
 
 export default function CalendarScreen() {
   const { t } = useTranslation();
-  const { colors, font } = useT();
+  const { colors, font, dark } = useT();
   const { openAddSheet } = useAddSheet();
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
@@ -72,13 +78,18 @@ export default function CalendarScreen() {
   // The month is already loaded for the grid, so this only limits what's rendered.
   const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
   const [want, setWant] = useState(PAGE);
-  useEffect(() => setWant(PAGE), [month, pot]);
+  useEffect(() => setWant(PAGE), [month]);
   const cut = pageCut(entries, want);
   const rows = useMemo(() => {
     const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
     return groupRows(dayRows(shown), expanded);
   }, [entries, expanded, cut]);
   const { duration, reduce } = useMotion();
+  // The month slides the way it was turned; a new tab lets the content rise.
+  const { move, turn, rise } = useMove();
+  const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
+  const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
+  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
@@ -87,10 +98,10 @@ export default function CalendarScreen() {
 
   const header = (
     <View>
-      <MonthPicker month={month} onChange={setMonth} />
-      {potsOn && <PotFilter value={potChoice} onChange={setPotChoice} />}
-      <MonthSummary money={total} balance={balance} />
-      <View style={styles.gridWrap}>
+      <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
+      {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
+      <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
+      <Shift move={move} step={1} style={[styles.gridCard, { backgroundColor: colors.surface, borderColor: colors.hairline, boxShadow: depth(dark).rest }]}>
         <View style={styles.grid}>
           {WEEKDAYS.map((d) => (
             <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
@@ -107,7 +118,7 @@ export default function CalendarScreen() {
           ))}
           <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
         </View>
-      </View>
+      </Shift>
     </View>
   );
 
@@ -126,6 +137,10 @@ export default function CalendarScreen() {
           data={rows}
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
+          // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
+          maintainVisibleContentPosition={{ disabled: true }}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.body}
           ListHeaderComponent={<Rise>{header}</Rise>}
           ListFooterComponent={entries.length >= PAGE ? (
@@ -147,8 +162,8 @@ export default function CalendarScreen() {
             </View>
           ) : null}
           ListEmptyComponent={<LedgerEmpty title={t('calendar.empty')} />}
-          renderItem={({ item }) =>
-            item.kind === 'day' ? (
+          renderItem={({ item, index }) => (
+            <Shift move={move} step={index}>{item.kind === 'day' ? (
               <DayHeader label={dayLabel(item.date)} net={item.net} />
             ) : item.kind === 'group' ? (
               <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
@@ -159,10 +174,11 @@ export default function CalendarScreen() {
               </Animated.View>
             ) : (
               <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
-            )
-          }
+            )}</Shift>
+          )}
         />
       )}
+      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
   );
@@ -177,6 +193,9 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
   const shade = maxOut ? HEAT[Math.ceil((money.outRupees / maxOut) * (HEAT.length - 1))] : 0;
   const day = Number(date.slice(-2));
   const has = money.inRupees > 0 || money.outRupees > 0;
+  const short = shortRupees(Math.abs(net));
+  const amount = formatINRWhole(short.rupees);
+  const shown = short.unit ? t(`calendar.${short.unit}`, { amount }) + (short.more ? '+' : '') : amount;
   return (
     <View style={styles.cell}>
       <TouchableRipple
@@ -185,16 +204,16 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
         accessibilityLabel={isToday ? t('calendar.todayLabel', { date }) : date}
         style={[
           styles.dayCell,
-          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1 },
+          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1, boxShadow: isToday ? `0 3px 10px ${colors.primary}4D` : undefined },
           isFuture && styles.future,
         ]}
       >
         <View style={styles.dayInner}>
           <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
           {has && (
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
-              {formatINRWhole(Math.abs(net))}
-            </Text>
+            <FitText style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
+              {shown}
+            </FitText>
           )}
         </View>
       </TouchableRipple>
@@ -205,14 +224,15 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { paddingBottom: 96 },
-  gridWrap: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
+  tabs: { marginHorizontal: 20, marginBottom: 6 },
+  gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 14, borderRadius: RADIUS.card, borderWidth: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
   cell: { width: `${100 / 7}%`, height: 62, padding: 2 },
   dayCell: { flex: 1, borderRadius: CELL_RADIUS },
-  dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 6, paddingRight: 4 },
+  dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 5, paddingRight: 3 },
   future: { opacity: 0.45 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10, marginRight: 6 },
   legendText: { fontSize: 12 },
   swatch: { width: 18, height: 12, borderRadius: 4, borderWidth: 1 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },

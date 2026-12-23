@@ -1,7 +1,6 @@
 import { asc, desc, eq, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
-import { openDatabaseAsync } from 'expo-sqlite';
 import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
@@ -19,7 +18,8 @@ type ExpoDb = ReturnType<typeof openDb>;
 
 // Web: the sync API throws until the SQLite worker has loaded, so open lazily after awaiting it once.
 let db: ExpoDb;
-const dbReady = (Platform.OS === 'web' ? openDatabaseAsync('hisaab.db').then(() => {}) : Promise.resolve()).then(() => {
+// require, not import: release builds for Android and iOS drop this branch and the file with it.
+const dbReady = (Platform.OS === 'web' ? (require('../db/openWeb') as typeof import('../db/openWeb')).openWeb() : Promise.resolve()).then(() => {
   db = openDb();
 });
 type Ctx = {

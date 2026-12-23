@@ -5,6 +5,23 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+- Calendar and Reports: tap the month name to pick a year and month from a grid.
+
+### Changed
+- Home: the balance is now a wallet. Cash and Online are two cards tucked into a deep indigo pocket with the total; tap a card to see its all-time In and Out. Each card opens on its own.
+- Home: Today shows the net beside the title and one bar of money in against money out, in place of the three boxes. Tapping In or Out still filters the list.
+- Home, Calendar and Reports: new All / Cash / Online tabs with icons. They stay at the top as you scroll, switching keeps your place, and they don't affect the wallet cards.
+- Calendar: the month grid sits on a card like the report sections. On Calendar and Reports the month name is closer to the tabs.
+- Softer shadows in both themes, and smoother motion when you switch tabs, months and cards. Reduce-motion turns the motion off.
+
+### Fixed
+- Home: Cash and Online amounts no longer run into each other when the totals are large, in English and Gujarati and at large font sizes (#78).
+- Large amounts shrink to fit instead of ending in "…". Calendar day cells shorten them from ₹1 lakh.
+- Sheets and dialogs stay clear of the Android navigation bar, and Reset and Apply stay pinned at the bottom of the filter sheet (#80).
+
 ## [1.2.0] - 2026-12-20
 
 > **Backup note:** the cloud API stopped accepting the removed `transfers` table on 18 Dec 2026, so every earlier build (up to production build 11) fails its sync with HTTP 400 and cannot back up. Updating to 1.2.0 restores cloud backup; entries made in the meantime stay on the phone and upload on the first sync (#75).
@@ -119,6 +136,7 @@ First release of Hisaab: a local-first personal income and expense tracker for A
 - No iOS widget; iOS device builds need the Apple Developer Program.
 - When the app is closed, the widget refreshes every 30 minutes; its labels show which day the amounts are for.
 
+[1.3.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.3.0
 [1.2.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.2.0
 [1.1.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.1.0
 [1.0.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.0.0

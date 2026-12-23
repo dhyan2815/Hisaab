@@ -4,7 +4,7 @@
 
 Log every income and expense in under 10 seconds, see where the money goes, and get warned by budgets before it's gone. Works fully offline (SQLite on device) and syncs to Neon Postgres through a Vercel API.
 
-**Status:** v1.2.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+**Status:** v1.3.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Features
 
@@ -30,6 +30,7 @@ Expo (React Native, TypeScript), Expo Router, SQLite + Drizzle, Vercel + Neon, r
 npm install
 npx expo start              # dev server
 npx expo run:android        # development build on device/emulator (not Expo Go)
+npm run preview             # phone-sized browser window, live edits, no build; cloud backup off
 ```
 
 Checks:

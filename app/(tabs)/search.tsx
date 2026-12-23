@@ -20,6 +20,7 @@ import { formatINR, formatINRWhole } from '../../src/lib/money';
 import { byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
+import { FitText } from '../../src/ui/FitText';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 
 const DEBOUNCE_MS = 250;
@@ -146,8 +147,8 @@ function SearchScreen() {
       />
       <View style={[styles.totalBar, { backgroundColor: colors.surface, borderTopColor: colors.hairline }]}>
         <Text style={[styles.flex, { color: colors.ink, fontFamily: font.semibold, fontSize: 15 }]}>{t('search.count', { count: results.length })}</Text>
-        <Text style={[styles.sum, { color: colors.income, fontFamily: font.num.bold }]}>{`+${formatINR(total.inRupees)}`}</Text>
-        <Text style={[styles.sum, { color: colors.expense, fontFamily: font.num.bold }]}>{`−${formatINR(total.outRupees)}`}</Text>
+        <FitText style={[styles.sum, { color: colors.income, fontFamily: font.num.bold }]}>{`+${formatINR(total.inRupees)}`}</FitText>
+        <FitText style={[styles.sum, { color: colors.expense, fontFamily: font.num.bold }]}>{`−${formatINR(total.outRupees)}`}</FitText>
       </View>
       <FilterSheet ref={sheet} filter={filter} onApply={setFilter} />
     </View>
@@ -167,6 +168,6 @@ const styles = StyleSheet.create({
   chipIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   listPad: { paddingBottom: 16 },
   flex: { flex: 1 },
-  sum: { fontSize: 15, fontVariant: ['tabular-nums'] },
+  sum: { flexShrink: 1, fontSize: 15, fontVariant: ['tabular-nums'] },
   totalBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26, borderTopWidth: 1 },
 });

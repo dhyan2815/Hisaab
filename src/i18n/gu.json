@@ -58,6 +58,7 @@
     "hideNoteA11y": "{{note}} તાજેતરની નોંધોમાંથી દૂર કરો"
   },
   "common": {
+    "close": "બંધ કરો",
     "comingSoon": "જલ્દી આવી રહ્યું છે",
     "minus": "માઇનસ {{amount}}",
     "undo": "પાછું લાવો",
@@ -99,6 +100,11 @@
   "calendar": {
     "prevMonth": "પાછલો મહિનો",
     "nextMonth": "આગલો મહિનો",
+    "pickMonth": "{{month}}, મહિનો પસંદ કરો",
+    "prevYear": "પાછલું વર્ષ",
+    "lakh": "{{amount}}લાખ",
+    "crore": "{{amount}}કરોડ",
+    "nextYear": "આગલું વર્ષ",
     "weekday": {
       "mon": "સોમ",
       "tue": "મંગળ",
