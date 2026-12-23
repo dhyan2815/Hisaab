@@ -6,6 +6,7 @@ import { forwardRef, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
+import { FitText } from '../ui/FitText';
 import { SHEET_SNAP, sheetBodyPadding, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
 import type { Category, Entry } from '../db/schema';
 import { filterTotal } from '../domain/reports';
@@ -91,8 +92,8 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
           <Text style={{ flex: 1, color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>
             {`${count ? t('export.selected', { count }) : t('export.allCategories')} · ${t('search.count', { count: kept.length })}`}
           </Text>
-          <Text style={{ color: colors.income, fontFamily: font.num.semibold, fontSize: 13 }}>{`+${formatINR(total.inRupees)}`}</Text>
-          <Text style={{ color: colors.expense, fontFamily: font.num.semibold, fontSize: 13 }}>{`−${formatINR(total.outRupees)}`}</Text>
+          <FitText style={{ flexShrink: 1, color: colors.income, fontFamily: font.num.semibold, fontSize: 13 }}>{`+${formatINR(total.inRupees)}`}</FitText>
+          <FitText style={{ flexShrink: 1, color: colors.expense, fontFamily: font.num.semibold, fontSize: 13 }}>{`−${formatINR(total.outRupees)}`}</FitText>
         </View>
         <ActionButton onPress={() => { dismiss(); onExport(selected); }}>{actionLabel}</ActionButton>
       </View>

@@ -20,6 +20,7 @@ jest.mock('../../src/theme/theme', () => {
 });
 
 type Node = { type: string; props: Record<string, any>; children: (Node | string)[] | null };
+const textOf = (n: Node): string => (n.children ?? []).map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
 const all = (n: Node | string | null): Node[] => (!n || typeof n === 'string' ? [] : [n, ...(n.children ?? []).flatMap(all)]);
 const render = async (el: React.ReactElement) => {
   const root = createRoot();
@@ -62,7 +63,7 @@ test('each card always speaks its balance, In and Out, even while closed', async
 test('card amounts carry sign and colour: green above zero, red below, plain at zero', async () => {
   const amount = async (cash: number, shown: string) => {
     const nodes = (await render(<WalletCard balance={0} pots={{ ...pots, cash }} />)).nodes();
-    const text = nodes.find((n) => n.type === 'Text' && n.children?.join('') === shown)!;
+    const text = nodes.find((n) => n.type === 'Text' && textOf(n) === shown)!;
     return Object.assign({}, ...[text.props.style].flat(3)).color;
   };
   expect(await amount(12450, '+₹12,450')).toBe(WALLET.income);
@@ -72,7 +73,6 @@ test('card amounts carry sign and colour: green above zero, red below, plain at 
 
 test('an overdrawn total shows a minus like the cards do, and is spoken with it once', async () => {
   const total = (nodes: Node[]) => nodes.find((n) => n.type === 'Text' && /1,156|2,300/.test(JSON.stringify(n.children)))!;
-  const textOf = (n: Node): string => (n.children ?? []).map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
   const over = total((await render(<WalletCard balance={-2300} pots={null} />)).nodes());
   expect(textOf(over)).toBe('−₹2,300');
   expect(over.props.accessibilityLabel).toBe('minus ₹2,300');

@@ -12,6 +12,7 @@ import { heroTheme, useT } from '../theme/theme';
 import { RADIUS, WALLET } from '../theme/tokens';
 import { AnimatedAmount } from '../ui/AnimatedAmount';
 import { depth } from '../ui/depth';
+import { FitText } from '../ui/FitText';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { usePressScale } from '../ui/usePressScale';
@@ -37,7 +38,7 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
   // Stable, so opening one card doesn't re-render the other (PotCard is memoized).
   const toggle = useCallback((p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); }, []);
   const shadow = depth(dark);
-  // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; `fit` covers large system fonts.
+  // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; AnimatedAmount shrinks beyond that.
   const long = formatINR(Math.abs(balance)).length > 10;
   return (
     <View>
@@ -51,7 +52,7 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
             <Text accessibilityElementsHidden importantForAccessibility="no" allowFontScaling={false} style={[styles.mark, { color: hero.colors.muted, fontFamily: font.num.bold }]}>₹</Text>
             <Text style={{ color: hero.colors.muted, fontFamily: font.medium, fontSize: 14 }}>{t('home.balance')}</Text>
             {/* Overdrawn: soft red with a minus, matching the cards above. */}
-            <AnimatedAmount fit rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
+            <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
           </View>
         </View>
       </ThemeProvider>
@@ -84,7 +85,7 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
   const flow = (name: string, rupees: number, color: string) => (
     <View style={styles.half}>
       <Text style={[styles.halfName, { fontFamily: font.medium }]}>{name}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.halfAmount, { color: rupees ? color : WALLET.zero, fontFamily: font.num.semibold }]}>{formatINR(rupees)}</Text>
+      <FitText style={[styles.halfAmount, { color: rupees ? color : WALLET.zero, fontFamily: font.num.semibold }]}>{formatINR(rupees)}</FitText>
     </View>
   );
   const edge = 'inset 0 1px 0 rgba(255,255,255,0.4)';
@@ -104,7 +105,10 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
           <MaterialCommunityIcons name={ICON[pot]} size={19} color={WALLET.ink} />
           <Text style={[styles.name, { fontFamily: font.semibold }]}>{label}</Text>
           <View style={styles.amountBox}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, { color: balance < 0 ? WALLET.expense : balance > 0 ? WALLET.income : WALLET.ink, fontFamily: font.num.semibold }]}>{balance > 0 ? '+' : ''}{signed(balance)}</Text>
+            <FitText style={[styles.amount, { color: balance < 0 ? WALLET.expense : balance > 0 ? WALLET.income : WALLET.ink, fontFamily: font.num.semibold }]}>
+                {balance !== 0 && <Text style={styles.sign}>{balance > 0 ? '+' : '−'}</Text>}
+                {formatINR(Math.abs(balance))}
+              </FitText>
           </View>
         </View>
         <Animated.View style={[styles.strip, strip]}>
@@ -125,6 +129,8 @@ const styles = StyleSheet.create({
   name: { flexShrink: 0, color: WALLET.ink, fontSize: 14 },
   amountBox: { flex: 1, alignItems: 'flex-end' },
   amount: { fontSize: 16, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
+  // 1 dp more than the digits' spacing, so + and − don't touch the ₹.
+  sign: { letterSpacing: 0.8 },
   strip: { flexDirection: 'row', backgroundColor: WALLET.strip, borderRadius: 12, boxShadow: '0 1px 2px rgba(10,13,46,0.08), 0 3px 8px rgba(10,13,46,0.12)' },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, paddingHorizontal: 10, paddingVertical: 6 },
   halfName: { color: WALLET.ink, opacity: 0.78, fontSize: 13 },

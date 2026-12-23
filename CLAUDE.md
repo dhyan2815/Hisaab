@@ -38,7 +38,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 
 ## Global constraints
 
-- **Money:** INR only, whole rupees, no decimals anywhere. Store amounts as integer rupees in `*_rupees` columns (always > 0). The sign comes from `type` (`expense` or `income`). Never use float math on money. Parse input with the regex `^\d+$`. Display with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits: 0})` via `formatINR`. Max amount ₹99,99,99,999.
+- **Money:** INR only, whole rupees, no decimals anywhere. Store amounts as integer rupees in `*_rupees` columns (always > 0). The sign comes from `type` (`expense` or `income`). Never use float math on money. Parse input with the regex `^\d+$`. Display with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits: 0})` via `formatINR`. Max amount ₹99,99,99,999. Amounts are never cut with "…": use `FitText`. Calendar day cells alone shorten from ₹1 lakh (`₹1L+`, `₹99Cr+`).
 - **Dates:** every date, "today", and "month" uses `Asia/Kolkata`, whatever the device timezone. Month = 1st to last day. Display dates as `28 Nov 2026` and times as `1:40 PM`.
 - **IDs:** all IDs are client-generated UUIDs. Preset rows and the settings row use deterministic UUIDv5 (`uuidv5(`${userId}:${presetKey}`, HISAAB_NS)`), so seeding is idempotent.
 - **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.

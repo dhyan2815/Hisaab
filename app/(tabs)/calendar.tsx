@@ -20,7 +20,7 @@ import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
 import { addDays, istMonthRange, mondayOffset } from '../../src/lib/dates';
-import { formatINRWhole } from '../../src/lib/money';
+import { formatINRWhole, shortRupees } from '../../src/lib/money';
 import {
   byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
@@ -31,6 +31,7 @@ import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { AddFab } from '../../src/ui/AddFab';
 import { depth } from '../../src/ui/depth';
+import { FitText } from '../../src/ui/FitText';
 import { haptic } from '../../src/ui/haptics';
 import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
@@ -190,6 +191,9 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
   const shade = maxOut ? HEAT[Math.ceil((money.outRupees / maxOut) * (HEAT.length - 1))] : 0;
   const day = Number(date.slice(-2));
   const has = money.inRupees > 0 || money.outRupees > 0;
+  const short = shortRupees(Math.abs(net));
+  const amount = formatINRWhole(short.rupees);
+  const shown = short.unit ? t(`calendar.${short.unit}`, { amount }) + (short.more ? '+' : '') : amount;
   return (
     <View style={styles.cell}>
       <TouchableRipple
@@ -205,9 +209,9 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
         <View style={styles.dayInner}>
           <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
           {has && (
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
-              {formatINRWhole(Math.abs(net))}
-            </Text>
+            <FitText style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
+              {shown}
+            </FitText>
           )}
         </View>
       </TouchableRipple>

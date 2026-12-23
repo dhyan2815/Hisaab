@@ -58,6 +58,7 @@
     "hideNoteA11y": "Remove {{note}} from recent notes"
   },
   "common": {
+    "close": "Close",
     "comingSoon": "Coming soon",
     "minus": "minus {{amount}}",
     "undo": "Undo",
@@ -99,6 +100,11 @@
   "calendar": {
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
+    "pickMonth": "{{month}}, choose month",
+    "prevYear": "Previous year",
+    "lakh": "{{amount}}L",
+    "crore": "{{amount}}Cr",
+    "nextYear": "Next year",
     "weekday": {
       "mon": "Mon",
       "tue": "Tue",
