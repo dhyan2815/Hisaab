@@ -40,6 +40,16 @@ export function mondayOffset(month: string): number {
   return (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
 }
 
+/**
+ * Month-grid cells in rows of 7, the last row padded with null. Never lay the grid out with
+ * flexWrap and `100 / 7` % widths: on Android the seven can add up to a hair over the row and
+ * push Sunday down.
+ */
+export function weekRows<T>(cells: T[]): (T | null)[][] {
+  return Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => cells[w * 7 + d] ?? null));
+}
+
 export function nextMonth(month: string): string {
   const [y, m] = month.split('-').map(Number);
   return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;

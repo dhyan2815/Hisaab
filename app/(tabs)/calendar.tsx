@@ -19,7 +19,7 @@ import { dayRows, groupRows, pageCut, rowKey, type ListRow } from '../../src/dom
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
-import { addDays, istMonthRange, mondayOffset } from '../../src/lib/dates';
+import { addDays, istMonthRange, mondayOffset, weekRows } from '../../src/lib/dates';
 import { formatINRWhole, shortRupees } from '../../src/lib/money';
 import {
   byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
@@ -68,7 +68,7 @@ export default function CalendarScreen() {
     return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outRupees)), total: filterTotal(entries) };
   }, [entries, month]);
 
-  const blanks = Array.from({ length: mondayOffset(month) }, (_, i) => <View key={`b${i}`} style={styles.cell} />);
+  const weeks = weekRows([...Array<null>(mondayOffset(month)).fill(null), ...days]);
 
   // The month's entries under the grid, listed like Home.
   const cats = byId(useLiveCategoriesWithDeleted());
@@ -102,15 +102,18 @@ export default function CalendarScreen() {
       {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
       <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
       <Shift move={move} step={1} style={[styles.gridCard, { backgroundColor: colors.surface, borderColor: colors.hairline, boxShadow: depth(dark).rest }]}>
-        <View style={styles.grid}>
+        <View style={styles.week}>
           {WEEKDAYS.map((d) => (
             <Text key={d} style={[styles.weekday, { color: colors.muted, fontFamily: font.semibold }]}>{t(`calendar.weekday.${d}`)}</Text>
           ))}
-          {blanks}
-          {days.map(([date, m]) => (
-            <DayCell key={date} date={date} money={m} maxOut={maxOut} isToday={date === today} isFuture={date > today} />
-          ))}
         </View>
+        {weeks.map((week, w) => (
+          <View key={w} style={styles.week}>
+            {week.map((c, i) => c ? (
+              <DayCell key={c[0]} date={c[0]} money={c[1]} maxOut={maxOut} isToday={c[0] === today} isFuture={c[0] > today} />
+            ) : <View key={`b${i}`} style={styles.cell} />)}
+          </View>
+        ))}
         <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
           {HEAT.map((h) => (
@@ -226,9 +229,9 @@ const styles = StyleSheet.create({
   body: { paddingBottom: 96 },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
   gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 14, borderRadius: RADIUS.card, borderWidth: 1 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
-  cell: { width: `${100 / 7}%`, height: 62, padding: 2 },
+  week: { flexDirection: 'row' },
+  weekday: { flex: 1, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
+  cell: { flex: 1, height: 62, padding: 2 },
   dayCell: { flex: 1, borderRadius: CELL_RADIUS },
   dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 5, paddingRight: 3 },
   future: { opacity: 0.45 },
