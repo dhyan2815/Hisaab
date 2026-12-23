@@ -9,7 +9,7 @@ import type { PotBalances } from '../domain/balance';
 import type { Pot } from '../domain/pots';
 import { formatINR } from '../lib/money';
 import { heroTheme, useT } from '../theme/theme';
-import { HERO_EXPENSE, RADIUS, WALLET } from '../theme/tokens';
+import { RADIUS, WALLET } from '../theme/tokens';
 import { AnimatedAmount } from '../ui/AnimatedAmount';
 import { depth } from '../ui/depth';
 import { haptic } from '../ui/haptics';
@@ -104,10 +104,7 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
           <MaterialCommunityIcons name={ICON[pot]} size={19} color={WALLET.ink} />
           <Text style={[styles.name, { fontFamily: font.semibold }]}>{label}</Text>
           <View style={styles.amountBox}>
-            {/* Overdrawn: red is unreadable straight on the card, so it gets a dark pill. */}
-            <View style={balance < 0 && styles.pill}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, { color: balance < 0 ? HERO_EXPENSE : WALLET.ink, fontFamily: font.num.semibold }]}>{signed(balance)}</Text>
-            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, { color: balance < 0 ? WALLET.expense : balance > 0 ? WALLET.income : WALLET.ink, fontFamily: font.num.semibold }]}>{balance > 0 ? '+' : ''}{signed(balance)}</Text>
           </View>
         </View>
         <Animated.View style={[styles.strip, strip]}>
@@ -127,7 +124,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flexShrink: 0, color: WALLET.ink, fontSize: 14 },
   amountBox: { flex: 1, alignItems: 'flex-end' },
-  pill: { backgroundColor: WALLET.pill, borderRadius: RADIUS.chip, paddingHorizontal: 10, paddingVertical: 1 },
   amount: { fontSize: 16, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
   strip: { flexDirection: 'row', backgroundColor: WALLET.strip, borderRadius: 12, boxShadow: '0 1px 2px rgba(10,13,46,0.08), 0 3px 8px rgba(10,13,46,0.12)' },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, paddingHorizontal: 10, paddingVertical: 6 },

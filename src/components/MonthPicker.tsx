@@ -6,10 +6,10 @@ import { nextMonth, prevMonth } from '../lib/dates';
 import { useT } from '../theme/theme';
 
 /**
- * How far the month row overlaps the tabs so 5 dp is left between the month's name and the tab words. The two rows
+ * How far the month row overlaps the tabs so 10 dp is left between the month's name and the tab words. The two rows
  * are 52 and 44 tall with their text centred; bigger system fonts fill that space, so the overlap shrinks with them.
  */
-const tuck = (fontScale: number) => Math.min(0, 11 * fontScale + 8.5 * Math.min(fontScale, 1.4) + 5 - (52 + 44) / 2);
+const tuck = (fontScale: number) => Math.min(0, 11 * fontScale + 8.5 * Math.min(fontScale, 1.4) + 10 - (52 + 44) / 2);
 
 /** ‹ November 2026 › — month is YYYY-MM (IST). `aboveTabs` tucks it into the PotTabs row that follows it. */
 export function MonthPicker({ month, onChange, aboveTabs }: { month: string; onChange: (m: string) => void; aboveTabs?: boolean }) {

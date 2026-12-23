@@ -77,7 +77,7 @@ export default function CalendarScreen() {
   // The month is already loaded for the grid, so this only limits what's rendered.
   const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
   const [want, setWant] = useState(PAGE);
-  useEffect(() => setWant(PAGE), [month, pot]);
+  useEffect(() => setWant(PAGE), [month]);
   const cut = pageCut(entries, want);
   const rows = useMemo(() => {
     const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
@@ -88,8 +88,7 @@ export default function CalendarScreen() {
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
-  const scrollTo = useCallback((offset: number) => listRef.current?.scrollToOffset({ offset, animated: !reduce }), [reduce]);
-  const { floating, onScroll, onLayout: onTabsLayout, settle } = useFloatingTabs(scrollTo);
+  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
@@ -176,7 +175,7 @@ export default function CalendarScreen() {
           )}
         />
       )}
-      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={(p) => { changePot(p); settle(); }} />}
+      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
   );
