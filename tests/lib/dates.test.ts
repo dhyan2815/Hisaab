@@ -1,6 +1,6 @@
 import {
   formatISTDate, formatISTTime, istDateTime, istMonthRange, prevMonth, toISTDate,
-  toISTMonth,
+  toISTMonth, weekRows,
 } from '../../src/lib/dates';
 
 test('host TZ is UTC so IST logic is really exercised', () => {
@@ -41,4 +41,9 @@ test('msUntilNextISTMidnight (Home "today" rollover)', () => {
   const { msUntilNextISTMidnight } = require('../../src/lib/dates');
   expect(msUntilNextISTMidnight(new Date('2026-11-28T18:20:00Z'))).toBe(10 * 60 * 1000); // 23:50 IST
   expect(msUntilNextISTMidnight(new Date('2026-11-28T18:30:00Z'))).toBe(24 * 3600 * 1000); // exactly 00:00 IST
+});
+
+test('weekRows: rows of exactly 7, last row padded', () => {
+  expect(weekRows([1, 2, 3, 4, 5, 6, 7, 8])).toEqual([[1, 2, 3, 4, 5, 6, 7], [8, null, null, null, null, null, null]]);
+  expect(weekRows([])).toEqual([]);
 });

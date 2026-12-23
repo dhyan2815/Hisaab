@@ -9,7 +9,7 @@ import {
   agoLabel, atTimeOnDay, dayChips, isFuture, latestAllowed, monthCells, offsetFromNow, stepClock, withDay, withTime,
 } from '../domain/when';
 import { dayMonth, monthLabel } from '../i18n';
-import { formatISTTime, nextMonth, prevMonth, toISTDate, toISTHourMinute, toISTMonth, weekdayKey } from '../lib/dates';
+import { formatISTTime, nextMonth, prevMonth, toISTDate, toISTHourMinute, toISTMonth, weekdayKey, weekRows } from '../lib/dates';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { haptic } from '../ui/haptics';
@@ -177,40 +177,44 @@ function Body({ mode, value, max, title, onConfirm, onDismiss }: {
               <Text accessibilityLiveRegion="polite" style={[ink, { fontSize: 16 }]}>{monthLabel(month)}</Text>
               <IconButton icon="chevron-right" iconColor={colors.ink} disabled={!canNext} accessibilityLabel={t('calendar.nextMonth')} onPress={() => setMonth(nextMonth(month))} />
             </View>
-            <View style={styles.grid}>
+            <View style={styles.week}>
               {WEEK.map((w) => (
                 <View key={w} style={styles.cell}><Text style={[muted, { fontSize: 12 }]}>{t(`calendar.weekday.${w}`)}</Text></View>
               ))}
-              {monthCells(month, today, limitYmd).map((c, i) => {
-                if (!c.ymd) return <View key={`p${i}`} style={styles.cell} />;
-                const ymd = c.ymd;
-                const on = ymd === dYmd;
-                return (
-                  <View key={ymd} style={styles.cell}>
-                    <TouchableRipple
-                      borderless
-                      disabled={c.disabled}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on, disabled: c.disabled }}
-                      accessibilityLabel={`${dayName(ymd)} ${dayMonth(ymd)}`}
-                      onPress={() => pickDay(ymd)}
-                      style={[
-                        styles.day,
-                        on && { backgroundColor: colors.primary },
-                        c.isToday && !on && { borderWidth: 1.5, borderColor: colors.primary },
-                      ]}
-                    >
-                      <Text style={{
-                        fontFamily: on ? font.bold : font.medium, fontSize: 14,
-                        color: on ? colors.onPrimary : c.disabled ? colors.muted : colors.ink,
-                        opacity: c.disabled ? 0.5 : 1,
-                        textDecorationLine: c.disabled ? 'line-through' : 'none',
-                      }}>{Number(ymd.slice(8))}</Text>
-                    </TouchableRipple>
-                  </View>
-                );
-              })}
             </View>
+            {weekRows(monthCells(month, today, limitYmd)).map((week, w) => (
+              <View key={w} style={styles.week}>
+                {week.map((c, i) => {
+                  if (!c?.ymd) return <View key={`p${i}`} style={styles.cell} />;
+                  const ymd = c.ymd;
+                  const on = ymd === dYmd;
+                  return (
+                    <View key={ymd} style={styles.cell}>
+                      <TouchableRipple
+                        borderless
+                        disabled={c.disabled}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on, disabled: c.disabled }}
+                        accessibilityLabel={`${dayName(ymd)} ${dayMonth(ymd)}`}
+                        onPress={() => pickDay(ymd)}
+                        style={[
+                          styles.day,
+                          on && { backgroundColor: colors.primary },
+                          c.isToday && !on && { borderWidth: 1.5, borderColor: colors.primary },
+                        ]}
+                      >
+                        <Text style={{
+                          fontFamily: on ? font.bold : font.medium, fontSize: 14,
+                          color: on ? colors.onPrimary : c.disabled ? colors.muted : colors.ink,
+                          opacity: c.disabled ? 0.5 : 1,
+                          textDecorationLine: c.disabled ? 'line-through' : 'none',
+                        }}>{Number(ymd.slice(8))}</Text>
+                      </TouchableRipple>
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
           </>
         ) : (
           <>
@@ -365,8 +369,8 @@ const styles = StyleSheet.create({
   chips: { gap: 8, paddingBottom: 4 },
   timeChips: { marginBottom: 12, flexGrow: 0 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row' },
+  cell: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' },
   day: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   clock: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 6, paddingVertical: 8 },
   fieldWrap: { alignItems: 'center', gap: 6 },
