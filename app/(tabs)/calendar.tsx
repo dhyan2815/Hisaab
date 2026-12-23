@@ -137,6 +137,8 @@ export default function CalendarScreen() {
           data={rows}
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
+          // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
+          maintainVisibleContentPosition={{ disabled: true }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={styles.body}

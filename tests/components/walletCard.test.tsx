@@ -12,7 +12,14 @@ const mockIcon = jest.fn();
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ name }: { name: string }) => { mockIcon(name); return null; });
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
-jest.mock('react-native-paper', () => ({ Text: jest.requireActual('react-native').Text, ThemeProvider: ({ children }: { children: React.ReactNode }) => children }));
+// Like the real one, Paper's Text paints itself a default colour, even nested inside a coloured amount.
+jest.mock('react-native-paper', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    Text: ({ style, ...p }: any) => <Text {...p} style={[{ color: 'paper-default' }, style]} />,
+    ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
+  };
+});
 jest.mock('../../src/theme/theme', () => {
   const f = { regular: 'x', medium: 'x', semibold: 'x', bold: 'x' };
   const theme = { dark: true, font: { ...f, num: f }, colors: { ink: 'ink', muted: 'muted', income: 'green', expense: 'red', primary: 'p', container2: 'grey', hairline: 'h' } };
@@ -61,10 +68,13 @@ test('each card always speaks its balance, In and Out, even while closed', async
 });
 
 test('card amounts carry sign and colour: green above zero, red below, plain at zero', async () => {
+  const flat = (n: Node) => Object.assign({}, ...[n.props.style].flat(3).filter(Boolean));
   const amount = async (cash: number, shown: string) => {
     const nodes = (await render(<WalletCard balance={0} pots={{ ...pots, cash }} />)).nodes();
     const text = nodes.find((n) => n.type === 'Text' && textOf(n) === shown)!;
-    return Object.assign({}, ...[text.props.style].flat(3)).color;
+    expect(nodes.some((n) => flat(n).backgroundColor === WALLET.strip && textOf(n) === shown)).toBe(true);
+    for (const part of all(text)) expect(flat(part).color).not.toBe('paper-default'); // the sign too
+    return flat(text).color;
   };
   expect(await amount(12450, '+₹12,450')).toBe(WALLET.income);
   expect(await amount(-12450, '−₹12,450')).toBe(WALLET.expense);

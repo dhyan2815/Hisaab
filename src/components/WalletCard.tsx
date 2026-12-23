@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text as RNText, useWindowDimensions, View } from 'react-native';
 import { Text, ThemeProvider } from 'react-native-paper';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { PotBalances } from '../domain/balance';
@@ -105,10 +105,14 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
           <MaterialCommunityIcons name={ICON[pot]} size={19} color={WALLET.ink} />
           <Text style={[styles.name, { fontFamily: font.semibold }]}>{label}</Text>
           <View style={styles.amountBox}>
-            <FitText style={[styles.amount, { color: balance < 0 ? WALLET.expense : balance > 0 ? WALLET.income : WALLET.ink, fontFamily: font.num.semibold }]}>
-                {balance !== 0 && <Text style={styles.sign}>{balance > 0 ? '+' : '−'}</Text>}
-                {formatINR(Math.abs(balance))}
-              </FitText>
+            {/* Green and red are faint straight on the card, so the amount sits on the strip's light ground. */}
+            <View style={styles.chip}>
+              <FitText style={[styles.amount, { color: balance < 0 ? WALLET.expense : balance > 0 ? WALLET.income : WALLET.ink, fontFamily: font.num.semibold }]}>
+                  {/* Plain RN Text, so the sign keeps the amount's colour and font. */}
+                {balance !== 0 && <RNText style={styles.sign}>{balance > 0 ? '+' : '−'}</RNText>}
+                  {formatINR(Math.abs(balance))}
+                </FitText>
+            </View>
           </View>
         </View>
         <Animated.View style={[styles.strip, strip]}>
@@ -128,6 +132,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flexShrink: 0, color: WALLET.ink, fontSize: 14 },
   amountBox: { flex: 1, alignItems: 'flex-end' },
+  chip: { maxWidth: '100%', backgroundColor: WALLET.strip, borderRadius: RADIUS.chip, paddingHorizontal: 10, paddingVertical: 1 },
   amount: { fontSize: 16, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
   // 1 dp more than the digits' spacing, so + and − don't touch the ₹.
   sign: { letterSpacing: 0.8 },

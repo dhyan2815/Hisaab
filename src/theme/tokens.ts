@@ -63,7 +63,7 @@ export const PALETTE = {
 /** Expense on Home's indigo balance card, in both themes: the usual red is too deep to read there. */
 export const HERO_EXPENSE = '#FF8AA0';
 
-/** Home's wallet, the same in both themes except the pocket's glow. Green and red sit on `strip` and on the cards' signed amounts. */
+/** Home's wallet, the same in both themes except the pocket's glow. Green and red only ever sit on `strip`, also behind each card's amount. */
 export const WALLET = {
   online: ['#8C9BFF', '#A3AFFF'],
   cash: ['#C9D0FF', '#E3E7FF'],
