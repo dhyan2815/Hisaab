@@ -1,5 +1,5 @@
 import { router, Tabs } from 'expo-router';
-import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
@@ -24,7 +24,6 @@ import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
 import { depth } from '../../src/ui/depth';
-import { useMotion } from '../../src/ui/motion';
 import { Section } from '../../src/ui/Section';
 import { Shift, useMove } from '../../src/ui/Shift';
 import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
@@ -34,7 +33,6 @@ import { Rise } from '../../src/ui/Rise';
 export default function ReportsScreen() {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
-  const { reduce } = useMotion();
   const today = useISTToday();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const potsOn = !!useLiveSettings().potsEnabled;
@@ -52,9 +50,7 @@ export default function ReportsScreen() {
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const scrollTo = useCallback((y: number) => scrollRef.current?.scrollTo({ y, animated: !reduce }), [reduce]);
-  const { floating, onScroll, onLayout: onTabsLayout, settle } = useFloatingTabs(scrollTo);
+  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
   const raised = { boxShadow: depth(dark).rest };
 
   const { spending, income, budgetRows, total } = useMemo(() => {
@@ -92,7 +88,7 @@ export default function ReportsScreen() {
         }}
       />
       {skeleton ? <Skeleton rows={5} /> : (
-        <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.body}>
+        <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.body}>
           <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
           {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
           <Rise>
@@ -124,7 +120,7 @@ export default function ReportsScreen() {
           )}
         </ScrollView>
       )}
-      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={(p) => { changePot(p); settle(); }} />}
+      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
     </View>
   );
 }

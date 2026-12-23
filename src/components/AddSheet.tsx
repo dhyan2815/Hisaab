@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FitText } from '../ui/FitText';
 import { useBottomInset } from '../ui/useBottomInset';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
@@ -337,15 +338,13 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           <View style={[styles.half, styles.amountCol]}>
             <Text style={caps}>{t('add.amount')}</Text>
             <Pop trigger={amount} style={styles.pop}>
-              <Text
+              <FitText
                 style={[styles.amount, { color: amountColor, fontFamily: font.num.semibold }]}
                 accessibilityLiveRegion="polite"
-                adjustsFontSizeToFit
                 maxFontSizeMultiplier={1.2}
-                numberOfLines={1}
               >
-                ₹{groupInput(amount) || '0'}
-              </Text>
+                {`₹${groupInput(amount) || '0'}`}
+              </FitText>
             </Pop>
           </View>
         </View>

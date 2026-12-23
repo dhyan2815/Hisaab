@@ -6,6 +6,7 @@ import type { EntryType } from '../../db/schema';
 import type { categoryBreakdown } from '../../domain/reports';
 import { formatINR, formatINRWhole } from '../../lib/money';
 import { useT } from '../../theme/theme';
+import { FitText } from '../../ui/FitText';
 import { depth } from '../../ui/depth';
 import { MOTION, useMotion } from '../../ui/motion';
 
@@ -34,7 +35,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
         centerLabelComponent={() => (
           <View style={styles.center}>
             <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t(type === 'income' ? 'reports.earned' : 'reports.spent')}</Text>
-            <Text style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: 20, fontVariant: ['tabular-nums'] }}>{formatINRWhole(total)}</Text>
+            <FitText style={[styles.total, { color: colors.ink, fontFamily: font.num.semibold }]}>{formatINRWhole(total)}</FitText>
           </View>
         )}
       />
@@ -59,6 +60,8 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
   pie: { borderRadius: 90 },
   center: { alignItems: 'center' },
+  // Inside the ring's 132 dp hole.
+  total: { width: 116, textAlign: 'center', fontSize: 20, fontVariant: ['tabular-nums'] },
   legend: { alignSelf: 'stretch' },
   row: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
   rowInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },

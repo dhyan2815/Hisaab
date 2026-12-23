@@ -23,6 +23,7 @@ import { formatINR } from '../../../src/lib/money';
 import { useDb, useLiveEntries, useLiveSettings } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
+import { FitText } from '../../../src/ui/FitText';
 import { IconTile } from '../../../src/ui/Group';
 import { Pill } from '../../../src/ui/Pill';
 
@@ -127,7 +128,7 @@ export default function ExportScreen() {
         </View>
         <View style={[styles.preview, { backgroundColor: colors.primaryContainer }]}>
           <Text style={{ flex: 1, color: colors.onPrimaryContainer, fontFamily: font.bold, fontSize: 15 }}>{t('search.count', { count: inRange.length })}</Text>
-          <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.num.semibold, fontSize: 14 }}>{`−${formatINR(total.outRupees)} · +${formatINR(total.inRupees)}`}</Text>
+          <FitText style={{ flexShrink: 1, color: colors.onPrimaryContainer, fontFamily: font.num.semibold, fontSize: 14 }}>{`−${formatINR(total.outRupees)} · +${formatINR(total.inRupees)}`}</FitText>
         </View>
         {(['xlsx', 'pdf'] as const).map((f) => (
           <TouchableRipple

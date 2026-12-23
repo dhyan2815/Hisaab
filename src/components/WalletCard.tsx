@@ -2,16 +2,17 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text as RNText, useWindowDimensions, View } from 'react-native';
 import { Text, ThemeProvider } from 'react-native-paper';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { PotBalances } from '../domain/balance';
 import type { Pot } from '../domain/pots';
 import { formatINR } from '../lib/money';
 import { heroTheme, useT } from '../theme/theme';
-import { HERO_EXPENSE, RADIUS, WALLET } from '../theme/tokens';
+import { RADIUS, WALLET } from '../theme/tokens';
 import { AnimatedAmount } from '../ui/AnimatedAmount';
 import { depth } from '../ui/depth';
+import { FitText } from '../ui/FitText';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { usePressScale } from '../ui/usePressScale';
@@ -37,7 +38,7 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
   // Stable, so opening one card doesn't re-render the other (PotCard is memoized).
   const toggle = useCallback((p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); }, []);
   const shadow = depth(dark);
-  // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; `fit` covers large system fonts.
+  // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; AnimatedAmount shrinks beyond that.
   const long = formatINR(Math.abs(balance)).length > 10;
   return (
     <View>
@@ -51,7 +52,7 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
             <Text accessibilityElementsHidden importantForAccessibility="no" allowFontScaling={false} style={[styles.mark, { color: hero.colors.muted, fontFamily: font.num.bold }]}>₹</Text>
             <Text style={{ color: hero.colors.muted, fontFamily: font.medium, fontSize: 14 }}>{t('home.balance')}</Text>
             {/* Overdrawn: soft red with a minus, matching the cards above. */}
-            <AnimatedAmount fit rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
+            <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
           </View>
         </View>
       </ThemeProvider>
@@ -84,7 +85,7 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
   const flow = (name: string, rupees: number, color: string) => (
     <View style={styles.half}>
       <Text style={[styles.halfName, { fontFamily: font.medium }]}>{name}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.halfAmount, { color: rupees ? color : WALLET.zero, fontFamily: font.num.semibold }]}>{formatINR(rupees)}</Text>
+      <FitText style={[styles.halfAmount, { color: rupees ? color : WALLET.zero, fontFamily: font.num.semibold }]}>{formatINR(rupees)}</FitText>
     </View>
   );
   const edge = 'inset 0 1px 0 rgba(255,255,255,0.4)';
@@ -104,9 +105,13 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
           <MaterialCommunityIcons name={ICON[pot]} size={19} color={WALLET.ink} />
           <Text style={[styles.name, { fontFamily: font.semibold }]}>{label}</Text>
           <View style={styles.amountBox}>
-            {/* Overdrawn: red is unreadable straight on the card, so it gets a dark pill. */}
-            <View style={balance < 0 && styles.pill}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, { color: balance < 0 ? HERO_EXPENSE : WALLET.ink, fontFamily: font.num.semibold }]}>{signed(balance)}</Text>
+            {/* Green and red are faint straight on the card, so the amount sits on the strip's light ground. */}
+            <View style={styles.chip}>
+              <FitText style={[styles.amount, { color: balance < 0 ? WALLET.expense : balance > 0 ? WALLET.income : WALLET.ink, fontFamily: font.num.semibold }]}>
+                  {/* Plain RN Text, so the sign keeps the amount's colour and font. */}
+                {balance !== 0 && <RNText style={styles.sign}>{balance > 0 ? '+' : '−'}</RNText>}
+                  {formatINR(Math.abs(balance))}
+                </FitText>
             </View>
           </View>
         </View>
@@ -127,8 +132,10 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flexShrink: 0, color: WALLET.ink, fontSize: 14 },
   amountBox: { flex: 1, alignItems: 'flex-end' },
-  pill: { backgroundColor: WALLET.pill, borderRadius: RADIUS.chip, paddingHorizontal: 10, paddingVertical: 1 },
+  chip: { maxWidth: '100%', backgroundColor: WALLET.strip, borderRadius: RADIUS.chip, paddingHorizontal: 10, paddingVertical: 1 },
   amount: { fontSize: 16, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
+  // 1 dp more than the digits' spacing, so + and − don't touch the ₹.
+  sign: { letterSpacing: 0.8 },
   strip: { flexDirection: 'row', backgroundColor: WALLET.strip, borderRadius: 12, boxShadow: '0 1px 2px rgba(10,13,46,0.08), 0 3px 8px rgba(10,13,46,0.12)' },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, paddingHorizontal: 10, paddingVertical: 6 },
   halfName: { color: WALLET.ink, opacity: 0.78, fontSize: 13 },

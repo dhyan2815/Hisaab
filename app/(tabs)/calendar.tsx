@@ -20,7 +20,7 @@ import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
 import { addDays, istMonthRange, mondayOffset } from '../../src/lib/dates';
-import { formatINRWhole } from '../../src/lib/money';
+import { formatINRWhole, shortRupees } from '../../src/lib/money';
 import {
   byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
@@ -31,6 +31,7 @@ import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { AddFab } from '../../src/ui/AddFab';
 import { depth } from '../../src/ui/depth';
+import { FitText } from '../../src/ui/FitText';
 import { haptic } from '../../src/ui/haptics';
 import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
@@ -77,7 +78,7 @@ export default function CalendarScreen() {
   // The month is already loaded for the grid, so this only limits what's rendered.
   const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
   const [want, setWant] = useState(PAGE);
-  useEffect(() => setWant(PAGE), [month, pot]);
+  useEffect(() => setWant(PAGE), [month]);
   const cut = pageCut(entries, want);
   const rows = useMemo(() => {
     const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
@@ -88,8 +89,7 @@ export default function CalendarScreen() {
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
-  const scrollTo = useCallback((offset: number) => listRef.current?.scrollToOffset({ offset, animated: !reduce }), [reduce]);
-  const { floating, onScroll, onLayout: onTabsLayout, settle } = useFloatingTabs(scrollTo);
+  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
@@ -137,6 +137,8 @@ export default function CalendarScreen() {
           data={rows}
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
+          // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
+          maintainVisibleContentPosition={{ disabled: true }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={styles.body}
@@ -176,7 +178,7 @@ export default function CalendarScreen() {
           )}
         />
       )}
-      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={(p) => { changePot(p); settle(); }} />}
+      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
   );
@@ -191,6 +193,9 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
   const shade = maxOut ? HEAT[Math.ceil((money.outRupees / maxOut) * (HEAT.length - 1))] : 0;
   const day = Number(date.slice(-2));
   const has = money.inRupees > 0 || money.outRupees > 0;
+  const short = shortRupees(Math.abs(net));
+  const amount = formatINRWhole(short.rupees);
+  const shown = short.unit ? t(`calendar.${short.unit}`, { amount }) + (short.more ? '+' : '') : amount;
   return (
     <View style={styles.cell}>
       <TouchableRipple
@@ -206,9 +211,9 @@ const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }
         <View style={styles.dayInner}>
           <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
           {has && (
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
-              {formatINRWhole(Math.abs(net))}
-            </Text>
+            <FitText style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
+              {shown}
+            </FitText>
           )}
         </View>
       </TouchableRipple>

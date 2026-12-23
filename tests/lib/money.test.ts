@@ -1,4 +1,4 @@
-import { formatINR, formatINRWhole, formatINRWorklet, formatSignedINR, groupInput, parseRupees, rupeesToInput } from '../../src/lib/money';
+import { formatINR, formatINRWhole, formatINRWorklet, formatSignedINR, groupInput, parseRupees, rupeesToInput, shortRupees } from '../../src/lib/money';
 
 test('parseRupees: whole rupees only', () => {
   expect(parseRupees('320')).toBe(320);
@@ -36,4 +36,11 @@ test('formatINRWhole and groupInput', () => {
   expect(formatINRWhole(100000)).toBe('₹1,00,000');
   expect(groupInput('124000')).toBe('1,24,000');
   expect(groupInput('')).toBe('0');
+});
+
+test('shortRupees keeps amounts under 1 lakh whole, then counts lakhs or crores', () => {
+  expect(shortRupees(99_999)).toEqual({ rupees: 99_999, unit: null, more: false });
+  expect(shortRupees(100_000)).toEqual({ rupees: 1, unit: 'lakh', more: false });
+  expect(shortRupees(10_001_000)).toEqual({ rupees: 1, unit: 'crore', more: true });
+  expect(shortRupees(999_999_999)).toEqual({ rupees: 99, unit: 'crore', more: true });
 });

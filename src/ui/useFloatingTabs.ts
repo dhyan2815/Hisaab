@@ -10,9 +10,9 @@ export const shouldFloat = (scrollY: number, tabsY: number | null): boolean =>
 
 /**
  * Tracks when a page's tabs should float. Give `onLayout` to the wrapper around the inline tabs (its parent must
- * start at the top of the scroll content) and `onScroll` to the list. `settle` returns the page to just below them.
+ * start at the top of the scroll content) and `onScroll` to the list. Switching tabs never moves the page.
  */
-export function useFloatingTabs(scrollTo: (y: number) => void) {
+export function useFloatingTabs() {
   const tabsY = useRef<number | null>(null);
   const at = useRef(0);
   const [floating, setFloating] = useState(false);
@@ -25,8 +25,5 @@ export function useFloatingTabs(scrollTo: (y: number) => void) {
     tabsY.current = e.nativeEvent.layout.y;
     check();
   }, [check]);
-  const settle = useCallback(() => {
-    if (tabsY.current !== null) scrollTo(Math.max(0, tabsY.current - FLOAT_TOP) + 1);
-  }, [scrollTo]);
-  return { floating, onScroll, onLayout, settle };
+  return { floating, onScroll, onLayout };
 }

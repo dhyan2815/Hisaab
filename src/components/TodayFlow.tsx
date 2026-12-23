@@ -8,12 +8,13 @@ import { netParts } from '../domain/home';
 import { formatINR } from '../lib/money';
 import { useT } from '../theme/theme';
 import { AnimatedAmount } from '../ui/AnimatedAmount';
+import { FitText } from '../ui/FitText';
 import { FlowBar } from '../ui/FlowBar';
 import { haptic } from '../ui/haptics';
 import { Shift, useMove } from '../ui/Shift';
 
 /**
- * Home's totals: the caption and the signed net on one line, one bar of money in against money out, then In and
+ * Home's totals: the caption and the net on one line (no sign: red or green says which way), one bar of money in against money out, then In and
  * Out. In and Out are toggles that narrow the list to their type; while one is on, the other fades.
  */
 export function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: {
@@ -43,7 +44,7 @@ export function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: 
       >
         <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 14 }}>{label}</Text>
         <Shift move={move} scale={0.5} style={styles.shrink}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.num, { color, fontFamily: font.num.semibold }]}>{amount}</Text>
+          <FitText style={[styles.num, { color, fontFamily: font.num.semibold }]}>{amount}</FitText>
         </Shift>
       </Pressable>
     );
@@ -53,7 +54,7 @@ export function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: 
       <View style={styles.head} accessible accessibilityLabel={`${caption}, ${t('home.net')}, ${net.prefix === '−' ? t('common.minus', { amount: netText }) : netText}`}>
         <Text style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 15 }}>{caption}</Text>
         <Shift move={move} scale={0.5} style={styles.net}>
-          <AnimatedAmount fit rupees={net.rupees} type={net.type} prefix={net.prefix} style={net.type ? styles.netText : { ...styles.netText, color: colors.muted }} />
+          <AnimatedAmount rupees={net.rupees} type={net.type} style={net.type ? styles.netText : { ...styles.netText, color: colors.muted }} />
         </Shift>
       </View>
       <FlowBar share={flowShare(inRupees, outRupees)} only={selected} />

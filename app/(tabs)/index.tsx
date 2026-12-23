@@ -80,10 +80,11 @@ export default function HomeScreen() {
   const todayOnly = filtered ? null : todayType;
   // Paging: about PAGE entries at a time, but a page always finishes the last day it reaches, so day
   // totals and groups are never cut in half. One extra row tells whether anything older exists.
-  // The Today filter shows all of today, unpaged. Changing a filter starts again from one page.
+  // The Today filter shows all of today, unpaged. Changing a filter starts again from one page;
+  // switching All / Cash / Online keeps what's loaded, so the page stays where it was.
   const listFilter = applyPot(filtered ? filter : todayOnly ? { from: today, to: today, type: todayOnly } : {}, pot, allModes);
   const [want, setWant] = useState(PAGE);
-  useEffect(() => setWant(PAGE), [pot, todayType, filter]);
+  useEffect(() => setWant(PAGE), [todayType, filter]);
   const head = useLiveEntries(listFilter, todayOnly ? undefined : want + 1);
   const cut = !todayOnly && head.length > want ? head[want - 1].occurredDate : undefined;
   // Filtered card totals count every match, not just the loaded page. Off → matches nothing.
@@ -134,9 +135,7 @@ export default function HomeScreen() {
     if (settled.current) rise();
     settled.current = true;
   }, [pot, todayType, filter, rise]);
-  const scrollTo = useCallback((offset: number) => listRef.current?.scrollToOffset({ offset, animated: !reduce }), [reduce]);
-  const { floating, onScroll, onLayout: onTabsLayout, settle } = useFloatingTabs(scrollTo);
-  const pickFloating = useCallback((p: PotChoice) => { setPotChoice(p); settle(); }, [settle]);
+  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
 
   const [expanded, toggle] = useExpanded();
   const rows = useMemo<Row[]>(() => groupRows(dayRows(recent), expanded), [recent, expanded]);
@@ -229,6 +228,8 @@ export default function HomeScreen() {
           data={rows}
           keyExtractor={rowKey}
           getItemType={(r) => r.kind}
+          // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
+          maintainVisibleContentPosition={{ disabled: true }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={styles.listPad}
@@ -270,7 +271,7 @@ export default function HomeScreen() {
           )}
         />
       )}
-      {!!settings.potsEnabled && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={pickFloating} />}
+      {!!settings.potsEnabled && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={setPotChoice} />}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
       <FilterSheet ref={filterSheet} filter={filter} onApply={applyFilter} categoriesOnly />
     </View>

@@ -5,6 +5,7 @@ import { Button, Text } from 'react-native-paper';
 import { istDateTime, toISTDate } from '../lib/dates';
 import { formatINR, rupeesToInput, parseRupees } from '../lib/money';
 import { useT } from '../theme/theme';
+import { FitText } from '../ui/FitText';
 import { ActionButton } from '../ui/ActionButton';
 import { Keypad } from './AmountKeypad';
 import { DateTimeButton } from './DateTimeButton';
@@ -34,13 +35,13 @@ export function BalanceForm({ initialRupees, initialDate, onSave, saveLabel, onC
         <Text style={[styles.label, { color: colors.muted, fontFamily: font.semibold }]}>
           {label ?? (compact ? t('balance.opening') : t('balance.today'))}
         </Text>
-        <Pop trigger={amount}>
-          <Text
+        <Pop trigger={amount} style={styles.pop}>
+          <FitText
             accessibilityLiveRegion="polite"
-            style={{ color: colors.ink, fontFamily: font.num.semibold, fontSize: compact ? 40 : 54, letterSpacing: -1, fontVariant: ['tabular-nums'] }}
+            style={{ color: colors.ink, fontFamily: font.num.semibold, textAlign: 'center', fontSize: compact ? 40 : 54, letterSpacing: -1, fontVariant: ['tabular-nums'] }}
           >
             {formatINR(rupees ?? 0)}
-          </Text>
+          </FitText>
         </Pop>
         {compact && <Text style={[styles.hint, { color: colors.muted, fontFamily: font.regular }]}>{t('balance.openingHint')}</Text>}
         <DateTimeButton mode="date" prefix={t('balance.startDate')} value={istDateTime(date, '12:00')} onChange={(d) => setDate(toISTDate(d))} />
@@ -59,6 +60,7 @@ export function BalanceForm({ initialRupees, initialDate, onSave, saveLabel, onC
 }
 
 const styles = StyleSheet.create({
+  pop: { alignSelf: 'stretch' },
   gap: { gap: 16 },
   center: { alignItems: 'center', gap: 12, paddingTop: 18, paddingBottom: 8 },
   centerCompact: { gap: 10, paddingTop: 0, paddingBottom: 0 },

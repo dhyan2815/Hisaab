@@ -5,14 +5,21 @@ import { TodayFlow } from '../../src/components/TodayFlow';
 import { WalletCard } from '../../src/components/WalletCard';
 import type { PotBalances } from '../../src/domain/balance';
 import '../../src/i18n';
-import { HERO_EXPENSE, WALLET } from '../../src/theme/tokens';
+import { WALLET } from '../../src/theme/tokens';
 
 jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
 const mockIcon = jest.fn();
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ name }: { name: string }) => { mockIcon(name); return null; });
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
-jest.mock('react-native-paper', () => ({ Text: jest.requireActual('react-native').Text, ThemeProvider: ({ children }: { children: React.ReactNode }) => children }));
+// Like the real one, Paper's Text paints itself a default colour, even nested inside a coloured amount.
+jest.mock('react-native-paper', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    Text: ({ style, ...p }: any) => <Text {...p} style={[{ color: 'paper-default' }, style]} />,
+    ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
+  };
+});
 jest.mock('../../src/theme/theme', () => {
   const f = { regular: 'x', medium: 'x', semibold: 'x', bold: 'x' };
   const theme = { dark: true, font: { ...f, num: f }, colors: { ink: 'ink', muted: 'muted', income: 'green', expense: 'red', primary: 'p', container2: 'grey', hairline: 'h' } };
@@ -20,6 +27,7 @@ jest.mock('../../src/theme/theme', () => {
 });
 
 type Node = { type: string; props: Record<string, any>; children: (Node | string)[] | null };
+const textOf = (n: Node): string => (n.children ?? []).map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
 const all = (n: Node | string | null): Node[] => (!n || typeof n === 'string' ? [] : [n, ...(n.children ?? []).flatMap(all)]);
 const render = async (el: React.ReactElement) => {
   const root = createRoot();
@@ -59,22 +67,22 @@ test('each card always speaks its balance, In and Out, even while closed', async
   expect(labels).toContain('Online, In ₹45,844, Out ₹62,594, Balance −₹14,750');
 });
 
-test('an overdrawn card shows its amount in soft red on a pill that sizes to the text', async () => {
-  const nodes = (await render(<WalletCard balance={-2300} pots={pots} />)).nodes();
+test('card amounts carry sign and colour: green above zero, red below, plain at zero', async () => {
   const flat = (n: Node) => Object.assign({}, ...[n.props.style].flat(3).filter(Boolean));
-  const pill = nodes.filter((n) => flat(n).backgroundColor === WALLET.pill);
-  expect(pill).toHaveLength(1); // Online only: Cash is above zero
-  const text = all(pill[0]).find((n) => n.type === 'Text')!;
-  expect(text.children).toEqual(['−₹14,750']);
-  expect(flat(text).color).toBe(HERO_EXPENSE);
-  // A flex or zero basis here would collapse the pill to an empty dot.
-  expect(flat(pill[0])).not.toHaveProperty('flex');
-  expect(flat(pill[0])).not.toHaveProperty('flexBasis');
+  const amount = async (cash: number, shown: string) => {
+    const nodes = (await render(<WalletCard balance={0} pots={{ ...pots, cash }} />)).nodes();
+    const text = nodes.find((n) => n.type === 'Text' && textOf(n) === shown)!;
+    expect(nodes.some((n) => flat(n).backgroundColor === WALLET.strip && textOf(n) === shown)).toBe(true);
+    for (const part of all(text)) expect(flat(part).color).not.toBe('paper-default'); // the sign too
+    return flat(text).color;
+  };
+  expect(await amount(12450, '+₹12,450')).toBe(WALLET.income);
+  expect(await amount(-12450, '−₹12,450')).toBe(WALLET.expense);
+  expect(await amount(0, '₹0')).toBe(WALLET.ink);
 });
 
 test('an overdrawn total shows a minus like the cards do, and is spoken with it once', async () => {
   const total = (nodes: Node[]) => nodes.find((n) => n.type === 'Text' && /1,156|2,300/.test(JSON.stringify(n.children)))!;
-  const textOf = (n: Node): string => (n.children ?? []).map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
   const over = total((await render(<WalletCard balance={-2300} pots={null} />)).nodes());
   expect(textOf(over)).toBe('−₹2,300');
   expect(over.props.accessibilityLabel).toBe('minus ₹2,300');
@@ -99,11 +107,12 @@ test('tabs mark the chosen one and report only a change', async () => {
   expect(onChange).toHaveBeenCalledWith('online');
 });
 
-test('Today: In and Out are toggles, and the net keeps its sign', async () => {
+test('Today: In and Out are toggles; the net shows no sign but still speaks it', async () => {
   const onToggle = jest.fn();
   const r = await render(<TodayFlow caption="Today" inRupees={0} outRupees={1250} selected="expense" onToggle={onToggle} />);
   const labels = r.nodes().map((n) => n.props.accessibilityLabel).filter(Boolean);
   expect(labels).toEqual(expect.arrayContaining(['Today, Net, minus ₹1,250', 'Today, In, ₹0', 'Today, Out, ₹1,250']));
+  expect(JSON.stringify(r.nodes()[0])).not.toMatch(/[−+]₹/);
   await r.press(/, In,/);
   expect(onToggle).toHaveBeenCalledWith('income');
   expect(r.nodes().find((n) => /, Out,/.test(n.props.accessibilityLabel ?? ''))!.props.accessibilityState.selected).toBe(true);
