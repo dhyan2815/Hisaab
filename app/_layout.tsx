@@ -1,16 +1,6 @@
 import 'react-native-get-random-values'; // must be first: uuid needs crypto.getRandomValues on device
 import i18n from '../src/i18n';
 
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-// One file per weight: the packages' index would put every weight and italic (6 MB) into the app.
-import { InterTight_400Regular } from '@expo-google-fonts/inter-tight/400Regular';
-import { InterTight_500Medium } from '@expo-google-fonts/inter-tight/500Medium';
-import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
-import { InterTight_700Bold } from '@expo-google-fonts/inter-tight/700Bold';
-import { MuktaVaani_400Regular } from '@expo-google-fonts/mukta-vaani/400Regular';
-import { MuktaVaani_500Medium } from '@expo-google-fonts/mukta-vaani/500Medium';
-import { MuktaVaani_600SemiBold } from '@expo-google-fonts/mukta-vaani/600SemiBold';
-import { MuktaVaani_700Bold } from '@expo-google-fonts/mukta-vaani/700Bold';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -38,6 +28,7 @@ import { useISTToday } from '../src/state/useISTToday';
 import { httpRemote } from '../src/sync/remote';
 import { startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
+import { LAUNCH_FONTS } from '../src/theme/fonts';
 import { useAppTheme } from '../src/theme/theme';
 import { headerOptions } from '../src/ui/header';
 import { useThemeFade } from '../src/ui/themeFade';
@@ -55,12 +46,7 @@ if (__DEV__) {
 }
 
 export default function RootLayout() {
-  // Android builds carry these fonts natively (expo-font in app.json), so there they are ready on the first render.
-  const [fontsLoaded, fontError] = useFonts({
-    ...MaterialCommunityIcons.font,
-    InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold,
-    MuktaVaani_400Regular, MuktaVaani_500Medium, MuktaVaani_600SemiBold, MuktaVaani_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFonts(LAUNCH_FONTS);
   const [dbReady, setDbReady] = useState(false);
   const onDbReady = useCallback(() => setDbReady(true), []);
 
