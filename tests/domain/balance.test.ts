@@ -1,5 +1,5 @@
 import {
-  balanceAt, balanceOn, balanceTrend, computeBalance, computePotBalances, potOpenings, potSetupInitial, potSetupPatch, carryOpening,
+  balanceAt, balanceOn, balanceTrend, computeBalance, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow, carryOpening,
 } from '../../src/domain/balance';
 
 describe('balanceAt (Calendar, Reports, Day detail)', () => {
@@ -121,12 +121,33 @@ describe('computePotBalances (#19)', () => {
 describe('pot setup (#19)', () => {
   const base = { potsEnabled: 1, balanceEnabled: 1, openingBalanceRupees: 300000, balanceStartDate: '2026-11-01', cashOpeningRupees: 0, cashStartDate: '2026-11-29', onlineOpeningRupees: 4500000, onlineStartDate: '2026-11-29' };
 
-  it('prefill: last saved split, else ₹0 / today for both (single balance ignored)', () => {
-    expect(potSetupInitial({ ...base, potsEnabled: 0, balanceEnabled: 0 }, '2026-12-05'))
-      .toEqual({ cashOpeningRupees: 0, cashStartDate: '2026-11-29', onlineOpeningRupees: 4500000, onlineStartDate: '2026-11-29' });
+  const modes = [{ id: 'cash', pot: null, presetKey: 'cash' }, { id: 'upi', pot: null, presetKey: 'upi' }];
+  const en = (type: 'expense' | 'income', amountRupees: number, paymentModeId: string, occurredDate = '2026-12-02') => ({ type, amountRupees, occurredDate, paymentModeId });
+  const list = [en('income', 52500, 'upi'), en('expense', 43440, 'upi'), en('expense', 1650, 'cash')];
+  const split = { ...base, cashOpeningRupees: 2350, cashStartDate: '2026-12-01', onlineOpeningRupees: 4700, onlineStartDate: '2026-12-01' };
+
+  it('potNow: what Home shows; the last split while off; null when never set up (single balance ignored)', () => {
+    expect(potNow(split, modes, list)).toEqual({ cash: 700, online: 13760 });
+    expect(potNow({ ...split, potsEnabled: 0 }, modes, list)).toEqual({ cash: 700, online: 13760 });
     const never = { ...base, cashOpeningRupees: null, cashStartDate: null, onlineOpeningRupees: null, onlineStartDate: null };
-    expect(potSetupInitial(never, '2026-12-05'))
-      .toEqual({ cashOpeningRupees: 0, cashStartDate: '2026-12-05', onlineOpeningRupees: 0, onlineStartDate: '2026-12-05' });
+    expect(potNow({ ...never, potsEnabled: 0 }, modes, list)).toBeNull();
+    // Pots on without a split: Home counts the single balance as Online, so that is what shows.
+    expect(potNow(never, modes, list)).toEqual({ cash: -1650, online: 309060 });
+  });
+
+  it('potsFromNow: Home then shows exactly what was typed, future-dated entries included (#40)', () => {
+    const all = [...list, en('expense', 500, 'cash', '2027-01-05')];
+    const o = potsFromNow({ cash: 900, online: 20000 }, split, modes, all, '2026-12-24');
+    expect(o).toEqual({ cashOpeningRupees: 900 + 1650 + 500, cashStartDate: '2026-12-24', onlineOpeningRupees: 20000 - 9060, onlineStartDate: '2026-12-24' });
+    expect(potNow({ ...split, ...o }, modes, all)).toEqual({ cash: 900, online: 20000 });
+  });
+
+  it('potsFromNow: an untouched pot keeps its starting amount and date; never set up counts as ₹0 now', () => {
+    expect(potsFromNow({ cash: null, online: 100 }, split, modes, list, '2026-12-24'))
+      .toEqual({ cashOpeningRupees: 2350, cashStartDate: '2026-12-01', onlineOpeningRupees: 100 - 9060, onlineStartDate: '2026-12-24' });
+    const never = { ...base, potsEnabled: 0, cashOpeningRupees: null, cashStartDate: null, onlineOpeningRupees: null, onlineStartDate: null };
+    const o = potsFromNow({ cash: null, online: null }, never, modes, list, '2026-12-24');
+    expect(potNow({ ...never, ...o }, modes, list)).toEqual({ cash: 0, online: 0 });
   });
 
   it('save: turns both on and syncs the single balance to Cash + Online from the earlier date', () => {

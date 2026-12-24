@@ -7,7 +7,7 @@ import { Text, ThemeProvider } from 'react-native-paper';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { PotBalances } from '../domain/balance';
 import type { Pot } from '../domain/pots';
-import { formatINR } from '../lib/money';
+import { formatBalance, formatINR } from '../lib/money';
 import { heroTheme, useT } from '../theme/theme';
 import { RADIUS, WALLET } from '../theme/tokens';
 import { AnimatedAmount, SIGN_GAP } from '../ui/AnimatedAmount';
@@ -21,9 +21,6 @@ import { TrendLine } from './charts/TrendLine';
 /** How far each layer tucks under the next one. */
 const OVERLAP = 20;
 const ICON = { cash: 'cash', online: 'bank' } as const;
-
-/** A balance can go below zero (more spent than recorded): show it with a minus sign. */
-const signed = (p: number) => (p < 0 ? '−' : '') + formatINR(Math.abs(p));
 
 /**
  * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total, on a line of its own like
@@ -100,7 +97,7 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${signed(balance)}`}
+        accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${formatBalance(balance)}`}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         onPress={() => onToggle(pot)}

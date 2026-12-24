@@ -9,6 +9,8 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Home: the balance amount now sits beside its label, in line with Cash and Online and with a wallet icon of its own, and a soft line below it shows your balance over the last 30 days.
 - Home: a clear gap between the + or − and the amount on the wallet cards.
 - Calendar and Reports: in the month grid, the current month has a blue border while you're looking at another month.
+- Settings: "Cash & online balances" now asks two plain questions, one screen each: how much is in your bank and how much cash you have right now. Hisaab matches Home to your answers, and there is no date to pick.
+- Settings: the line under "Cash & online balances" shows what you have now, not the starting amounts.
 
 ## [1.3.0] - 2026-12-23
 

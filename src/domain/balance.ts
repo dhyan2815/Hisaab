@@ -39,15 +39,44 @@ export function computePotBalances(
   return { cash, online, total: cash + online, in: inR, out: outR };
 }
 
-/** "Set up cash & online" prefill: the last saved split, else ₹0 / today for both. The single balance is ignored. */
-export function potSetupInitial(s: PotSettings, today: string): PotOpenings {
-  const { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od } = s;
-  if (c != null && cd && o != null && od) return { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od };
-  return { cashOpeningRupees: 0, cashStartDate: today, onlineOpeningRupees: 0, onlineStartDate: today };
+type PotMode = Pick<PaymentMode, 'id' | 'pot' | 'presetKey'>;
+type PotEntry = Pick<Entry, 'type' | 'amountRupees' | 'paymentModeId'>;
+export type PotNow = Record<Pot, number>;
+
+/** The saved split, even while tracking is off, or null. */
+function savedSplit({ cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od }: PotSettings): PotOpenings | null {
+  return c != null && cd && o != null && od ? { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od } : null;
 }
 
 /**
- * Saving the cash & online prompt turns both Track balance and pots on, and keeps the single balance in sync:
+ * What each pot holds now, to start the "Cash & online balances" screen from: what Home shows or, while that is off,
+ * what the last saved split comes to. null when there is no split yet; the single balance is ignored.
+ */
+export function potNow(s: PotSettings, modes: PotMode[], entries: PotEntry[]): PotNow | null {
+  const o = potOpenings(s) ?? savedSplit(s);
+  if (!o) return null;
+  const { cash, online } = computePotBalances(o, modes, entries);
+  return { cash, online };
+}
+
+/**
+ * The starting amounts that make Home show the amounts typed: typed − income + expense of that pot. Every entry
+ * counts, whatever its date (#40). null = left alone: it keeps its starting amount and date, or is ₹0 now if new.
+ */
+export function potsFromNow(typed: Record<Pot, number | null>, s: PotSettings, modes: PotMode[], entries: PotEntry[], today: string): PotOpenings {
+  const saved = potOpenings(s) ?? savedSplit(s);
+  const { in: inR, out: outR } = computePotBalances({ cashOpeningRupees: 0, cashStartDate: today, onlineOpeningRupees: 0, onlineStartDate: today }, modes, entries);
+  const opening = (p: Pot) => (typed[p] ?? 0) - inR[p] + outR[p];
+  const keepCash = typed.cash === null && saved;
+  const keepOnline = typed.online === null && saved;
+  return {
+    cashOpeningRupees: keepCash ? saved.cashOpeningRupees : opening('cash'), cashStartDate: keepCash ? saved.cashStartDate : today,
+    onlineOpeningRupees: keepOnline ? saved.onlineOpeningRupees : opening('online'), onlineStartDate: keepOnline ? saved.onlineStartDate : today,
+  };
+}
+
+/**
+ * Saving the "Cash & online balances" screen turns both Track balance and pots on, and keeps the single balance in sync:
  * Cash + Online from the earlier date (Home needs a start date; it's also the base if pots go off).
  */
 export const potSetupPatch = (o: PotOpenings) => ({
@@ -70,14 +99,14 @@ type PotSettings = {
 
 /**
  * The pot openings to show balances from, or null when pot or balance tracking is off.
- * Pots switched on but never set up (e.g. balance turned on after pots, so the setup dialog never showed):
+ * Pots switched on but never set up (e.g. balance turned on after pots, so the setup screen never showed):
  * the single opening counts as Online and Cash starts at ₹0, both from the balance start date, so the split
  * and the per-pot numbers still show and the total equals the single balance.
  */
 export function potOpenings(s: PotSettings): PotOpenings | null {
   if (!s.potsEnabled || !s.balanceEnabled) return null;
-  const { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od } = s;
-  if (c != null && cd && o != null && od) return { cashOpeningRupees: c, cashStartDate: cd, onlineOpeningRupees: o, onlineStartDate: od };
+  const split = savedSplit(s);
+  if (split) return split;
   if (!s.balanceStartDate) return null;
   return { cashOpeningRupees: 0, cashStartDate: s.balanceStartDate, onlineOpeningRupees: s.openingBalanceRupees, onlineStartDate: s.balanceStartDate };
 }

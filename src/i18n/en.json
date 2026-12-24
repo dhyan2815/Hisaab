@@ -425,10 +425,13 @@
     "cash": "Cash",
     "online": "Online",
     "all": "All",
-    "setupTitle": "Set up cash & online",
-    "onlineToday": "Bank / online balance",
-    "cashToday": "Cash in hand",
-    "next": "Next"
+    "onlineNow": "How much is in your bank right now?",
+    "cashNow": "How much cash do you have right now?",
+    "counts": "Counts here:",
+    "homeNow": "Home shows now",
+    "homeTotal": "Balance on Home",
+    "nextCash": "Next: Cash",
+    "saved": "Saved. Home shows {{amount}}"
   },
   "when": {
     "date": "Date",
