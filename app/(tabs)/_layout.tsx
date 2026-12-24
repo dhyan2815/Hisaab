@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Redirect, Tabs, router, usePathname } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, StyleSheet, ToastAndroid, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
@@ -16,6 +16,12 @@ import { pageTransition } from '../../src/ui/transitions';
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 const EXIT_WINDOW_MS = 2000;
+const HIDDEN = { href: null };
+
+/** The other main tabs mount after launch, one at a time in this order: starting them all at once held up the first frame. */
+const WARM_ORDER = ['calendar', 'reports', 'settings'];
+const WARM_FIRST_MS = 700;
+const WARM_NEXT_MS = 250;
 
 /** Which tab a sub-page belongs to, so its tab stays highlighted there. */
 const ownerTab = (path: string) => (path.startsWith('/settings') ? 'settings' : path.startsWith('/day') ? 'calendar' : null);
@@ -50,66 +56,90 @@ export default function TabLayout() {
     return () => sub.remove();
   }, [t]);
 
+  const [warm, setWarm] = useState(0);
+  useEffect(() => {
+    if (needsOnboarding || warm >= WARM_ORDER.length) return;
+    const timer = setTimeout(() => setWarm(warm + 1), warm ? WARM_NEXT_MS : WARM_FIRST_MS);
+    return () => clearTimeout(timer);
+  }, [needsOnboarding, warm]);
+
+  // Memoised, all of it: the navigator restarts its page transition whenever any screen's options change.
+  const options = useMemo(() => {
+    const tab = (key: string, name: IconName, title: string) => ({
+      title,
+      // Stay live while hidden, so switching tabs doesn't re-render the page mid-transition.
+      freezeOnBlur: false,
+      // Mounted ahead of the first visit, so that visit doesn't pay for it (Reports' charts, the month grid).
+      lazy: WARM_ORDER.indexOf(key) >= warm,
+      tabBarIcon: ({ focused }: { focused: boolean }) => {
+        const on = focused || owner === key;
+        return (
+          <TabPill on={on} color={colors.primaryContainer}>
+            <MaterialCommunityIcons name={name} size={22} color={on ? colors.ink : colors.muted} />
+          </TabPill>
+        );
+      },
+      tabBarLabel: ({ focused }: { focused: boolean }) => {
+        const on = focused || owner === key;
+        return <Text style={[styles.label, { color: on ? colors.ink : colors.muted, fontFamily: on ? font.bold : font.medium }]}>{title}</Text>;
+      },
+    });
+
+    // Not `href: null`: expo-router 58 redirects a focused hidden tab to Home. Hide only the button.
+    const sub = {
+      tabBarItemStyle: { display: 'none' as const },
+      headerLeft: () => (
+        <IconButton
+          icon="arrow-left"
+          iconColor={colors.ink}
+          accessibilityLabel={t('tabs.back')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
+      ),
+    };
+    return {
+      index: tab('index', 'home-outline', t('tabs.home')),
+      calendar: tab('calendar', 'calendar-blank-outline', t('tabs.calendar')),
+      reports: tab('reports', 'chart-donut', t('tabs.reports')),
+      settings: tab('settings', 'cog-outline', t('tabs.settings')),
+      search: { ...sub, title: t('search.title') },
+      day: sub,
+      budgets: { ...sub, title: t('budgets.title') },
+      categories: { ...sub, title: t('manage.categories') },
+      export: { ...sub, title: t('export.title') },
+      paymentModes: { ...sub, title: t('manage.paymentModes') },
+    };
+  }, [t, colors, font, owner, warm]);
+
+  const screenOptions = useMemo(() => ({
+    ...headerOptions(theme),
+    // Hidden sub-pages skip re-rendering on every live-query change; they catch up when shown.
+    freezeOnBlur: true,
+    // Screens now shrink above the keyboard; keep the tab bar out of the way while typing.
+    tabBarHideOnKeyboard: true,
+    ...pageTransition(reduce),
+    tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0, boxShadow: depth(theme.dark).menu },
+  }), [theme, colors, reduce, bottom]);
+
   if (needsOnboarding) return <Redirect href="/onboarding" />;
-
-  const tab = (key: string, name: IconName, title: string) => ({
-    title,
-    // Stay live while hidden, so switching tabs doesn't re-render the page mid-transition.
-    freezeOnBlur: false,
-    // Mount the four main tabs up front so the first visit doesn't pay the mount (Reports' 12-month query, charts).
-    lazy: false,
-    tabBarIcon: ({ focused }: { focused: boolean }) => {
-      const on = focused || owner === key;
-      return (
-        <TabPill on={on} color={colors.primaryContainer}>
-          <MaterialCommunityIcons name={name} size={22} color={on ? colors.ink : colors.muted} />
-        </TabPill>
-      );
-    },
-    tabBarLabel: ({ focused }: { focused: boolean }) => {
-      const on = focused || owner === key;
-      return <Text style={[styles.label, { color: on ? colors.ink : colors.muted, fontFamily: on ? font.bold : font.medium }]}>{title}</Text>;
-    },
-  });
-
-  // Not `href: null`: expo-router 58 redirects a focused hidden tab to Home. Hide only the button.
-  const sub = {
-    tabBarItemStyle: { display: 'none' as const },
-    headerLeft: () => (
-      <IconButton
-        icon="arrow-left"
-        iconColor={colors.ink}
-        accessibilityLabel={t('tabs.back')}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      />
-    ),
-  };
 
   return (
     <Tabs
       backBehavior="history"
-      screenOptions={{
-        ...headerOptions(theme),
-        // Hidden sub-pages skip re-rendering on every live-query change; they catch up when shown.
-        freezeOnBlur: true,
-        // Screens now shrink above the keyboard; keep the tab bar out of the way while typing.
-        tabBarHideOnKeyboard: true,
-        ...pageTransition(reduce),
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.hairline, borderTopWidth: StyleSheet.hairlineWidth, height: 70 + bottom, paddingTop: 10, paddingBottom: bottom + 6, elevation: 0, boxShadow: depth(theme.dark).menu },
-      }}
+      screenOptions={screenOptions}
     >
-      <Tabs.Screen name="index" options={tab('index', 'home-outline', t('tabs.home'))} />
-      <Tabs.Screen name="calendar" options={tab('calendar', 'calendar-blank-outline', t('tabs.calendar'))} />
+      <Tabs.Screen name="index" options={options.index} />
+      <Tabs.Screen name="calendar" options={options.calendar} />
       {/* Kept as a route for the widget's hisaab://add link; hidden from the bar. */}
-      <Tabs.Screen name="add" options={{ href: null }} />
-      <Tabs.Screen name="reports" options={tab('reports', 'chart-donut', t('tabs.reports'))} />
-      <Tabs.Screen name="settings" options={tab('settings', 'cog-outline', t('tabs.settings'))} />
-      <Tabs.Screen name="search" options={sub} />
-      <Tabs.Screen name="day/[date]" options={sub} />
-      <Tabs.Screen name="settings/budgets" options={sub} />
-      <Tabs.Screen name="settings/categories" options={sub} />
-      <Tabs.Screen name="settings/export" options={sub} />
-      <Tabs.Screen name="settings/payment-modes" options={sub} />
+      <Tabs.Screen name="add" options={HIDDEN} />
+      <Tabs.Screen name="reports" options={options.reports} />
+      <Tabs.Screen name="settings" options={options.settings} />
+      <Tabs.Screen name="search" options={options.search} />
+      <Tabs.Screen name="day/[date]" options={options.day} />
+      <Tabs.Screen name="settings/budgets" options={options.budgets} />
+      <Tabs.Screen name="settings/categories" options={options.categories} />
+      <Tabs.Screen name="settings/export" options={options.export} />
+      <Tabs.Screen name="settings/payment-modes" options={options.paymentModes} />
     </Tabs>
   );
 }

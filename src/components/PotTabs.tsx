@@ -8,7 +8,7 @@ import { useT } from '../theme/theme';
 import { depth } from '../ui/depth';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
-import { FLOAT_TOP } from '../ui/useFloatingTabs';
+import { FLOAT_TOP, useIsFloating, type Floating } from '../ui/useFloatingTabs';
 import type { PotChoice } from './PotFilter';
 
 const TABS = [{ pot: 'all' }, { pot: 'cash', icon: 'cash' }, { pot: 'online', icon: 'bank' }] as const;
@@ -63,10 +63,11 @@ export function PotTabs({ value, onChange, rule = true, style }: {
 }
 
 /**
- * The same tabs lifted onto a raised bar at the top of the page, shown while `floating`. Render it after the list.
+ * The same tabs lifted onto a raised bar at the top of the page, shown once they scroll away (`tabs`). Render it after the list.
  * It lands exactly over the inline tabs, so they seem to lift off the page rather than be swapped.
  */
-export function FloatingPotTabs({ floating, value, onChange }: { floating: boolean; value: PotChoice; onChange: (p: PotChoice) => void }) {
+export function FloatingPotTabs({ tabs, value, onChange }: { tabs: Floating; value: PotChoice; onChange: (p: PotChoice) => void }) {
+  const floating = useIsFloating(tabs);
   const { colors, dark } = useT();
   const { reduce } = useMotion();
   const seen = useSharedValue(0);

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
@@ -13,7 +14,7 @@ import { MOTION, useMotion } from '../../ui/motion';
 type Slice = ReturnType<typeof categoryBreakdown>[number];
 
 /** Category donut + legend for expense (default) or income (#40). Slices and legend rows both call onSelect. */
-export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slice[]; onSelect?: (categoryId: string) => void; type?: EntryType }) {
+export const CategoryDonut = memo(function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slice[]; onSelect?: (categoryId: string, type: EntryType) => void; type?: EntryType }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { duration, reduce } = useMotion();
@@ -31,7 +32,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
         innerCircleColor={colors.surface}
         isAnimated={!reduce}
         animationDuration={duration(MOTION.slow)}
-        data={rows.map((r) => ({ value: r.rupees, color: r.color, onPress: () => onSelect?.(r.categoryId) }))}
+        data={rows.map((r) => ({ value: r.rupees, color: r.color, onPress: () => onSelect?.(r.categoryId, type) }))}
         centerLabelComponent={() => (
           <View style={styles.center}>
             <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{t(type === 'income' ? 'reports.earned' : 'reports.spent')}</Text>
@@ -42,7 +43,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
       </View>
       <View style={styles.legend}>
         {rows.map((r) => (
-          <TouchableRipple key={r.categoryId} onPress={() => onSelect?.(r.categoryId)} style={[styles.row, { borderBottomColor: colors.hairline }]}>
+          <TouchableRipple key={r.categoryId} onPress={() => onSelect?.(r.categoryId, type)} style={[styles.row, { borderBottomColor: colors.hairline }]}>
             <View style={styles.rowInner}>
               <View style={[styles.dot, { backgroundColor: r.color }]} />
               <Text style={[styles.name, { color: colors.ink, fontFamily: font.medium }]} numberOfLines={1}>{r.name}</Text>
@@ -54,7 +55,7 @@ export function CategoryDonut({ rows, onSelect, type = 'expense' }: { rows: Slic
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },

@@ -28,7 +28,7 @@ const ICON = { cash: 'cash', online: 'bank' } as const;
  * it up to show its all-time In and Out. Each card opens on its own and touches nothing else on the page: the
  * All / Cash / Online tabs are separate. `pots` null (tracking off) shows the pocket alone.
  */
-export function WalletCard({ balance, trend, pots }: { balance: number; trend: number[]; pots: PotBalances | null }) {
+export const WalletCard = memo(function WalletCard({ balance, trend, pots }: { balance: number; trend: number[]; pots: PotBalances | null }) {
   const { t } = useTranslation();
   const theme = useT();
   const { dark, font } = theme;
@@ -61,7 +61,7 @@ export function WalletCard({ balance, trend, pots }: { balance: number; trend: n
       </ThemeProvider>
     </View>
   );
-}
+});
 
 const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, inRupees, outRupees }: {
   pot: Pot; tucked: boolean; open: boolean; onToggle: (p: Pot) => void; balance: number; inRupees: number; outRupees: number;

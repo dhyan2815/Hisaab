@@ -13,7 +13,7 @@ import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
 import {
-  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
+  useById, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
 } from '../../../src/state/DbProvider';
 import { useBalanceAt } from '../../../src/state/useBalanceAt';
 import { useT } from '../../../src/theme/theme';
@@ -36,8 +36,8 @@ export default function DayScreen() {
   const { openAddSheet } = useAddSheet();
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
   // Including deleted: old entries keep their category's name and icon (#19).
-  const cats = byId(useLiveCategoriesWithDeleted());
-  const modes = byId(useLivePaymentModesWithDeleted());
+  const cats = useById(useLiveCategoriesWithDeleted());
+  const modes = useById(useLivePaymentModesWithDeleted());
   const [expanded, toggle] = useExpanded();
   const items = useMemo(() => groupRows(dayRows(entries), expanded).filter((r) => r.kind !== 'day'), [entries, expanded]);
   const { duration } = useMotion();
@@ -46,6 +46,18 @@ export default function DayScreen() {
   const balance = useBalanceAt(date ?? NEVER.to);
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
+
+  // Memoised: new options re-render the whole navigator and restart the page transition.
+  const count = entries.length;
+  const options = useMemo(() => (date ? {
+    headerTitle: () => (
+      <HeaderTitle
+        title={formatISTDate(istDateTime(date, '12:00'))}
+        subtitle={`${t(`weekdays.${weekdayKey(date)}`)} · ${t('search.count', { count })}`}
+        theme={theme}
+      />
+    ),
+  } : {}), [date, count, t, theme]);
 
   if (!date || !totals) {
     return (
@@ -57,17 +69,7 @@ export default function DayScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen
-        options={{
-          headerTitle: () => (
-            <HeaderTitle
-              title={formatISTDate(istDateTime(date, '12:00'))}
-              subtitle={`${t(`weekdays.${weekdayKey(date)}`)} · ${t('search.count', { count: entries.length })}`}
-              theme={theme}
-            />
-          ),
-        }}
-      />
+      <Stack.Screen options={options} />
       <FlashList
         data={items}
         keyExtractor={rowKey}
