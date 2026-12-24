@@ -1,0 +1,3 @@
+# Vercel serves only this folder as files. Without it, everything in server/ would be public (#99).
+User-agent: *
+Disallow: /
