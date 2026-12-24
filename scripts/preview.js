@@ -18,7 +18,7 @@ const browser = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].find((p) => existsSync(p));
 
-// Your Edge profile named "Work" that has Lightshot (for snipping the preview), if there is one.
+// The browser profile to open the preview in, if it exists.
 function workProfile() {
   const data = path.join(process.env.LOCALAPPDATA || '', 'Microsoft/Edge/User Data');
   const state = path.join(data, 'Local State');
@@ -51,11 +51,11 @@ async function openWindow() {
   }
   console.log(`\nPreview: ${URL}\n`);
   if (!browser) return;
-  // Otherwise its own profile per browser: keeps the window size and test data, without your extensions.
+  // Fallback: a separate profile per browser, which keeps the window size and test data.
   const own = path.join(process.env.LOCALAPPDATA || os.tmpdir(), `hisaab-preview-${path.basename(browser, '.exe')}`);
   const work = workProfile();
   const profile = work ? `--profile-directory=${work}` : `--user-data-dir=${own}`;
-  // With Lightshot it is a normal window: Lightshot needs the toolbar and opens its editor in a new tab.
+  // An existing profile gets a normal window, the separate one an app window.
   const open = work ? ['--new-window', URL] : [`--app=${URL}`];
   const args = [...open, '--window-size=412,915', profile, '--no-first-run'];
   if (work) await watchForWindow();
