@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
 import { useT } from '../../theme/theme';
 import { WALLET } from '../../theme/tokens';
 
@@ -44,8 +44,16 @@ export const TrendLine = memo(function TrendLine({ values, negative }: { values:
               <Stop offset="0" stopColor={fill} stopOpacity={0.42} />
               <Stop offset="1" stopColor={fill} stopOpacity={0} />
             </LinearGradient>
+            {/* Fades the fill out by the dot, so it has no hard edge there. */}
+            <LinearGradient id="trend-fade" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0.6" stopColor="#fff" stopOpacity={1} />
+              <Stop offset="0.94" stopColor="#fff" stopOpacity={0} />
+            </LinearGradient>
+            <Mask id="trend-mask">
+              <Rect width={width} height={HEIGHT} fill="url(#trend-fade)" />
+            </Mask>
           </Defs>
-          <Path d={`${line.d} H${width} V${HEIGHT} H0 Z`} fill="url(#trend-fill)" />
+          <Path d={`${line.d} H${width} V${HEIGHT} H0 Z`} fill="url(#trend-fill)" mask="url(#trend-mask)" />
           <Path testID="trend-line" d={line.d} fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           <Circle cx={line.end[0]} cy={line.end[1]} r={7} fill={fill} opacity={0.4} />
           <Circle cx={line.end[0]} cy={line.end[1]} r={3.5} fill={colors.ink} />

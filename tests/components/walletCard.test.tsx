@@ -13,7 +13,7 @@ jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ name }: { name: 
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
-  return { __esModule: true, default: View, Circle: View, Defs: View, LinearGradient: View, Path: View, Stop: View };
+  return { __esModule: true, default: View, Circle: View, Defs: View, LinearGradient: View, Mask: View, Path: View, Rect: View, Stop: View };
 });
 jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
 // Like the real one, Paper's Text paints itself a default colour, even nested inside a coloured amount.
