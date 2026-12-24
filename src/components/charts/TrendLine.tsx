@@ -5,20 +5,26 @@ import { useT } from '../../theme/theme';
 import { WALLET } from '../../theme/tokens';
 
 const HEIGHT = 52;
-/** Where the highest and lowest value sit. Room above for the dot's halo. */
+/** The highest and lowest a point can sit. Room above for the dot's halo. */
 const TOP = 8;
 const BOTTOM = 43;
 /** The line ends here, under the last digit of the amount above. */
 const RIGHT = 20;
+/** The height stands for at least this share of the latest value, so a small change looks small. */
+const MIN_SPAN = 0.1;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
 /** Smooth, but level at every point, so the curve never passes a real value. */
 function curve(values: number[], width: number) {
   const low = Math.min(...values);
-  const range = Math.max(...values) - low;
+  const high = Math.max(...values);
+  const middle = (low + high) / 2;
+  const span = Math.max(high - low, Math.abs(values[values.length - 1]) * MIN_SPAN);
+  // Centred on the data; a span of 0 (nothing but zeros) is a flat line in the middle too.
+  const y = (v: number) => round((TOP + BOTTOM) / 2 - (span && ((v - middle) / span) * (BOTTOM - TOP)));
   const step = (width - RIGHT) / Math.max(1, values.length - 1);
-  const points = values.map((v, i) => [round(i * step), range ? round(BOTTOM - ((v - low) / range) * (BOTTOM - TOP)) : (TOP + BOTTOM) / 2]);
+  const points = values.map((v, i) => [round(i * step), y(v)]);
   const d = points.slice(1).reduce((path, [x, y], i) => {
     const [px, py] = points[i];
     const mid = round((px + x) / 2);

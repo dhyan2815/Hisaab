@@ -149,6 +149,20 @@ test('a month with no movement draws a flat line', async () => {
   expect(new Set(ys).size).toBe(1);
 });
 
+test('small changes stay small: the height covers at least 10% of the latest balance, centred', async () => {
+  const heights = async (values: number[]) => {
+    const { line } = await withLine(<WalletCard balance={values[values.length - 1]} trend={values} pots={null} />);
+    const ys = numbers(line.props.d).filter((_, i) => i % 2 === 1);
+    return [Math.min(...ys), Math.max(...ys)];
+  };
+  // ₹1,000 of a ₹10,000 span (10% of ₹1,00,000): a tenth of the 35 dp, around the middle (25.5).
+  expect(await heights([99000, 100000])).toEqual([23.8, 27.3]);
+  expect(await heights([-99000, -100000])).toEqual([23.8, 27.3]);
+  expect(await heights([80000, 100000])).toEqual([8, 43]); // more than 10%: the full height
+  expect(await heights([500, 500])).toEqual([25.5, 25.5]);
+  expect(await heights([0, 0])).toEqual([25.5, 25.5]);
+});
+
 test('the line is red only while overdrawn', async () => {
   expect((await withLine(<WalletCard balance={-2300} trend={trend} pots={pots} />)).line.props.stroke).toBe('red');
   expect((await withLine(<WalletCard balance={0} trend={trend} pots={pots} />)).line.props.stroke).toBe('muted');
