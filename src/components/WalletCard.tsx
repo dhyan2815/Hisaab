@@ -16,6 +16,7 @@ import { FitText } from '../ui/FitText';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { usePressScale } from '../ui/usePressScale';
+import { TrendLine } from './charts/TrendLine';
 
 /** How far each layer tucks under the next one. */
 const OVERLAP = 20;
@@ -25,11 +26,12 @@ const ICON = { cash: 'cash', online: 'bank' } as const;
 const signed = (p: number) => (p < 0 ? '−' : '') + formatINR(Math.abs(p));
 
 /**
- * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total. Tapping a card slides
+ * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total, on a line of its own like
+ * theirs, with the last 30 days (`trend`, oldest first) drawn below it. Tapping a card slides
  * it up to show its all-time In and Out. Each card opens on its own and touches nothing else on the page: the
  * All / Cash / Online tabs are separate. `pots` null (tracking off) shows the pocket alone.
  */
-export function WalletCard({ balance, pots }: { balance: number; pots: PotBalances | null }) {
+export function WalletCard({ balance, trend, pots }: { balance: number; trend: number[]; pots: PotBalances | null }) {
   const { t } = useTranslation();
   const theme = useT();
   const { dark, font } = theme;
@@ -38,8 +40,6 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
   // Stable, so opening one card doesn't re-render the other (PotCard is memoized).
   const toggle = useCallback((p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); }, []);
   const shadow = depth(dark);
-  // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; AnimatedAmount shrinks beyond that.
-  const long = formatINR(Math.abs(balance)).length > 10;
   return (
     <View>
       {pots && (['online', 'cash'] as const).map((p, i) => (
@@ -49,10 +49,14 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
         <View style={[styles.pocket, pots && styles.tucked, { boxShadow: pots ? `${shadow.layer}, ${shadow.wallet}` : shadow.wallet }]}>
           <View style={styles.pocketIn}>
             <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, hero.colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={StyleSheet.absoluteFill} />
-            <Text accessibilityElementsHidden importantForAccessibility="no" allowFontScaling={false} style={[styles.mark, { color: hero.colors.muted, fontFamily: font.num.bold }]}>₹</Text>
-            <Text style={{ color: hero.colors.muted, fontFamily: font.medium, fontSize: 14 }}>{t('home.balance')}</Text>
-            {/* Overdrawn: soft red with a minus, matching the cards above. */}
-            <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
+            <View style={styles.totalLine}>
+              <Text style={[styles.totalName, { color: hero.colors.ink, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
+              <View style={styles.amountBox}>
+                {/* Overdrawn: soft red with a minus, matching the cards above. */}
+                <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={styles.total} />
+              </View>
+            </View>
+            <TrendLine values={trend} negative={balance < 0} />
           </View>
         </View>
       </ThemeProvider>
@@ -142,8 +146,9 @@ const styles = StyleSheet.create({
   halfAmount: { flexShrink: 1, fontSize: 14, fontVariant: ['tabular-nums'] },
   rule: { width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(10,13,46,0.2)' },
   pocket: { borderRadius: RADIUS.card },
-  pocketIn: { minHeight: 106, borderRadius: RADIUS.card, overflow: 'hidden', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16 },
-  mark: { position: 'absolute', right: -18, bottom: -46, fontSize: 156, lineHeight: 176, opacity: 0.05 },
-  total: { fontSize: 44, lineHeight: 52, letterSpacing: -1.5, marginTop: 2 },
-  totalLong: { fontSize: 36, lineHeight: 44, letterSpacing: -1.2, marginTop: 2 },
+  pocketIn: { minHeight: 106, borderRadius: RADIUS.card, overflow: 'hidden' },
+  // 54 + the line's 52 = the card's 106 dp; a bigger system font grows this row and moves the line down.
+  totalLine: { minHeight: 54, paddingTop: 4, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  totalName: { flexShrink: 0, fontSize: 16 },
+  total: { fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
 });
