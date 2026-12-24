@@ -50,3 +50,6 @@ jobs:
       # Runs even if the app's typecheck failed, so one run shows every error.
       - if: ${{ !cancelled() }}
         run: npm run typecheck --prefix server
+      # Release PRs only: a new Expo patch must not block feature PRs. If it fails, run `npx expo install --fix` on a branch from DEV.
+      - if: ${{ !cancelled() && github.base_ref == 'main' }}
+        run: npx expo install --check
