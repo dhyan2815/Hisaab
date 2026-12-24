@@ -29,6 +29,14 @@ export const KEEP_IF_MISSING: Record<string, string[]> = {
   settings: ['pots_enabled', 'cash_opening_rupees', 'cash_start_date', 'online_opening_rupees', 'online_start_date', 'hidden_notes'],
 };
 
+/**
+ * Longest text accepted per free-text column (note has its own limit in schema.sql). Far above what the app can
+ * make (names stop at 40), because one refused row holds up that phone's whole backup.
+ */
+export const MAX_TEXT: Record<string, number> = {
+  name: 200, label: 200, icon: 100, color: 100, preset_key: 100, reminder_time: 100, balance_start_date: 100, hidden_notes: 500_000,
+};
+
 export const PAGE = 1000;
 const MAX_PUSH = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,6 +92,12 @@ export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown
   const cols = columnsOf(table);
   if (!Array.isArray(rows) || rows.length > MAX_PUSH || rows.some((r) => typeof r !== 'object' || r === null)) {
     throw new BadRequest(`rows must be an array of at most ${MAX_PUSH} objects`);
+  }
+  for (const c of cols) {
+    const max = MAX_TEXT[c];
+    // Postgres would store a number or an object in a text column as its JSON text, so measure that.
+    const size = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v) ?? '').length;
+    if (max && rows.some((r) => size(r[c]) > max)) throw new BadRequest(`${c} is too long`);
   }
   if (!rows.length) return;
   const list = cols.join(', ');

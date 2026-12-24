@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 // Real Postgres (pglite, see pg.ts) running server/schema.sql: proves RLS, LWW upsert and the pull cursor.
-import { authenticate, BadRequest, COLUMNS, deleteAccount, pullAll, pullRows, pushRows, sha256, wasDeleted } from '../../server/lib/sync';
+import { authenticate, BadRequest, COLUMNS, deleteAccount, MAX_TEXT, pullAll, pullRows, pushRows, sha256, wasDeleted } from '../../server/lib/sync';
 import { tx, usePostgres } from './pg';
 
 const A = '11111111-1111-4111-8111-111111111111';
@@ -62,6 +62,18 @@ describe('push / pull', () => {
     const next = await pullRows(tx, A, 'entries', cursor);
     expect(next.rows.map((r) => r.id)).toEqual([E1]);
     expect(Number(next.cursor)).toBeGreaterThan(Number(cursor));
+  });
+
+  it('refuses oversized text before it reaches the database, and accepts text at the limit (#99)', async () => {
+    const cat = (name: unknown) => ({
+      id: CAT, user_id: A, created_at: '2026-11-28T08:00:00.000Z', updated_at: '2026-11-28T08:00:00.000Z', deleted_at: null,
+      name, type: 'expense', icon: 'food', color: '#000000', sort_order: 0, is_preset: 0, preset_key: null, hidden: 0,
+    });
+    await expect(pushRows(tx, A, 'categories', [cat('x'.repeat(MAX_TEXT.name + 1))])).rejects.toThrow(BadRequest);
+    await expect(pushRows(tx, A, 'categories', [cat({ big: 'x'.repeat(MAX_TEXT.name) })])).rejects.toThrow(BadRequest);
+    expect((await pullRows(tx, A, 'categories', null)).rows).toEqual([]);
+    await pushRows(tx, A, 'categories', [cat('ખ'.repeat(MAX_TEXT.name))]);
+    expect((await pullRows(tx, A, 'categories', null)).rows).toHaveLength(1);
   });
 
   it('rejects unknown tables and non-array bodies', async () => {

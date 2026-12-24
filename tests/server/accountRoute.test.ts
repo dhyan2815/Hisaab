@@ -19,7 +19,9 @@ const req = (method: string, path: string, token = 'a'.repeat(64)) =>
   new Request(`http://x${path}`, { method, headers: { authorization: `Bearer ${ID}.${token}` } });
 
 test('DELETE /api/account succeeds again when the first answer got lost, and the account stays gone (#99)', async () => {
-  expect((await GET(req('GET', '/api/changes'))).status).toBe(200);
+  const first = await GET(req('GET', '/api/changes'));
+  expect(first.status).toBe(200);
+  expect(first.headers.get('cache-control')).toBe('private, no-store');
   expect((await DELETE(req('DELETE', '/api/account', 'b'.repeat(64)))).status).toBe(401); // wrong token
   for (let i = 0; i < 2; i++) {
     const res = await DELETE(req('DELETE', '/api/account'));
