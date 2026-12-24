@@ -124,6 +124,14 @@ test('the amount sits on the Balance row, tracking on or off', async () => {
   }
 });
 
+test('the total has its own icon, a wallet, tracking on or off', async () => {
+  for (const p of [pots, null]) {
+    mockIcon.mockClear();
+    await render(<WalletCard balance={1156} trend={trend} pots={p} />);
+    expect(mockIcon.mock.calls.filter(([name]) => name === 'wallet')).toHaveLength(1);
+  }
+});
+
 test('the line starts at the left edge, ends at the dot, and stays inside its box', async () => {
   const { root, line } = await withLine(<WalletCard balance={1000} trend={trend} pots={pots} />);
   const n = numbers(line.props.d);

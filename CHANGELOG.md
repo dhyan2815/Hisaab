@@ -6,7 +6,7 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 ## [Unreleased]
 
 ### Changed
-- Home: the balance amount now sits beside its label, in line with Cash and Online, and a soft line below it shows your balance over the last 30 days.
+- Home: the balance amount now sits beside its label, in line with Cash and Online and with a wallet icon of its own, and a soft line below it shows your balance over the last 30 days.
 - Home: a clear gap between the + or − and the amount on the wallet cards.
 
 ## [1.3.0] - 2026-12-23

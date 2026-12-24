@@ -50,8 +50,10 @@ export function WalletCard({ balance, trend, pots }: { balance: number; trend: n
           <View style={styles.pocketIn}>
             <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, hero.colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={StyleSheet.absoluteFill} />
             <View style={styles.totalLine}>
+              {/* Same size and gap as the cards' icons, so the three names line up. */}
+              <MaterialCommunityIcons name="wallet" size={19} color={hero.colors.ink} />
               <Text style={[styles.totalName, { color: hero.colors.ink, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
-              <View style={styles.amountBox}>
+              <View style={[styles.amountBox, styles.totalBox]}>
                 {/* Overdrawn: soft red with a minus, matching the cards above. */}
                 <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={styles.total} />
               </View>
@@ -148,7 +150,8 @@ const styles = StyleSheet.create({
   pocket: { borderRadius: RADIUS.card },
   pocketIn: { minHeight: 106, borderRadius: RADIUS.card, overflow: 'hidden' },
   // 54 + the line's 52 = the card's 106 dp; a bigger system font grows this row and moves the line down.
-  totalLine: { minHeight: 54, paddingTop: 4, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  totalLine: { minHeight: 54, paddingTop: 4, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  totalBox: { marginLeft: 8 },
   totalName: { flexShrink: 0, fontSize: 16 },
   total: { fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
 });
