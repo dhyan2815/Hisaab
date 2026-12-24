@@ -14,8 +14,8 @@ const server = spawn(process.execPath, [cli, 'start', '--port', PORT], { stdio: 
 server.on('exit', (code) => process.exit(code ?? 0));
 
 const browser = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].find((p) => existsSync(p));
 
 async function openWindow() {
@@ -29,8 +29,8 @@ async function openWindow() {
   }
   console.log(`\nPreview: ${URL}\n`);
   if (!browser) return;
-  // Its own profile: keeps the window size and test data, and runs without your browser extensions.
-  const profile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'hisaab-preview');
+  // Its own profile per browser: keeps the window size and test data, and runs without your browser extensions.
+  const profile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), `hisaab-preview-${path.basename(browser, '.exe')}`);
   spawn(browser, [`--app=${URL}`, '--window-size=412,915', `--user-data-dir=${profile}`, '--no-first-run'], {
     detached: true,
     stdio: 'ignore',
