@@ -10,7 +10,7 @@ import type { Pot } from '../domain/pots';
 import { formatINR } from '../lib/money';
 import { heroTheme, useT } from '../theme/theme';
 import { RADIUS, WALLET } from '../theme/tokens';
-import { AnimatedAmount } from '../ui/AnimatedAmount';
+import { AnimatedAmount, SIGN_GAP } from '../ui/AnimatedAmount';
 import { depth } from '../ui/depth';
 import { FitText } from '../ui/FitText';
 import { haptic } from '../ui/haptics';
@@ -134,8 +134,8 @@ const styles = StyleSheet.create({
   amountBox: { flex: 1, alignItems: 'flex-end' },
   chip: { maxWidth: '100%', backgroundColor: WALLET.strip, borderRadius: RADIUS.chip, paddingHorizontal: 10, paddingVertical: 1 },
   amount: { fontSize: 16, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
-  // 1 dp more than the digits' spacing, so + and − don't touch the ₹.
-  sign: { letterSpacing: 0.8 },
+  // A clear gap, so + and − don't touch the ₹. AnimatedAmount uses the same on the total.
+  sign: { letterSpacing: SIGN_GAP },
   strip: { flexDirection: 'row', backgroundColor: WALLET.strip, borderRadius: 12, boxShadow: '0 1px 2px rgba(10,13,46,0.08), 0 3px 8px rgba(10,13,46,0.12)' },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, paddingHorizontal: 10, paddingVertical: 6 },
   halfName: { color: WALLET.ink, opacity: 0.78, fontSize: 13 },

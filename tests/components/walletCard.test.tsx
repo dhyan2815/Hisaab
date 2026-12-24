@@ -91,6 +91,13 @@ test('an overdrawn total shows a minus like the cards do, and is spoken with it 
   expect(fine.props.accessibilityLabel).toBeUndefined();
 });
 
+test('a clear gap follows every sign: Cash, Online and an overdrawn total', async () => {
+  const nodes = (await render(<WalletCard balance={-2300} pots={pots} />)).nodes();
+  const signs = nodes.filter((n) => n.type === 'Text' && /^[+−]$/.test(textOf(n)));
+  expect(signs.map(textOf)).toEqual(['−', '+', '−']); // Online, Cash, Balance
+  for (const s of signs) expect(Object.assign({}, ...[s.props.style].flat(3).filter(Boolean)).letterSpacing).toBe(3);
+});
+
 test('Cash and Online tracking off: only the total', async () => {
   const labels = (await render(<WalletCard balance={500} pots={null} />)).nodes().map((n) => n.props.accessibilityLabel ?? '');
   expect(labels.some((l) => /^(Cash|Online)/.test(l))).toBe(false);
