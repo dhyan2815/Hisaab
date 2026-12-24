@@ -26,6 +26,11 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Backup: a stalled connection now fails after 60 seconds, so the next backup can run. Before, it could block backups until the app was restarted.
 - Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
 
+### Security
+Server only, so they apply to installed apps as soon as the server is deployed. Run `server/migrations/007_deleted_users.sql` first (#99).
+- Delete all my data: a backup still running, or an older phone, can no longer create the deleted account again.
+- The API refuses oversized names and other text, marks personal answers as not cacheable, and no longer serves its own source files.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added
