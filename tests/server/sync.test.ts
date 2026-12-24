@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 // Real Postgres (pglite, see pg.ts) running server/schema.sql: proves RLS, LWW upsert and the pull cursor.
-import { authenticate, BadRequest, COLUMNS, deleteAccount, pullAll, pullRows, pushRows } from '../../server/lib/sync';
+import { authenticate, BadRequest, COLUMNS, deleteAccount, pullAll, pullRows, pushRows, sha256, wasDeleted } from '../../server/lib/sync';
 import { tx, usePostgres } from './pg';
 
 const A = '11111111-1111-4111-8111-111111111111';
@@ -124,8 +124,25 @@ describe('deleteAccount', () => {
     await deleteAccount(tx, A);
     const [left] = await tx([{ sql: 'select user_id from entries' }]); // as owner: sees every user
     expect(left.map((r) => r.user_id)).toEqual([B]);
-    // The id is free again: a fresh install generates a new one anyway.
-    expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBe(A);
+  });
+
+  it('never brings a deleted id back, whichever token asks (#99)', async () => {
+    await deleteAccount(tx, A);
+    expect(await authenticate(tx, `Bearer ${A}.${tokA}`)).toBeNull(); // a sync still in flight
+    expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBeNull(); // an older phone
+    await expect(pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28T08:00:00.000Z')])).rejects.toThrow();
+    const [users] = await tx([{ sql: 'select id from app_users' }]);
+    expect(users.map((u) => u.id)).toEqual([B]);
+    expect(await authenticate(tx, `Bearer ${B}.${tokB}`)).toBe(B);
+  });
+
+  it('keeps only a hash of the deleted id, and shows it to nobody else', async () => {
+    await deleteAccount(tx, A);
+    const [kept] = await tx([{ sql: 'select id_hash from deleted_users' }]);
+    expect(kept).toEqual([{ id_hash: sha256(A) }]);
+    expect(await wasDeleted(tx, `Bearer ${A}.${tokA}`)).toBe(true);
+    expect(await wasDeleted(tx, `Bearer ${B}.${tokB}`)).toBe(false);
+    expect(await wasDeleted(tx, null)).toBe(false);
   });
 });
 

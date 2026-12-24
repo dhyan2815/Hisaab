@@ -164,3 +164,15 @@ create policy by_google_sub on app_users for select
   using (google_sub = nullif(current_setting('app.google_sub', true), ''));
 grant select, insert, update, delete on app_users to hisaab_app;
 grant usage on sequence sync_seq to hisaab_app;
+
+-- Accounts their owner deleted (#99), so a late request can't create them again. No user data.
+create table deleted_users (
+  id_hash text primary key, -- sha256(user id)
+  deleted_at timestamptz not null default now()
+);
+alter table deleted_users enable row level security;
+alter table deleted_users force row level security;
+create policy own_deletion on deleted_users for all
+  using (id_hash = encode(sha256(convert_to(current_setting('app.user_id', true), 'UTF8')), 'hex'))
+  with check (id_hash = encode(sha256(convert_to(current_setting('app.user_id', true), 'UTF8')), 'hex'));
+grant select, insert on deleted_users to hisaab_app;
