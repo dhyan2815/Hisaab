@@ -26,6 +26,7 @@ export const entries = sqliteTable(
   },
   (t) => [
     index('entries_occurred_date_idx').on(t.occurredDate),
+    index('entries_newest_idx').on(t.occurredAt, t.createdAt), // the newest-first page on Home and Search
     check('entries_type_chk', sql`${t.type} in ('expense','income')`),
     check('entries_amount_chk', sql`${t.amountRupees} > 0`),
     check('entries_note_chk', sql`${t.note} is null or length(${t.note}) <= 200`),

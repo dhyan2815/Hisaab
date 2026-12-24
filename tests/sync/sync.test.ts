@@ -284,3 +284,18 @@ describe('rollout (#19)', () => {
   });
 });
 
+
+it('a long pull lands in full, in pieces, with a repeated row applied once at its newest', async () => {
+  const db = device();
+  const at = '2026-11-28T08:00:00.000Z';
+  const row = (i: number, amountRupees = 10): Row => ({
+    id: `e${i}`, userId: U, createdAt: at, updatedAt: at, deletedAt: null, type: 'expense', amountRupees, occurredAt: at, occurredDate: '2026-11-28',
+    categoryId: food, paymentModeId: upi, note: null,
+  });
+  const rows = [...Array.from({ length: 450 }, (_, i) => row(i)), { ...row(3, 77), updatedAt: '2026-11-28T09:00:00.000Z' }, row(500), { ...row(500, 88), updatedAt: '2026-11-28T09:00:00.000Z' }];
+  await syncOnce(db, { push: async () => {}, pull: async (t) => (t === 'entries' ? { rows, cursor: '9' } : { rows: [], cursor: null }) });
+  expect(db.select().from(entries).all()).toHaveLength(451);
+  expect(getEntry(db, 'e3')!.amountRupees).toBe(77);
+  expect(getEntry(db, 'e500')!.amountRupees).toBe(88);
+  expect(isFirstPull(db)).toBe(false);
+});

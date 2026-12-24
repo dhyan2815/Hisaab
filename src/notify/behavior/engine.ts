@@ -1,4 +1,4 @@
-import { eq, lt } from 'drizzle-orm';
+import { lt } from 'drizzle-orm';
 import { getSettings } from '../../db/repo/settings';
 import { nudgeLog } from '../../db/schema';
 import type { AppDb } from '../../db/types';
@@ -75,8 +75,10 @@ async function plan(db: AppDb, userId: string, now: Date, scheduler: Scheduler, 
       const row = { id, istDate: date, slot, fireAt, category: pick.category, lineIndex: index, key: pick.key ?? null };
       // Scheduled first: a row is the record that it was queued, so a failure leaves none.
       await scheduler.schedule(nudgeId(date, slot), TITLE, fill(lines[pick.category][index], pick.values), new Date(fireAt));
-      db.delete(nudgeLog).where(eq(nudgeLog.id, id)).run();
-      db.insert(nudgeLog).values(row).run();
+      // Each write waits for the disk, and this runs for 21 slots after every save: only touch a row that changed.
+      const old = stored.get(id);
+      if (old && (Object.keys(row) as (keyof typeof row)[]).every((k) => old[k] === row[k])) continue;
+      db.insert(nudgeLog).values(row).onConflictDoUpdate({ target: nudgeLog.id, set: row }).run();
     }
   }
 

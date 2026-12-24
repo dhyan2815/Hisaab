@@ -8,7 +8,7 @@ import { useBottomInset } from '../ui/useBottomInset';
 import { restoreEntry, softDeleteEntry } from '../db/repo/entries';
 import { deleteCategory, restoreCategory } from '../db/repo/categories';
 import { deletePaymentMode, restorePaymentMode } from '../db/repo/paymentModes';
-import { afterEntryWrite } from '../events/afterEntryWrite';
+import { queueAfterWrite } from '../events/afterEntryWrite';
 import { useDb } from '../state/DbProvider';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
@@ -42,7 +42,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     else softDeleteEntry(db, id);
     haptic('medium');
     setDeleted({ id, what, kind, budgetIds });
-    void afterEntryWrite(db);
+    queueAfterWrite(db);
   }, [db]);
 
   const undo = useCallback(() => {
@@ -51,7 +51,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     else if (deleted.kind === 'paymentMode') restorePaymentMode(db, deleted.id);
     else restoreEntry(db, deleted.id);
     setDeleted(null);
-    void afterEntryWrite(db);
+    queueAfterWrite(db);
   }, [db, deleted]);
 
   const dismiss = useCallback(() => setDeleted(null), []);

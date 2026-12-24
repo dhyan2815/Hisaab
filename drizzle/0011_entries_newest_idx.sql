@@ -1,0 +1,1 @@
+CREATE INDEX `entries_newest_idx` ON `entries` (`occurred_at`,`created_at`);
