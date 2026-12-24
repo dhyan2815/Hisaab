@@ -41,10 +41,12 @@ try {
   const g = await fetch(base + '/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: 'x.y.z' }) });
   check(g.status === 401, 'forged Google ID token → 401 (needs GOOGLE_WEB_CLIENT_ID set, else 500)');
   check((await call(A, '/api/account', { method: 'DELETE' })).status === 200, 'A deletes its account');
-  check((await pull(A)).length === 0, "A's rows are gone (cascade)");
+  check((await call(A, '/api/pull?table=entries')).status === 401, "A's account is gone and its id can't come back");
+  check((await call(A, '/api/account', { method: 'DELETE' })).status === 200, 'deleting again still succeeds');
 } finally {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL });
   await pool.query('delete from app_users where id = any($1::uuid[])', [[A.id, B.id]]);
+  await pool.query("delete from deleted_users where id_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [A.id]);
   await pool.end();
   console.log('cleaned up test identities');
 }

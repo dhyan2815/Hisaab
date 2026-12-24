@@ -8,8 +8,12 @@ export const tx: Tx = (queries) => sql.transaction(queries.map((q) => sql.query(
 /** True when the database answers. */
 export const dbReachable = () => sql.query('select 1').then(() => true, () => false);
 
-export const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+/** Answers can hold personal data, so nothing between the server and the app may keep a copy. */
+export const json = (body: unknown, status = 200, cache = 'private, no-store') =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-content-type-options': 'nosniff' },
+  });
 
 /** Maps thrown errors to 400 (bad input) / 500. */
 export async function guard(fn: () => Promise<Response>): Promise<Response> {

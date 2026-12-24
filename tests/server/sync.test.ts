@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 // Real Postgres (pglite, see pg.ts) running server/schema.sql: proves RLS, LWW upsert and the pull cursor.
-import { authenticate, BadRequest, COLUMNS, deleteAccount, pullAll, pullRows, pushRows } from '../../server/lib/sync';
+import { authenticate, BadRequest, COLUMNS, deleteAccount, MAX_TEXT, pullAll, pullRows, pushRows, sha256, wasDeleted } from '../../server/lib/sync';
 import { tx, usePostgres } from './pg';
 
 const A = '11111111-1111-4111-8111-111111111111';
@@ -62,6 +62,18 @@ describe('push / pull', () => {
     const next = await pullRows(tx, A, 'entries', cursor);
     expect(next.rows.map((r) => r.id)).toEqual([E1]);
     expect(Number(next.cursor)).toBeGreaterThan(Number(cursor));
+  });
+
+  it('refuses oversized text before it reaches the database, and accepts text at the limit (#99)', async () => {
+    const cat = (name: unknown) => ({
+      id: CAT, user_id: A, created_at: '2026-11-28T08:00:00.000Z', updated_at: '2026-11-28T08:00:00.000Z', deleted_at: null,
+      name, type: 'expense', icon: 'food', color: '#000000', sort_order: 0, is_preset: 0, preset_key: null, hidden: 0,
+    });
+    await expect(pushRows(tx, A, 'categories', [cat('x'.repeat(MAX_TEXT.name + 1))])).rejects.toThrow(BadRequest);
+    await expect(pushRows(tx, A, 'categories', [cat({ big: 'x'.repeat(MAX_TEXT.name) })])).rejects.toThrow(BadRequest);
+    expect((await pullRows(tx, A, 'categories', null)).rows).toEqual([]);
+    await pushRows(tx, A, 'categories', [cat('ખ'.repeat(MAX_TEXT.name))]);
+    expect((await pullRows(tx, A, 'categories', null)).rows).toHaveLength(1);
   });
 
   it('rejects unknown tables and non-array bodies', async () => {
@@ -124,8 +136,25 @@ describe('deleteAccount', () => {
     await deleteAccount(tx, A);
     const [left] = await tx([{ sql: 'select user_id from entries' }]); // as owner: sees every user
     expect(left.map((r) => r.user_id)).toEqual([B]);
-    // The id is free again: a fresh install generates a new one anyway.
-    expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBe(A);
+  });
+
+  it('never brings a deleted id back, whichever token asks (#99)', async () => {
+    await deleteAccount(tx, A);
+    expect(await authenticate(tx, `Bearer ${A}.${tokA}`)).toBeNull(); // a sync still in flight
+    expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBeNull(); // an older phone
+    await expect(pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28T08:00:00.000Z')])).rejects.toThrow();
+    const [users] = await tx([{ sql: 'select id from app_users' }]);
+    expect(users.map((u) => u.id)).toEqual([B]);
+    expect(await authenticate(tx, `Bearer ${B}.${tokB}`)).toBe(B);
+  });
+
+  it('keeps only a hash of the deleted id, and shows it to nobody else', async () => {
+    await deleteAccount(tx, A);
+    const [kept] = await tx([{ sql: 'select id_hash from deleted_users' }]);
+    expect(kept).toEqual([{ id_hash: sha256(A) }]);
+    expect(await wasDeleted(tx, `Bearer ${A}.${tokA}`)).toBe(true);
+    expect(await wasDeleted(tx, `Bearer ${B}.${tokB}`)).toBe(false);
+    expect(await wasDeleted(tx, null)).toBe(false);
   });
 });
 

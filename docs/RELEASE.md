@@ -114,6 +114,8 @@ server.
   something only after the old builds are gone. From `server/`:
   `node --env-file=<pulled env> scripts/migrate.mjs migrations/NNN_name.sql`. Always pass the file:
   without it the script applies `schema.sql`, which is for an empty database.
+- Only `server/public/` is served as files. Keep that folder, and never put anything private in it: without it, Vercel
+  publishes everything in `server/` that isn't a function.
 - To undo a bad deploy, use Instant Rollback in the Vercel dashboard. On the Hobby plan it only goes
   back to the previous production deployment, and it does not undo a database migration.
 - After a rollback, Vercel stops giving the production domain to new deployments, so the fixed

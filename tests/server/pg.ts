@@ -35,7 +35,7 @@ export function usePostgres() {
     await call({ exec: readFileSync(join(__dirname, '../../server/schema.sql'), 'utf8') });
   }, 60000);
   // Every synced table hangs off app_users.
-  beforeEach(() => call({ exec: 'truncate app_users cascade' }));
+  beforeEach(() => call({ exec: 'truncate app_users, deleted_users cascade' }));
   afterAll(() => new Promise<void>((done) => {
     child.once('exit', () => done());
     child.kill();
