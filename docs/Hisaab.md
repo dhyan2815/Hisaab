@@ -293,7 +293,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 
 - **Source of truth for the UI = local SQLite.** Every write goes to SQLite first (instant), marked `dirty`.
 - **Push:** when online, send all `dirty` rows to `/api/push` (upsert), then clear `dirty`.
-- **Pull:** `/api/pull` returns rows where `server_seq > cursor` (cursor stored locally); upsert into SQLite.
+- **Pull:** `/api/changes` returns, for every table in one request, the rows where `server_seq > cursor` (cursors stored locally); upsert into SQLite. `/api/pull` does the same for one table: later pages, older apps, and servers without `/api/changes`.
   - `server_seq` is set **by Postgres** (trigger on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
 - **Conflicts:** last write wins by client `updated_at`.
 - **Deletes:** soft delete (`deleted_at`) so other devices learn about them; purge locally after sync **(my call)**.

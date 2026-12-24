@@ -1,5 +1,6 @@
 import { authHeader, type Identity } from '../auth/identity';
-import type { Remote } from './sync';
+import { timedFetch } from '../lib/timedFetch';
+import { SYNCED_TABLES, type Pulled, type Remote, type SyncedTable } from './sync';
 
 /** Server page size (server/lib/sync.ts PAGE): a full page means there may be more. */
 export const PULL_PAGE = 1000;
@@ -10,34 +11,54 @@ export const camelRow = (r: Record<string, unknown>) => keys(r, camel);
 const keys = (r: Record<string, unknown>, f: (k: string) => string) => Object.fromEntries(Object.entries(r).map(([k, v]) => [f(k), v]));
 
 /** Deletes this identity and all its cloud rows. Throws unless the server confirms. */
-export async function deleteRemoteAccount(baseUrl: string, identity: Identity, fetchFn: typeof fetch = fetch): Promise<void> {
+export async function deleteRemoteAccount(baseUrl: string, identity: Identity, fetchFn: typeof fetch = timedFetch): Promise<void> {
   const res = await fetchFn(`${baseUrl}/api/account`, { method: 'DELETE', headers: { authorization: authHeader(identity) } });
   if (!res.ok) throw new Error(`delete account failed: ${res.status}`);
 }
 
 /** The Vercel API (server/api). The local schema is camelCase; the server's is snake_case. */
-export function httpRemote(baseUrl: string, identity: Identity, fetchFn: typeof fetch = fetch): Remote {
-  const call = async (path: string, init: RequestInit = {}) => {
-    const res = await fetchFn(baseUrl + path, {
-      ...init,
-      headers: { 'content-type': 'application/json', authorization: authHeader(identity) },
-    });
+export function httpRemote(baseUrl: string, identity: Identity, fetchFn: typeof fetch = timedFetch): Remote {
+  const send = (path: string, init: RequestInit = {}) => fetchFn(baseUrl + path, {
+    ...init,
+    headers: { 'content-type': 'application/json', authorization: authHeader(identity) },
+  });
+  const read = async (path: string, res: Response) => {
     if (!res.ok) throw new Error(`sync ${path.split('?')[0]} failed: ${res.status}`);
     return res.json();
   };
+  const call = async (path: string, init?: RequestInit) => read(path, await send(path, init));
+  const camelRows = (rows: Record<string, unknown>[]) => rows.map((r) => keys(r, camel));
+  /** One table, page after page. */
+  const pull = async (table: SyncedTable, since: string | null): Promise<Pulled> => {
+    const rows: Record<string, unknown>[] = [];
+    let cursor = since;
+    for (;;) {
+      const page = await call(`/api/pull?table=${snake(table)}${cursor ? `&since=${cursor}` : ''}`);
+      rows.push(...camelRows(page.rows));
+      cursor = page.cursor;
+      if (page.rows.length < PULL_PAGE) return { rows, cursor };
+    }
+  };
   return {
+    pull,
     async push(table, rows) {
       await call('/api/push', { method: 'POST', body: JSON.stringify({ table: snake(table), rows: rows.map((r) => keys(r, snake)) }) });
     },
-    async pull(table, since) {
-      const rows: Record<string, unknown>[] = [];
-      let cursor = since;
-      for (;;) {
-        const page = await call(`/api/pull?table=${snake(table)}${cursor ? `&since=${cursor}` : ''}`);
-        rows.push(...page.rows.map((r: Record<string, unknown>) => keys(r, camel)));
-        cursor = page.cursor;
-        if (page.rows.length < PULL_PAGE) return { rows, cursor };
+    async pullAll(since) {
+      const path = '/api/changes';
+      const query = SYNCED_TABLES.flatMap((t) => (since[t] ? [`${snake(t)}=${since[t]}`] : [])).join('&');
+      const res = await send(query ? `${path}?${query}` : path);
+      // 404: a server deployed before this route. Ask it table by table, as before.
+      const all = res.status === 404 ? null : await read(path, res);
+      const out = {} as Record<SyncedTable, Pulled>;
+      for (const t of SYNCED_TABLES) {
+        const first = all?.[snake(t)];
+        if (!first) { out[t] = await pull(t, since[t]); continue; }
+        // A full page means there may be more.
+        const rest = first.rows.length < PULL_PAGE ? { rows: [], cursor: first.cursor } : await pull(t, first.cursor);
+        out[t] = { rows: [...camelRows(first.rows), ...rest.rows], cursor: rest.cursor };
       }
+      return out;
     },
     async pushProfile(p) {
       await call('/api/profile', { method: 'PATCH', body: JSON.stringify(p) });

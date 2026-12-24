@@ -8,10 +8,13 @@ export type SyncedTable = keyof typeof TABLES;
 export const SYNCED_TABLES = Object.keys(TABLES) as SyncedTable[];
 
 type Row = Record<string, unknown>;
+export type Pulled = { rows: Row[]; cursor: string | null };
 /** Rows are the local camelCase shape without `dirty`. */
 export type Remote = {
   push(table: SyncedTable, rows: Row[]): Promise<void>;
-  pull(table: SyncedTable, since: string | null): Promise<{ rows: Row[]; cursor: string | null }>;
+  pull(table: SyncedTable, since: string | null): Promise<Pulled>;
+  /** Every table in one request. Absent: `pull` runs once per table. */
+  pullAll?(since: Record<SyncedTable, string | null>): Promise<Record<SyncedTable, Pulled>>;
   /** PATCH /api/profile (#16). Absent: profile stays local. */
   pushProfile?(p: { name?: string; email?: string; phone: string | null }): Promise<void>;
 };
@@ -47,10 +50,12 @@ export async function syncOnce(db: AppDb, remote: Remote, now = new Date()): Pro
     await remote.pushProfile!({ ...(prof.name && { name: prof.name }), ...(prof.email && { email: prof.email }), phone: prof.phone });
     db.update(profile).set({ dirty: 0 }).where(and(eq(profile.userId, prof.userId), eq(profile.updatedAt, prof.updatedAt))).run();
   }
+  const cursors = new Map(db.select().from(syncState).all().map((r) => [r.tableName, r.lastPulledAt]));
+  const since = Object.fromEntries(SYNCED_TABLES.map((n) => [n, cursors.get(n) ?? null])) as Record<SyncedTable, string | null>;
+  const all = await remote.pullAll?.(since);
   for (const name of SYNCED_TABLES) {
     const t = tbl(name);
-    const since = db.select().from(syncState).where(eq(syncState.tableName, name)).get()?.lastPulledAt ?? null;
-    const { rows, cursor } = await remote.pull(name, since);
+    const { rows, cursor } = all ? all[name] : await remote.pull(name, since[name]);
     for (let i = 0; i < rows.length; i += APPLY_CHUNK) {
       if (i) await new Promise((r) => setTimeout(r, 0)); // a first pull of thousands of rows never freezes the screen
       const chunk = rows.slice(i, i + APPLY_CHUNK);

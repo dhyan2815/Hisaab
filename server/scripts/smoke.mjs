@@ -31,6 +31,8 @@ try {
   check((await push(B, [entry(randomUUID(), A.id, 1)])).status !== 200, "B can't insert a row owned by A");
   check((await push(B, [{ ...entry(e1, B.id, 1), updated_at: new Date(Date.now() + 1000).toISOString() }])).status !== 200, "B can't overwrite A's row");
   check((await pull(A))[0].amount_rupees === 5000, "A's row unchanged");
+  const all = async (who) => (await (await call(who, '/api/changes')).json()).entries.rows.length;
+  check((await all(A)) === 1 && (await all(B)) === 0, '/api/changes returns only your own rows');
   console.log('RLS OK');
   const patch = (who, body) => call(who, '/api/profile', { method: 'PATCH', body: JSON.stringify(body) });
   const prof = await patch(A, { name: 'Smoke Test', phone: '+919876543210' });

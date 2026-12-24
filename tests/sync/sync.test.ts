@@ -10,7 +10,7 @@ import { getSettings, restoreSettings } from '../../src/db/repo/settings';
 import { checkBudgetAlerts } from '../../src/notify/budgetAlerts';
 import { presetId } from '../../src/lib/ids';
 import {
-  hasUnsyncedChanges, isFirstPull, makeRunner, PURGE_AFTER_MS, syncOnce, type Remote, type SyncedTable,
+  hasUnsyncedChanges, isFirstPull, makeRunner, PURGE_AFTER_MS, SYNCED_TABLES, syncOnce, type Remote, type SyncedTable,
 } from '../../src/sync/sync';
 import { createTestDb } from '../db/testDb';
 
@@ -151,6 +151,28 @@ describe('syncOnce', () => {
     r.tables.get('entries')!.set(e.id, { ...row, amountRupees: 777, seq: 10_000 });
     await syncOnce(b, r);
     expect(getEntry(b, e.id)!.amountRupees).toBe(777);
+  });
+
+  it('uses one pullAll with the stored cursors when the remote has it', async () => {
+    const a = device();
+    const b = device();
+    const r = fakeRemote();
+    const e = createEntry(a, U, input);
+    await syncOnce(a, r);
+    const asked: Record<string, string | null>[] = [];
+    const batched: Remote = {
+      push: r.push,
+      pull: () => { throw new Error('one table at a time'); },
+      async pullAll(since) {
+        asked.push(since);
+        return Object.fromEntries(await Promise.all(SYNCED_TABLES.map(async (t) => [t, await r.pull(t, since[t])])));
+      },
+    };
+    await syncOnce(b, batched);
+    expect(getEntry(b, e.id)!.amountRupees).toBe(5000);
+    await syncOnce(b, batched);
+    expect(asked[0].entries).toBeNull();
+    expect(Number(asked[1].entries)).toBeGreaterThan(0);
   });
 
   it('new device: pull then seed creates no duplicate presets', async () => {

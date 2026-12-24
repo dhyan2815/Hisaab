@@ -1,5 +1,6 @@
 import { nudgeCache } from '../../db/schema';
 import type { AppDb } from '../../db/types';
+import { timedFetch } from '../../lib/timedFetch';
 
 export const CATEGORIES = ['lowBalance', 'overspend', 'noLog', 'milestone', 'general'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -21,7 +22,7 @@ export function readCatalog(db: AppDb): Catalog | null {
 }
 
 /** Downloads the messages (#41); true when they changed. Never throws: offline or a bad response keeps the cached copy. */
-export async function refreshCatalog(db: AppDb, apiUrl: string, fetchImpl: typeof fetch = fetch): Promise<true | undefined> {
+export async function refreshCatalog(db: AppDb, apiUrl: string, fetchImpl: typeof fetch = timedFetch): Promise<true | undefined> {
   try {
     const res = await fetchImpl(`${apiUrl}/api/nudges`);
     const catalog = res.ok ? parseCatalog(await res.json()) : null;

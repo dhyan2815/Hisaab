@@ -1,3 +1,4 @@
+import { timedFetch } from '../lib/timedFetch';
 import { camelRow } from '../sync/remote';
 import { authHeader, type Identity } from './identity';
 
@@ -9,7 +10,7 @@ export type SignInResponse = { userId: string; token: string; profile: ServerPro
  * Trades a Google ID token for this app's identity. The current (device) identity goes along so the
  * server can link its beta data to the account. Throws unless the server accepts.
  */
-export async function exchangeGoogleToken(baseUrl: string, idToken: string, device: Identity, fetchFn: typeof fetch = fetch): Promise<SignInResponse> {
+export async function exchangeGoogleToken(baseUrl: string, idToken: string, device: Identity, fetchFn: typeof fetch = timedFetch): Promise<SignInResponse> {
   const res = await fetchFn(`${baseUrl}/api/auth/google`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: authHeader(device) },
