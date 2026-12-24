@@ -1,4 +1,5 @@
 import type { Entry, PaymentMode } from '../db/schema';
+import { addDays } from '../lib/dates';
 import { potOf, type Pot } from './pots';
 
 /**
@@ -103,6 +104,25 @@ export function balanceAt(
     return pot === 'all' ? b.total : b[pot];
   }
   return balanceOn(s) ? computeBalance(s.openingBalanceRupees, shown) : null;
+}
+
+const TREND_DAYS = 30;
+
+/**
+ * Closing balance of each of the last 30 IST days, oldest first, for the line on Home's wallet. Walked back from the
+ * balance shown, so the last point always equals it: future-dated entries, already counted there (#40), fall on today.
+ */
+export function balanceTrend(balance: number, entries: Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>[], today: string): number[] {
+  const first = addDays(today, 1 - TREND_DAYS);
+  const net = new Map<string, number>();
+  for (const e of entries) {
+    if (e.occurredDate <= first) continue;
+    const day = e.occurredDate > today ? today : e.occurredDate;
+    net.set(day, (net.get(day) ?? 0) + (e.type === 'income' ? e.amountRupees : -e.amountRupees));
+  }
+  const points = [balance];
+  for (let day = today; day > first; day = addDays(day, -1)) points.push(points[points.length - 1] - (net.get(day) ?? 0));
+  return points.reverse();
 }
 
 /**
