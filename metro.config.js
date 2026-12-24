@@ -4,6 +4,10 @@ const config = getDefaultConfig(__dirname);
 config.resolver.sourceExts.push('sql'); // drizzle migrations
 config.resolver.assetExts.push('wasm'); // expo-sqlite web worker
 
+// expo-router pulls in expo-symbols and its 1 MB icon font for native tabs, which this app doesn't use.
+config.resolver.resolveRequest = (context, name, platform) =>
+  name.startsWith('@expo-google-fonts/material-symbols') ? { type: 'empty' } : context.resolveRequest(context, name, platform);
+
 // expo-sqlite's sync API on web needs SharedArrayBuffer, which needs a cross-origin isolated page.
 config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
   res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');

@@ -1,5 +1,4 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Stack } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -121,7 +120,6 @@ export default function BudgetsScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: t('budgets.title') }} />
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
         <Field
           label={t('budgets.overallLimit')}

@@ -19,7 +19,9 @@ import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import { presetName, type Language } from '../../src/i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
 import { formatBalance } from '../../src/lib/money';
-import { useDb, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
+import {
+  NO_ENTRIES, useDb, useLiveBudgets, useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveSums,
+} from '../../src/state/DbProvider';
 import { syncNow, useSync } from '../../src/sync/useSync';
 import { useT, type ThemePref } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
@@ -47,8 +49,8 @@ export default function SettingsScreen() {
   const pots = potOpenings(s);
   // What Cash and Online hold now, for the row and the screen it opens. Not needed → a filter that matches nothing.
   const allModes = useLivePaymentModesWithDeleted();
-  const entries = useLiveEntries(pots || editPots ? {} : { from: '9999-12-31' });
-  const now = useMemo(() => potNow(s, allModes, entries), [s, allModes, entries]);
+  const sums = useLiveSums(pots || editPots ? {} : NO_ENTRIES);
+  const now = useMemo(() => potNow(s, allModes, sums), [s, allModes, sums]);
   const modeNames = (p: Pot) => modes.filter((m) => potOf(m) === p).map((m) => presetName('paymentMode', m));
   // Turning on the second of Track balance / Cash & online always asks for both amounts; cancel leaves it off (#19).
   const togglePots = (on: boolean) => {

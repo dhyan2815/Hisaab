@@ -1,5 +1,4 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { Stack } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -16,7 +15,6 @@ import { exportLabels } from '../../../src/export/labels';
 import { toPdfHtml } from '../../../src/export/pdf';
 import { buildExportRows, summarize } from '../../../src/export/rows';
 import { exportFileName, makePdf, makeXlsx, type ExportFile } from '../../../src/export/share';
-import { toXlsxBase64 } from '../../../src/export/xlsx';
 import { filterTotal } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, istMonthRange, prevMonth, toISTDate, toISTMonth } from '../../../src/lib/dates';
 import { formatINR } from '../../../src/lib/money';
@@ -101,6 +99,8 @@ export default function ExportScreen() {
     const range = `${label(from)} – ${label(to)}`;
     setBusy(format);
     try {
+      // require, not import: the spreadsheet library is big, so it loads when a file is made, not when this page opens.
+      const { toXlsxBase64 } = require('../../../src/export/xlsx') as typeof import('../../../src/export/xlsx');
       setReady(format === 'xlsx'
         ? makeXlsx(name, toXlsxBase64(rows, sum, range, L, note))
         : await makePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language), note)));
@@ -113,7 +113,6 @@ export default function ExportScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: t('export.title') }} />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
           <View style={styles.chips}>

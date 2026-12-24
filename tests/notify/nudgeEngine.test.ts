@@ -65,6 +65,34 @@ test('re-runs, including two at once, keep the same times and one notification p
   expect(db.select().from(nudgeLog).all()).toHaveLength(21);
 });
 
+test('a re-run with nothing changed schedules nothing; changed text or wiped data schedules again', async () => {
+  const s = fake();
+  await runNudges(db, 'u1', ist(D, '08:00'), s, half);
+  s.schedule.mockClear();
+  await runNudges(db, 'u1', ist(D, '08:05'), s, half);
+  expect(s.schedule).not.toHaveBeenCalled();
+  spend(50); // today's noLog nudge no longer applies
+  await runNudges(db, 'u1', ist(D, '08:10'), s, half);
+  expect(s.schedule).toHaveBeenCalled();
+  // Signing out cancels every notification and clears the log: all must be queued afresh.
+  db.delete(nudgeLog).run();
+  s.live.clear();
+  await runNudges(db, 'u1', ist(D, '08:15'), s, half);
+  expect(s.live.size).toBe(21);
+});
+
+test('the same line with a new amount is scheduled again', async () => {
+  const s = fake();
+  spend(100, addDays(D, -1));
+  spend(900);
+  await runNudges(db, 'u1', ist(D, '08:00'), s, half);
+  const before = rows(D)[0];
+  spend(300);
+  await runNudges(db, 'u1', ist(D, '08:05'), s, half);
+  expect(rows(D)[0]).toEqual(before);
+  expect(s.live.get(`nudge:${D}:0`)!.body).toContain('₹1,200');
+});
+
 test('nothing is scheduled in the past', async () => {
   const s = fake();
   await runNudges(db, 'u1', ist(D, '16:00'), s, half);

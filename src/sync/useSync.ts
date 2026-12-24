@@ -24,7 +24,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const DEBOUNCE_MS = 2000;
 
 /**
- * Starts background sync: now, on foreground/background, on reconnect, and 2 s after writes.
+ * Starts background sync: soon after launch, on foreground/background, on reconnect, and 2 s after writes.
  * Never blocks the UI; failures only change the status. Returns a stop function.
  */
 export function startSync(db: AppDb, remote: Remote): () => void {
@@ -39,7 +39,9 @@ export function startSync(db: AppDb, remote: Remote): () => void {
       set({ status: 'error', firstPull: false });
     }
   });
-  void run();
+  // An empty device shows the skeleton until this lands; otherwise it can wait until the app has settled.
+  if (isFirstPull(db)) void run();
+  else requestSync();
   // 'background' too: settings/category edits don't go through afterEntryWrite, so leaving the app flushes them.
   const app = AppState.addEventListener('change', (s) => (s === 'active' || s === 'background') && void run?.());
   let online = true;
@@ -72,6 +74,6 @@ export const useSync = (): SyncState => useSyncExternalStore(subscribe, () => st
 
 /** Home/Calendar/Reports show the skeleton only during the first pull on an empty device. */
 export function useShowSkeleton(): boolean {
-  const { status, firstPull } = useSync();
-  return status === 'syncing' && firstPull;
+  // Just the answer, so a page doesn't re-render each time a sync starts and ends.
+  return useSyncExternalStore(subscribe, () => state.status === 'syncing' && state.firstPull);
 }

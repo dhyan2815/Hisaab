@@ -15,7 +15,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react-native-paper';
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import type { Category, Entry, EntryType, PaymentMode } from '../db/schema';
-import { afterEntryWrite } from '../events/afterEntryWrite';
+import { queueAfterWrite } from '../events/afterEntryWrite';
 import { dayMonth, presetName } from '../i18n';
 import { addDays, formatISTDate, formatISTTime } from '../lib/dates';
 import { latestAllowed } from '../domain/when';
@@ -218,7 +218,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
     else createEntry(db, userId, input);
     haptic('success');
     onDone();
-    void afterEntryWrite(db);
+    queueAfterWrite(db);
   };
 
   const remove = () => {

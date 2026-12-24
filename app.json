@@ -40,6 +40,24 @@
           }
         }
       ],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              "./node_modules/@expo-google-fonts/inter-tight/400Regular/InterTight_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/inter-tight/500Medium/InterTight_500Medium.ttf",
+              "./node_modules/@expo-google-fonts/inter-tight/600SemiBold/InterTight_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/inter-tight/700Bold/InterTight_700Bold.ttf",
+              "./node_modules/@expo-google-fonts/mukta-vaani/400Regular/MuktaVaani_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/mukta-vaani/500Medium/MuktaVaani_500Medium.ttf",
+              "./node_modules/@expo-google-fonts/mukta-vaani/600SemiBold/MuktaVaani_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/mukta-vaani/700Bold/MuktaVaani_700Bold.ttf",
+              { "fontFamily": "material-community", "fontDefinitions": [{ "path": "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf", "weight": 400 }] }
+            ]
+          }
+        }
+      ],
       "expo-sqlite",
       "expo-localization",
       "@react-native-community/datetimepicker",

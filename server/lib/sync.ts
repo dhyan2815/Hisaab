@@ -91,17 +91,31 @@ export async function pushRows(tx: Tx, uid: string, table: string, rows: unknown
 /** Select list for a table's whitelisted columns; bigint rupees come back as exact float8 numbers. */
 export const selectList = (table: string) => columnsOf(table).map((c) => (c.endsWith('_rupees') ? `${c}::float8 as ${c}` : c)).join(', ');
 
-/** Rows changed after `since` (a server_seq), oldest first, at most PAGE. cursor = last row's seq. */
-export async function pullRows(tx: Tx, uid: string, table: string, since: string | null) {
+function pullQuery(uid: string, table: string, since: string | null): Query {
   const list = selectList(table);
   if (since !== null && !/^\d{1,18}$/.test(since)) throw new BadRequest('bad cursor');
-  const [rows] = await run(tx, uid, [{
+  return {
     sql: `select ${list}, server_seq::text as seq from ${table}
       where user_id = $1 and server_seq > $2::bigint order by server_seq limit ${PAGE}`,
     params: [uid, since ?? '0'],
-  }]);
-  const cursor = rows.length ? (rows[rows.length - 1].seq as string) : since;
-  return { rows: rows.map(({ seq: _, ...r }) => r), cursor };
+  };
+}
+const page = (rows: Record<string, unknown>[], since: string | null) => ({
+  rows: rows.map(({ seq: _, ...r }) => r),
+  cursor: rows.length ? (rows[rows.length - 1].seq as string) : since,
+});
+
+/** Rows changed after `since` (a server_seq), oldest first, at most PAGE. cursor = last row's seq. */
+export async function pullRows(tx: Tx, uid: string, table: string, since: string | null) {
+  const [rows] = await run(tx, uid, [pullQuery(uid, table, since)]);
+  return page(rows, since);
+}
+
+/** pullRows for every table at once, so a sync asks once instead of once per table. `since` holds a cursor per table. */
+export async function pullAll(tx: Tx, uid: string, since: { get(table: string): string | null }) {
+  const tables = Object.keys(COLUMNS);
+  const results = await run(tx, uid, tables.map((t) => pullQuery(uid, t, since.get(t))));
+  return Object.fromEntries(tables.map((t, i) => [t, page(results[i], since.get(t))]));
 }
 
 /** Deletes the caller; their rows go with it (on delete cascade). */

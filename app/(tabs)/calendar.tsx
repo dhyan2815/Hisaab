@@ -17,12 +17,12 @@ import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import type { Entry } from '../../src/db/schema';
 import { dayRows, groupRows, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
-import { dailyTotals, filterTotal, type Money } from '../../src/domain/reports';
+import { dailyTotals, filterTotal } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
 import { addDays, istMonthRange, mondayOffset, weekRows } from '../../src/lib/dates';
 import { formatINRWhole, shortRupees } from '../../src/lib/money';
 import {
-  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
+  useById, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
 import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
@@ -71,8 +71,8 @@ export default function CalendarScreen() {
   const weeks = weekRows([...Array<null>(mondayOffset(month)).fill(null), ...days]);
 
   // The month's entries under the grid, listed like Home.
-  const cats = byId(useLiveCategoriesWithDeleted());
-  const modes = byId(allModes);
+  const cats = useById(useLiveCategoriesWithDeleted());
+  const modes = useById(allModes);
   const [expanded, toggle] = useExpanded();
   // Paging like Home: about PAGE entries, but a page always finishes the last day it reaches.
   // The month is already loaded for the grid, so this only limits what's rendered.
@@ -89,17 +89,39 @@ export default function CalendarScreen() {
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
-  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
+  const tabs = useFloatingTabs();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
     return prefix ? `${prefix} · ${dayShort(date, t)}` : dayShort(date, t);
   }, [today, t]);
 
+  // Memoised, like renderItem: new options re-render the whole navigator and restart a page transition.
+  const options = useMemo(() => ({
+    headerRight: () => (
+      <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+    ),
+  }), [colors, t]);
+
+  const renderItem = useCallback(({ item, index }: { item: ListRow<Entry>; index: number }) => (
+    <Shift move={move} step={index}>{item.kind === 'day' ? (
+      <DayHeader label={dayLabel(item.date)} net={item.net} />
+    ) : item.kind === 'group' ? (
+      <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
+        category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
+    ) : item.kind === 'member' ? (
+      <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
+        <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+      </Animated.View>
+    ) : (
+      <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+    )}</Shift>
+  ), [move, dayLabel, cats, modes, expanded, toggle, duration, onPress]);
+
   const header = (
     <View>
       <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
-      {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
+      {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
       <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
       <Shift move={move} step={1} style={[styles.gridCard, { backgroundColor: colors.surface, borderColor: colors.hairline, boxShadow: depth(dark).rest }]}>
         <View style={styles.week}>
@@ -110,7 +132,7 @@ export default function CalendarScreen() {
         {weeks.map((week, w) => (
           <View key={w} style={styles.week}>
             {week.map((c, i) => c ? (
-              <DayCell key={c[0]} date={c[0]} money={c[1]} maxOut={maxOut} isToday={c[0] === today} isFuture={c[0] > today} />
+              <DayCell key={c[0]} date={c[0]} inRupees={c[1].inRupees} outRupees={c[1].outRupees} maxOut={maxOut} isToday={c[0] === today} isFuture={c[0] > today} />
             ) : <View key={`b${i}`} style={styles.cell} />)}
           </View>
         ))}
@@ -127,13 +149,7 @@ export default function CalendarScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Tabs.Screen
-        options={{
-          headerRight: () => (
-            <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
-          ),
-        }}
-      />
+      <Tabs.Screen options={options} />
       {skeleton ? <Skeleton rows={6} /> : (
         <FlashList
           ref={listRef}
@@ -142,7 +158,7 @@ export default function CalendarScreen() {
           getItemType={(r) => r.kind}
           // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
           maintainVisibleContentPosition={{ disabled: true }}
-          onScroll={onScroll}
+          onScroll={tabs.onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={styles.body}
           ListHeaderComponent={<Rise>{header}</Rise>}
@@ -165,37 +181,25 @@ export default function CalendarScreen() {
             </View>
           ) : null}
           ListEmptyComponent={<LedgerEmpty title={t('calendar.empty')} />}
-          renderItem={({ item, index }) => (
-            <Shift move={move} step={index}>{item.kind === 'day' ? (
-              <DayHeader label={dayLabel(item.date)} net={item.net} />
-            ) : item.kind === 'group' ? (
-              <GroupRow groupKey={item.key} type={item.type} entries={item.entries} totalRupees={item.totalRupees}
-                category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
-            ) : item.kind === 'member' ? (
-              <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
-                <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
-              </Animated.View>
-            ) : (
-              <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
-            )}</Shift>
-          )}
+          renderItem={renderItem}
         />
       )}
-      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
+      {potsOn && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={changePot} />}
       <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
   );
 }
 
-const DayCell = memo(function DayCell({ date, money, maxOut, isToday, isFuture }: {
-  date: string; money: Money; maxOut: number; isToday: boolean; isFuture: boolean;
+/** Amounts as numbers, not one object, so a cell whose day didn't change skips rendering. */
+const DayCell = memo(function DayCell({ date, inRupees, outRupees, maxOut, isToday, isFuture }: {
+  date: string; inRupees: number; outRupees: number; maxOut: number; isToday: boolean; isFuture: boolean;
 }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const net = money.inRupees - money.outRupees;
-  const shade = maxOut ? HEAT[Math.ceil((money.outRupees / maxOut) * (HEAT.length - 1))] : 0;
+  const net = inRupees - outRupees;
+  const shade = maxOut ? HEAT[Math.ceil((outRupees / maxOut) * (HEAT.length - 1))] : 0;
   const day = Number(date.slice(-2));
-  const has = money.inRupees > 0 || money.outRupees > 0;
+  const has = inRupees > 0 || outRupees > 0;
   const short = shortRupees(Math.abs(net));
   const amount = formatINRWhole(short.rupees);
   const shown = short.unit ? t(`calendar.${short.unit}`, { amount }) + (short.more ? '+' : '') : amount;

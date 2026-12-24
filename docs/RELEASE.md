@@ -29,7 +29,7 @@ Mark each line ✅/❌ and note the device + Android version.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
 3. Airplane mode off → Settings → Backup shows "Backed up …" within a few seconds; rows are in
-   Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/pull`
+   Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/changes`
    and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
 4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
 5. Budgets: set an overall limit just above the month's spend, add an expense crossing 80% →

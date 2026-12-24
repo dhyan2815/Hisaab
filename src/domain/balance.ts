@@ -135,7 +135,7 @@ export function balanceAt(
   return balanceOn(s) ? computeBalance(s.openingBalanceRupees, shown) : null;
 }
 
-const TREND_DAYS = 30;
+export const TREND_DAYS = 30;
 
 /**
  * Closing balance of each of the last 30 IST days, oldest first, for the line on Home's wallet. Walked back from the

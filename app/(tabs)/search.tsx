@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList } from '@shopify/flash-list';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -17,13 +17,15 @@ import { groupByDay } from '../../src/domain/home';
 import { filterTotal } from '../../src/domain/reports';
 import { dayMonth, dayShort, presetName } from '../../src/i18n';
 import { formatINR, formatINRWhole } from '../../src/lib/money';
-import { byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted } from '../../src/state/DbProvider';
+import { useById, useLiveCategoriesWithDeleted, useLivePaymentModesWithDeleted, useLiveSums, usePagedEntries } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { FitText } from '../../src/ui/FitText';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 
 const DEBOUNCE_MS = 250;
+/** Entries read at a time; scrolling near the end reads the next ones. */
+const PAGE = 40;
 
 type Row = { kind: 'day'; date: string; net: number } | { kind: 'entry'; entry: Entry };
 type Chip = { key: string; label: string; remove: (f: EntryFilter) => EntryFilter };
@@ -49,13 +51,18 @@ function SearchScreen() {
     return () => clearTimeout(id);
   }, [query]);
 
-  const results = useLiveEntries(filter);
+  const [want, setWant] = useState(PAGE);
+  useEffect(() => setWant(PAGE), [filter]);
+  const { rows: results, cut } = usePagedEntries(filter, want);
+  // The bar at the bottom covers every match, not just the pages read so far.
+  const sums = useLiveSums(filter);
   // Including deleted: old entries keep their category's name and icon (#19).
   const catList = useLiveCategoriesWithDeleted();
   const modeList = useLivePaymentModesWithDeleted();
-  const cats = byId(catList);
-  const modes = byId(modeList);
-  const total = useMemo(() => filterTotal(results), [results]);
+  const cats = useById(catList);
+  const modes = useById(modeList);
+  const total = useMemo(() => filterTotal(sums), [sums]);
+  const count = sums.reduce((n, s) => n + s.count, 0);
   const rows = useMemo<Row[]>(
     () => groupByDay(results).flatMap((g) => [{ kind: 'day' as const, date: g.date, net: g.netRupees }, ...g.entries.map((entry) => ({ kind: 'entry' as const, entry }))]),
     [results],
@@ -85,7 +92,6 @@ function SearchScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: t('search.title') }} />
       <View style={styles.top}>
         <View style={[styles.field, { backgroundColor: colors.container, borderColor: colors.hairline }]}>
           <MaterialCommunityIcons name="magnify" size={22} color={colors.muted} />
@@ -135,6 +141,8 @@ function SearchScreen() {
       )}
       <FlashList
         data={rows}
+        onEndReached={cut ? () => setWant(results.length + PAGE) : undefined}
+        onEndReachedThreshold={1}
         contentContainerStyle={styles.listPad}
         keyExtractor={(r) => (r.kind === 'day' ? `d${r.date}` : r.entry.id)}
         getItemType={(r) => r.kind}
@@ -146,7 +154,7 @@ function SearchScreen() {
         }
       />
       <View style={[styles.totalBar, { backgroundColor: colors.surface, borderTopColor: colors.hairline }]}>
-        <Text style={[styles.flex, { color: colors.ink, fontFamily: font.semibold, fontSize: 15 }]}>{t('search.count', { count: results.length })}</Text>
+        <Text style={[styles.flex, { color: colors.ink, fontFamily: font.semibold, fontSize: 15 }]}>{t('search.count', { count })}</Text>
         <FitText style={[styles.sum, { color: colors.income, fontFamily: font.num.bold }]}>{`+${formatINR(total.inRupees)}`}</FitText>
         <FitText style={[styles.sum, { color: colors.expense, fontFamily: font.num.bold }]}>{`−${formatINR(total.outRupees)}`}</FitText>
       </View>

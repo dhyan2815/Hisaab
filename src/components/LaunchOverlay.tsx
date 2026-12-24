@@ -10,7 +10,7 @@ import { EASE, MOTION, useMotion } from '../ui/motion';
 
 const MARK = 124; // dp, = imageWidth of expo-splash-screen in app.json, so the hand-off doesn't jump
 const RING = 184;
-const HOLD_MS = 600; // how long the finished wordmark stays before the app shows
+const HOLD_MS = 150; // how long the finished wordmark stays; the app is ready underneath, so every ms here is waiting
 
 /**
  * S01. Follows the system scheme, like the native splash it takes over from (app.json light/dark).
@@ -28,10 +28,10 @@ export function LaunchOverlay() {
 
   useEffect(() => {
     if (reduce) return;
-    title.value = withDelay(MOTION.fast, withTiming(1, { duration: MOTION.base, easing: EASE }));
+    title.value = withTiming(1, { duration: MOTION.base, easing: EASE });
     screen.value = withDelay(
-      MOTION.fast + MOTION.base + HOLD_MS,
-      withTiming(0, { duration: MOTION.slow, easing: EASE }, (ok) => { if (ok) scheduleOnRN(setDone, true); }),
+      MOTION.base + HOLD_MS,
+      withTiming(0, { duration: MOTION.base, easing: EASE }, (ok) => { if (ok) scheduleOnRN(setDone, true); }),
     );
   }, [reduce, title, screen]);
 
