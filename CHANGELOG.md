@@ -17,9 +17,13 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Balances are added up by the database instead of by loading every entry, and a new index speeds up the newest-first lists.
 - Saving is quicker on the phone (SQLite WAL mode). Budget alerts, the monthly summary, nudges and the widget update just after the entry sheet closes, or at once if you leave the app.
 - A large first sync is stored in small steps, so the screen stays responsive.
-- Smaller app: only the font weights in use are bundled, and the date library is gone.
+- Smaller app: only the font weights in use are bundled, Android no longer carries four of them twice, an unused icon font is left out, and the date library is gone.
+- Smaller APK files: they hold the code for ARM phones only, not for x86 emulators.
+- Lighter backup: a sync fetches changes with one request instead of seven (`GET /api/changes`; deploy the server to turn it on, until then the app uses the old calls).
+- Saving an entry no longer schedules all 21 nudges again, only those whose text or time changed.
 
 ### Fixed
+- Backup: a stalled connection now fails after 60 seconds, so the next backup can run. Before, it could block backups until the app was restarted.
 - Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
 
 ## [1.3.0] - 2026-12-23
