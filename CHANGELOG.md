@@ -12,6 +12,9 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Settings: "Cash & online balances" now asks two plain questions, one screen each: how much is in your bank and how much cash you have right now. Hisaab matches Home to your answers, and there is no date to pick.
 - Settings: the line under "Cash & online balances" shows what you have now, not the starting amounts.
 
+### Fixed
+- Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

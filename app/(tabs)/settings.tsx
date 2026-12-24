@@ -18,7 +18,7 @@ import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
 import { presetName, type Language } from '../../src/i18n';
 import { formatISTDate, formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
-import { formatBalance, formatINR } from '../../src/lib/money';
+import { formatBalance } from '../../src/lib/money';
 import { useDb, useLiveBudgets, useLiveCategories, useLiveEntries, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../../src/state/DbProvider';
 import { syncNow, useSync } from '../../src/sync/useSync';
 import { useT, type ThemePref } from '../../src/theme/theme';
@@ -101,7 +101,7 @@ export default function SettingsScreen() {
               <Row
                 icon="pencil-outline"
                 title={t('settings.editBalance')}
-                subtitle={t('settings.balanceFrom', { amount: formatINR(s.openingBalanceRupees), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
+                subtitle={t('settings.balanceFrom', { amount: formatBalance(s.openingBalanceRupees), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
                 onPress={() => setEditBalance(true)}
               />
             )}

@@ -7,7 +7,6 @@ import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PotNow } from '../domain/balance';
 import type { Pot } from '../domain/pots';
-import { rupeesToInput } from '../lib/money';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { ActionButton } from '../ui/ActionButton';
@@ -16,7 +15,7 @@ import { MOTION, useMotion } from '../ui/motion';
 import { Pop } from '../ui/Pop';
 import { useBottomInset } from '../ui/useBottomInset';
 import { Keypad } from './AmountKeypad';
-import { keypadReducer, type KeypadKey } from './keypad';
+import { editKey, type KeypadKey } from './keypad';
 
 const STEPS = ['online', 'cash'] as const;
 /** Enough to recognise the pot; a longer list would push the amount off small phones. */
@@ -63,11 +62,7 @@ function Steps({ current, onHome, modes, onSave, onDismiss }: Props) {
 
   const now = (p: Pot) => current?.[p] ?? 0;
   const shown = (p: Pot) => (typed[p] === null ? now(p) : Number(typed[p]));
-  const onKey = useCallback((k: KeypadKey) => setTyped((v) => {
-    const was = current?.[pot] ?? 0;
-    // The keypad has no minus: a key on an overdrawn amount starts a new one.
-    return { ...v, [pot]: keypadReducer(v[pot] ?? (was > 0 ? rupeesToInput(was) : ''), k) };
-  }), [current, pot]);
+  const onKey = useCallback((k: KeypadKey) => setTyped((v) => ({ ...v, [pot]: editKey(v[pot], current?.[pot] ?? 0, k) })), [current, pot]);
 
   const goTo = (i: number) => { setMoved(true); setStep(i); };
   const back = () => (step ? goTo(step - 1) : onDismiss());
