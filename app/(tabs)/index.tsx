@@ -19,7 +19,7 @@ import { presetName } from '../../src/i18n';
 import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
-import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
+import { balanceOn as isBalanceOn, balanceTrend, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import type { PotChoice } from '../../src/components/PotFilter';
 import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
@@ -106,6 +106,7 @@ export default function HomeScreen() {
     () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, balanceEntries) : 0),
     [potBalances, balanceOn, settings.openingBalanceRupees, balanceEntries],
   );
+  const trend = useMemo(() => balanceTrend(balance, balanceEntries, today), [balance, balanceEntries, today]);
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);
   const month = istMonthRange(today.slice(0, 7));
@@ -161,7 +162,7 @@ export default function HomeScreen() {
 
   const header = (
     <View style={styles.header}>
-      {balanceOn && <Rise><WalletCard balance={balance} pots={potBalances} /></Rise>}
+      {balanceOn && <Rise><WalletCard balance={balance} trend={trend} pots={potBalances} /></Rise>}
       {!!settings.potsEnabled && (
         <View onLayout={onTabsLayout} style={balanceOn ? styles.tabsUnderWallet : undefined}>
           <PotTabs value={potChoice} onChange={setPotChoice} />

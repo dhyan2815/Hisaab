@@ -3,7 +3,7 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import type { AppDb } from '../db/types';
 import { settings } from '../db/schema';
 import i18n from '../i18n';
-import { formatINR } from '../lib/money';
+import { formatBalance } from '../lib/money';
 import { TodayWidget } from './TodayWidget';
 import { widgetData, widgetLabels } from './widgetData';
 
@@ -27,7 +27,7 @@ export function renderTodayWidget(db: AppDb, now = new Date()) {
       monthLabel={month}
       addLabel={t('widget.add')}
       dark={dark}
-      split={split && t('widget.potSplit', { cash: signed(split.cash), online: signed(split.online) })}
+      split={split && t('widget.potSplit', { cash: formatBalance(split.cash), online: formatBalance(split.online) })}
     />
   );
 }
@@ -38,4 +38,3 @@ export async function updateWidget(db: AppDb): Promise<void> {
   await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => renderTodayWidget(db) });
 }
 
-const signed = (p: number) => (p < 0 ? '−' : '') + formatINR(Math.abs(p));

@@ -4,6 +4,9 @@ import { formatINR } from '../lib/money';
 import { useT } from '../theme/theme';
 import { FitText } from './FitText';
 
+/** dp between a + or − and the ₹ after it. */
+export const SIGN_GAP = 3;
+
 type Props = { rupees: number; type?: 'expense' | 'income'; style?: TextStyle; prefix?: string };
 
 /**
@@ -22,17 +25,18 @@ export function AnimatedAmount({ rupees, type, style, prefix = '' }: Props) {
   const color = kind === 'expense' ? colors.expense : kind === 'income' ? colors.income : colors.ink;
   const amount = formatINR(Math.abs(rupees));
   const text = prefix + amount;
-  // Tight tracking pulls the first digit into the ₹, so the sign keeps its own spacing. Plain RN Text: Paper's
+  // Tight tracking pulls the first digit into the ₹, so the prefix and the ₹ keep their own spacing. Plain RN Text: Paper's
   // would reset the colour and font it inherits here.
   const tight = (style?.letterSpacing ?? 0) < 0;
   return (
     <FitText accessibilityLabel={negative ? t('common.minus', { amount }) : undefined} style={[styles.text, { color, fontFamily: font.num.semibold }, style]}>
-      {tight ? <>{prefix}<RNText style={styles.sign}>{amount[0]}</RNText>{amount.slice(1)}</> : text}
+      {tight ? <>{!!prefix && <RNText style={styles.prefix}>{prefix}</RNText>}<RNText style={styles.sign}>{amount[0]}</RNText>{amount.slice(1)}</> : text}
     </FitText>
   );
 }
 
 const styles = StyleSheet.create({
   text: { padding: 0, fontVariant: ['tabular-nums'] },
+  prefix: { letterSpacing: SIGN_GAP },
   sign: { letterSpacing: 2 },
 });

@@ -1,4 +1,4 @@
-import { MAX_RUPEES, parseRupees } from '../lib/money';
+import { MAX_RUPEES, parseRupees, rupeesToInput } from '../lib/money';
 
 export type KeypadKey = '0' | '00' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'back';
 
@@ -9,3 +9,10 @@ export function keypadReducer(value: string, key: KeypadKey): string {
   const rupees = parseRupees(next);
   return rupees !== null && rupees <= MAX_RUPEES ? next : value;
 }
+
+/**
+ * A key on an amount that is already there: `typed` is null until the first key, and `was` shows until then.
+ * The keypad has no minus, so a key on an amount below zero starts a new one.
+ */
+export const editKey = (typed: string | null, was: number, key: KeypadKey): string =>
+  keypadReducer(typed ?? (was > 0 ? rupeesToInput(was) : ''), key);
