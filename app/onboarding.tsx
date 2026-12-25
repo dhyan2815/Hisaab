@@ -23,6 +23,7 @@ import { ActionButton } from '../src/ui/ActionButton';
 import { Field } from '../src/ui/Group';
 import { haptic } from '../src/ui/haptics';
 import { KhataMark } from '../src/ui/KhataMark';
+import { useBackHandler } from '../src/ui/useBackHandler';
 
 const LANGS: Language[] = ['en', 'gu'];
 type Step = 'signin' | 'name' | 'email' | 'phone' | 'language' | 'balance';
@@ -60,6 +61,9 @@ export default function Onboarding() {
   const [email, setEmail] = useState(prof?.email ?? identity.draft?.email ?? '');
   const [digits, setDigits] = useState(phoneDigits(prof?.phone ?? null));
   const goTo = (i: number) => { haptic('selection'); setTrackBalance(false); setIndex(i); };
+  // Android Back follows the ‹ arrow, except that the opening balance steps back to its own question first.
+  // On the first step it leaves the app.
+  useBackHandler(trackBalance || canGoBack(nav), () => (trackBalance ? setTrackBalance(false) : goTo(index - 1)));
   // › saves an edited name/email/phone first, as Next does; an invalid edit keeps › off.
   const edit = pendingEdit(step, { name, email, digits }, prof);
   const forward = () => {

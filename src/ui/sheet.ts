@@ -30,7 +30,7 @@ export function sheetBodyPadding(footerHeight: number, bottom: number): number {
 }
 
 /**
- * What every `BottomSheetModal` needs to stay clear of the system bars: pass `topInset` to the sheet,
+ * What every `SheetModal` needs to stay clear of the system bars: pass `topInset` to the sheet,
  * and use `bottom` (the navigation-bar clearance, see `useBottomInset`) for its pinned buttons or list padding.
  */
 export function useSheetFrame(): { topInset: number; bottom: number } {

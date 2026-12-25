@@ -1,6 +1,6 @@
 import {
-  BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput,
-  useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
+  BottomSheetBackdrop, BottomSheetScrollView, BottomSheetTextInput,
+  useBottomSheetTimingConfigs, type BottomSheetBackdropProps, type BottomSheetModal,
 } from '@gorhom/bottom-sheet';
 import { forwardRef, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ import { EASE, MOTION, useMotion } from '../ui/motion';
 import { Pill } from '../ui/Pill';
 import { Segmented } from '../ui/Segmented';
 import { SHEET_SNAP, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
+import { SheetModal } from '../ui/SheetModal';
 import { WhenPicker } from './WhenPicker';
 
 /** categoriesOnly: just type + categories (Home's filter). */
@@ -44,7 +45,7 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
     [],
   );
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
       snapPoints={[categoriesOnly ? SHEET_SNAP.filterHome : SHEET_SNAP.filterFull]}
       topInset={topInset}
@@ -58,7 +59,7 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
     >
       {/* Fresh draft per open, starting from the live filter. */}
       <Draft key={openCount} filter={filter} categoriesOnly={categoriesOnly} onApply={(f) => { onApply(f); (ref as { current: BottomSheetModal | null }).current?.dismiss(); }} />
-    </BottomSheetModal>
+    </SheetModal>
   );
 });
 
