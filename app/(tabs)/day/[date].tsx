@@ -103,7 +103,7 @@ export default function DayScreen() {
             category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
         ) : item.kind === 'member' ? (
           <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
-            <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+            <MemberRow entry={item.entry} last={item.last} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
           </Animated.View>
         ) : item.kind === 'entry' ? (
           <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
