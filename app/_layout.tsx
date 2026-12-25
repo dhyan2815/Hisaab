@@ -6,12 +6,18 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
+import { signedOutElsewhere, wipeLocal } from '../src/auth/accountActions';
+import { googleSignOut } from '../src/auth/googleClient';
+import { signOutIdentity } from '../src/auth/identity';
+import { secureStore } from '../src/auth/secureStore';
 import { AddSheetProvider } from '../src/components/AddSheet';
 import { LaunchOverlay } from '../src/components/LaunchOverlay';
+import { SignInAgainDialog } from '../src/components/SignInAgainDialog';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { useKeyboardInset } from '../src/ui/keyboard';
 import { formatINR } from '../src/lib/money';
@@ -27,7 +33,8 @@ import { registerNudgeTask } from '../src/notify/behavior/task';
 import { updateWidget } from '../src/widget/updateWidget';
 import { useISTToday } from '../src/state/useISTToday';
 import { httpRemote } from '../src/sync/remote';
-import { startSync } from '../src/sync/useSync';
+import { hasUnsyncedChanges } from '../src/sync/sync';
+import { askSignIn, startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
 import { LAUNCH_FONTS } from '../src/theme/fonts';
 import { useAppTheme } from '../src/theme/theme';
@@ -123,6 +130,7 @@ function ThemedApp() {
                 </AddSheetProvider>
               </BottomSheetModalProvider>
             </UndoDeleteProvider>
+            <SignInAgainDialog />
           </ThemeProvider>
         </PaperProvider>
       </View>
@@ -142,7 +150,7 @@ const SETTLE_MS = 1500;
  * re-runs these effects without re-rendering the whole app.
  */
 function BackgroundWork() {
-  const { db, userId, identity } = useDb();
+  const { db, userId, identity, restart } = useDb();
   const { language, onboarded } = useLiveSettings();
   // The first moments after launch belong to the screen and the first tap.
   const [settled, setSettled] = useState(false);
@@ -156,11 +164,27 @@ function BackgroundWork() {
       console.warn('EXPO_PUBLIC_API_URL not set: cloud backup off (see .env.example)');
       return;
     }
+    let handled = false; // once per start: a wipe must not run twice, and "Not now" isn't asked again after every save
+    const onSignedOut = () => {
+      if (handled) return;
+      handled = true;
+      signedOutElsewhere({
+        unsynced: () => hasUnsyncedChanges(db),
+        ask: () => askSignIn(true),
+        restart,
+        wipeAndForget: async () => {
+          await wipeLocal(db, () => Notifications.cancelAllScheduledNotificationsAsync());
+          await signOutIdentity(secureStore);
+          await googleSignOut();
+        },
+      }).catch((e) => console.warn('signing out after another phone failed', e));
+    };
     // Synced entries can fill a month that had none (#103). Before onboarding nothing is scheduled; the effect below does it after.
-    return startSync(db, httpRemote(api, identity), async () => {
+    const refreshSummary = async () => {
       if (getSettings(db, userId).onboarded) await rescheduleMonthlySummary(db, new Date(), expoScheduler);
-    });
-  }, [db, identity, userId]);
+    };
+    return startSync(db, httpRemote(api, identity), identity.linked ? onSignedOut : undefined, refreshSummary);
+  }, [db, identity, restart, userId]);
   useEffect(() => {
     const offs = [
       registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyInWindow)),

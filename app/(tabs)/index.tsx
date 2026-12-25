@@ -47,7 +47,7 @@ import { Shift, useMove } from '../../src/ui/Shift';
 import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
 
 const PAGE = 15;
-const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
+const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline', signedOut: 'cloud-alert-outline' } as const;
 
 type Row = ListRow<Entry>;
 
@@ -59,7 +59,7 @@ function SyncButton() {
   return (
     <IconButton
       icon={SYNC_ICON[status]}
-      iconColor={status === 'error' ? colors.expense : colors.ink}
+      iconColor={status === 'error' || status === 'signedOut' ? colors.expense : colors.ink}
       accessibilityLabel={t('home.backupStatus', { status: status === 'idle' ? t('sync.title') : t(`sync.${status}`) })}
       onPress={() => router.navigate('/settings')}
     />

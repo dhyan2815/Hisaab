@@ -1,6 +1,7 @@
 import { presetId } from '../../src/lib/ids';
 import { seedPresets } from '../../src/db/seed';
 import { rescheduleMonthlySummary } from '../../src/notify/monthlySummary';
+import { SignedOut } from '../../src/sync/remote';
 import type { Remote } from '../../src/sync/sync';
 import { startSync, syncNow } from '../../src/sync/useSync';
 import { createTestDb } from '../db/testDb';
@@ -25,7 +26,7 @@ async function syncNewPhone(pull: Remote['pull']) {
   const scheduler = { cancel: async () => {}, schedule };
   await rescheduleMonthlySummary(db, NOW, scheduler);
   expect(schedule).not.toHaveBeenCalled(); // empty phone, empty month
-  const stop = startSync(db, { push: async () => {}, pull }, () => rescheduleMonthlySummary(db, NOW, scheduler));
+  const stop = startSync(db, { push: async () => {}, pull }, undefined, () => rescheduleMonthlySummary(db, NOW, scheduler));
   await syncNow();
   stop();
   return schedule.mock.calls.map((c) => c[0]);
@@ -41,5 +42,18 @@ test('also when the sync fails after storing the entries', async () => {
     if (table === 'budgets') throw new Error('offline');
     return { rows: table === 'entries' ? [entry] : [], cursor: null };
   })).toContain('monthly-summary:2026-12');
+  warn.mockRestore();
+});
+
+test('not when the server refused the token: this phone may be being wiped (#101)', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const refuse = async () => { throw new SignedOut(); };
+  const onSignedOut = jest.fn();
+  const afterSync = jest.fn().mockResolvedValue(undefined);
+  const stop = startSync(createTestDb(), { push: refuse, pull: refuse }, onSignedOut, afterSync);
+  await syncNow();
+  stop();
+  expect(onSignedOut).toHaveBeenCalled();
+  expect(afterSync).not.toHaveBeenCalled();
   warn.mockRestore();
 });

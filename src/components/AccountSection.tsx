@@ -13,8 +13,9 @@ import { secureStore } from '../auth/secureStore';
 import { saveProfile } from '../db/repo/profile';
 import { isEmail, isName, NAME_MAX, phoneDigits, toPhone } from '../lib/profile';
 import { useDb, useLiveProfile } from '../state/DbProvider';
-import { httpRemote } from '../sync/remote';
+import { cancelRemoteToken, httpRemote } from '../sync/remote';
 import { hasUnsyncedChanges, syncOnce } from '../sync/sync';
+import { askSignIn } from '../sync/useSync';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { Field, Group, Row } from '../ui/Group';
@@ -59,9 +60,14 @@ export function AccountSection() {
         await resetIdentity(secureStore);
         await googleSignOut();
       }),
+      cancelToken: () => cancelRemoteToken(API_URL!, identity),
     });
     if (!res.ok) {
       setBusy(false);
+      if (res.reason === 'signedOut') {
+        setConfirmOut(false);
+        return askSignIn(true);
+      }
       setError(
         res.reason === 'offline' ? t('account.unsyncedBlock', { count: res.unsynced }) : t('profile.signOutFailed'),
       );

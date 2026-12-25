@@ -22,14 +22,14 @@ import { formatBalance } from '../../src/lib/money';
 import {
   NO_ENTRIES, useDb, useLiveBudgets, useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveSums,
 } from '../../src/state/DbProvider';
-import { syncNow, useSync } from '../../src/sync/useSync';
+import { askSignIn, syncNow, useSync } from '../../src/sync/useSync';
 import { useT, type ThemePref } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { Group, Row } from '../../src/ui/Group';
 import { Segmented } from '../../src/ui/Segmented';
 import { Rise } from '../../src/ui/Rise';
 
-const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline' } as const;
+const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline', signedOut: 'cloud-alert-outline' } as const;
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -207,11 +207,11 @@ function BackupStatus() {
     <Group title={t('sync.title')}>
       <Row
         icon={SYNC_ICON[status]}
-        tone={status === 'error' ? 'expense' : status === 'idle' && when ? 'income' : 'primary'}
+        tone={status === 'error' || status === 'signedOut' ? 'expense' : status === 'idle' && when ? 'income' : 'primary'}
         title={text}
-        subtitle={t('settings.backupNow')}
+        subtitle={t(status === 'signedOut' ? 'sync.signInAgain' : 'settings.backupNow')}
         chevron={false}
-        onPress={() => void syncNow()}
+        onPress={() => (status === 'signedOut' ? askSignIn(true) : void syncNow())}
       />
     </Group>
   );
