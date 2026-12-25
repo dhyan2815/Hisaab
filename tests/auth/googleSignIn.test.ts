@@ -1,4 +1,10 @@
-import { exchangeGoogleToken, planSignIn, type SignInResponse } from '../../src/auth/googleSignIn';
+import { applySignIn, exchangeGoogleToken, planSignIn, type SignInResponse } from '../../src/auth/googleSignIn';
+import { loadIdentity } from '../../src/auth/identity';
+import { createEntry } from '../../src/db/repo/entries';
+import { getProfile, restoreProfile, saveProfile } from '../../src/db/repo/profile';
+import { getSettings, updateSettings } from '../../src/db/repo/settings';
+import { entries } from '../../src/db/schema';
+import { createTestDb } from '../db/testDb';
 
 const device = { userId: 'dev-1', token: 'a'.repeat(64) };
 const google = { name: 'Asha Patel', email: 'asha@example.com' };
@@ -61,5 +67,54 @@ describe('planSignIn', () => {
   it('falls back to Google when the server has no name', () => {
     const p = planSignIn(res({ profile: { name: null, email: 'asha@example.com', phone: null, confirmed: false } }), device, google);
     expect(p.identity.draft).toEqual(google);
+  });
+});
+
+describe('applySignIn', () => {
+  const U = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const linked = { userId: U, token: 'a'.repeat(64), linked: true };
+  const server = (userId: string) => res({
+    userId,
+    profile: { name: 'From server', email: 'asha@example.com', phone: null, confirmed: true },
+    settings: { language: 'en', theme: 'light', onboarded: 1, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z' },
+  });
+  const setup = () => {
+    const db = createTestDb();
+    getSettings(db, U);
+    updateSettings(db, U, { language: 'gu' });
+    createEntry(db, U, { type: 'expense', amountRupees: 100, occurredAt: new Date(), categoryId: 'c', paymentModeId: 'm' });
+    const kept = new Map<string, string>();
+    const store = { get: async (k: string) => kept.get(k) ?? null, set: async (k: string, v: string) => void kept.set(k, v), del: async () => {} };
+    const cancel = jest.fn(async () => {});
+    const apply = (current: Parameters<typeof planSignIn>[1], r: SignInResponse) => applySignIn(db, current, planSignIn(r, current, google), store, cancel);
+    return { db, store, cancel, apply };
+  };
+
+  it('signing in again on a phone that was signed out keeps every unsynced change', async () => {
+    const { db, store, cancel, apply } = setup();
+    saveProfile(db, U, { name: 'Edited here', email: 'asha@example.com' });
+    await apply(linked, server(U));
+    expect(db.select().from(entries).all()).toMatchObject([{ amountRupees: 100, dirty: 1 }]);
+    expect(getSettings(db, U)).toMatchObject({ language: 'gu', dirty: 1 });
+    expect(getProfile(db, U)).toMatchObject({ name: 'Edited here', dirty: 1 });
+    expect(await loadIdentity(store)).toMatchObject({ userId: U, token: 'b'.repeat(64), linked: true });
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it('signing in again takes a profile changed on the other phone when this one has no edit', async () => {
+    const { db, apply } = setup();
+    restoreProfile(db, U, { name: 'Old', email: 'asha@example.com' });
+    await apply(linked, server(U));
+    expect(getProfile(db, U)).toMatchObject({ name: 'From server', dirty: 0 });
+  });
+
+  it('another account: wipes this one first, then restores that one', async () => {
+    const V = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const { db, cancel, apply } = setup();
+    await apply(linked, server(V));
+    expect(db.select().from(entries).all()).toEqual([]);
+    expect(getProfile(db, U)).toBeUndefined();
+    expect(getSettings(db, V)).toMatchObject({ theme: 'light', onboarded: 1 });
+    expect(cancel).toHaveBeenCalled();
   });
 });

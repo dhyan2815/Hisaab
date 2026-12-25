@@ -13,6 +13,7 @@ import { resetIdentity } from '../auth/identity';
 import { secureStore } from '../auth/secureStore';
 import { useDb } from '../state/DbProvider';
 import { deleteRemoteAccount } from '../sync/remote';
+import { askSignIn } from '../sync/useSync';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { Field, Group, Row } from '../ui/Group';
@@ -50,6 +51,10 @@ export function DeleteDataSection() {
     });
     if (!res.ok) {
       setBusy(false);
+      if (res.reason === 'signedOut') {
+        close();
+        return askSignIn(true);
+      }
       setError(t(`account.${res.reason}`));
     }
   };

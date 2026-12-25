@@ -1,11 +1,12 @@
 import { count } from 'drizzle-orm';
-import { deleteAllMyData, signOut, wipeLocal } from '../../src/auth/accountActions';
+import { deleteAllMyData, signedOutElsewhere, signOut, wipeLocal } from '../../src/auth/accountActions';
 import { getProfile, saveProfile } from '../../src/db/repo/profile';
 import { createEntry } from '../../src/db/repo/entries';
 import { getSettings } from '../../src/db/repo/settings';
 import { syncState } from '../../src/db/schema';
 import { seedPresets } from '../../src/db/seed';
 import { presetId } from '../../src/lib/ids';
+import { SignedOut } from '../../src/sync/remote';
 import { SYNCED_TABLES, TABLES } from '../../src/sync/sync';
 import { createTestDb } from '../db/testDb';
 
@@ -64,12 +65,12 @@ describe('deleteAllMyData', () => {
 });
 
 describe('signOut', () => {
-  const run = async (over: { isOnline?: boolean; flushFails?: boolean; unsynced?: number; cancelFails?: boolean } = {}) => {
+  const run = async (over: { isOnline?: boolean; flushFails?: boolean; unsynced?: number; cancelFails?: boolean; refused?: boolean } = {}) => {
     const calls: string[] = [];
     const res = await signOut({
       isOnline: async () => over.isOnline ?? true,
       unsynced: () => over.unsynced ?? 0,
-      flush: async () => { if (over.flushFails) throw new Error('500'); calls.push('flush'); },
+      flush: async () => { if (over.refused) throw new SignedOut(); if (over.flushFails) throw new Error('500'); calls.push('flush'); },
       wipeAndForget: async () => void calls.push('wipe'),
       cancelToken: async () => { calls.push('cancel'); if (over.cancelFails) throw new Error('500'); },
     });
@@ -93,7 +94,37 @@ describe('signOut', () => {
   it('a failed backup: nothing is wiped', async () => {
     expect(await run({ flushFails: true })).toEqual({ res: { ok: false, reason: 'failed' }, calls: [] });
   });
+  it('already signed out by another phone, nothing waiting: signs out', async () => {
+    expect(await run({ refused: true })).toEqual({ res: { ok: true }, calls: ['wipe', 'cancel'] });
+  });
+  it('already signed out by another phone, rows waiting: nothing is wiped, and it says why', async () => {
+    expect(await run({ refused: true, unsynced: 2 })).toEqual({ res: { ok: false, reason: 'signedOut' }, calls: [] });
+  });
   it('rows still unsynced after the backup block the wipe', async () => {
     expect(await run({ unsynced: 2 })).toEqual({ res: { ok: false, reason: 'failed', unsynced: 2 }, calls: ['flush'] });
   });
+});
+
+test('deleteAllMyData on a phone another phone signed out: nothing is wiped, and it says why', async () => {
+  const wipeAndForget = jest.fn(async () => {});
+  const deleteRemote = async () => { throw new SignedOut(); };
+  expect(await deleteAllMyData({ isOnline: async () => true, deleteRemote, wipeAndForget })).toEqual({ ok: false, reason: 'signedOut' });
+  expect(wipeAndForget).not.toHaveBeenCalled();
+});
+
+describe('signedOutElsewhere', () => {
+  /** counts: what unsynced() answers, call by call. */
+  const run = async (...counts: number[]) => {
+    const calls: string[] = [];
+    await signedOutElsewhere({
+      unsynced: () => counts.shift()!,
+      ask: () => void calls.push('ask'),
+      restart: async (work) => { calls.push('restart'); await work(); },
+      wipeAndForget: async () => void calls.push('wipe'),
+    });
+    return calls;
+  };
+  it('nothing waiting: wipes', async () => expect(await run(0, 0)).toEqual(['restart', 'wipe']));
+  it('rows waiting: keeps everything and asks', async () => expect(await run(3)).toEqual(['ask']));
+  it('a row saved while the app was closing its screens stops the wipe', async () => expect(await run(0, 1)).toEqual(['restart']));
 });

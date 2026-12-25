@@ -133,6 +133,7 @@ All for a selectable month (default: current month):
 - Each user sees **only their own data**.
 - **Delete account** (wipes cloud + local data) — required by App Store rules. **(my call)**
 - Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)** The server then cancels the old token (`POST /api/signout`); if that call can't get through, the token lasts until the next Google sign-in.
+- **One phone at a time:** signing in on phone B downloads everything phone A had backed up, and signs A out the next time A contacts the server (#101). If nothing is waiting on A, its data is cleared and the sign-in screen says why. If changes are waiting, nothing is cleared: A asks to sign in again to save them, which signs B out. Choosing a different Google account there warns first, because it removes the waiting changes.
 
 ---
 

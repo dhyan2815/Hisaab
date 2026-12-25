@@ -39,6 +39,7 @@ test('POST /api/signout: the old token gets 401 afterwards, on every route (#101
   expect((await GET(req('GET', '/api/changes'))).status).toBe(200);
   const res = await SIGN_OUT(req('POST', '/api/signout'));
   expect([res.status, await res.json()]).toEqual([200, { ok: true }]);
-  expect((await GET(req('GET', '/api/changes'))).status).toBe(401);
+  const refused = await GET(req('GET', '/api/changes'));
+  expect([refused.status, await refused.json()]).toEqual([401, { error: 'unauthorized' }]); // the app looks for exactly this
   expect((await SIGN_OUT(req('POST', '/api/signout'))).status).toBe(401);
 });

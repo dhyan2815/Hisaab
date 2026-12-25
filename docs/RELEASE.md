@@ -46,6 +46,9 @@ Mark each line ✅/❌ and note the device + Android version.
     Monitor (dev menu) shows JS and UI ≥ 55 fps, no visible stutter.
 12. Settings → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
     for the old id.
+13. Two phones, same Google account: sign in on B → A's entries appear. Open A → it is signed out, and the sign-in screen
+    says why. Sign in on A, turn on airplane mode, add an entry, sign in on B, reconnect A → A keeps the entry and asks to
+    sign in again; do it → the entry is backed up, and B is signed out when opened.
 
 Known limits: backup follows the signed-in Google account or, without sign-in, the install (a
 reinstall without sign-in starts a new identity and the old backup is unreachable); no iOS widget;

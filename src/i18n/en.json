@@ -306,7 +306,9 @@
     "idle": "Backed up {{when}}",
     "syncing": "Backing up…",
     "offline": "Offline. Will back up when connected",
-    "error": "Couldn't back up. Will retry"
+    "error": "Couldn't back up. Will retry",
+    "signedOut": "Signed out. New changes aren't backed up",
+    "signInAgain": "Tap to sign in again"
   },
   "account": {
     "title": "Your data",
@@ -399,7 +401,18 @@
     "google": "Continue with Google",
     "note": "Your entries sync securely to Hisaab's server. We only use your Google name and email.",
     "terms": "By continuing, you agree to the Terms and Privacy Policy.",
-    "failed": "Couldn't sign in. Check your internet and try again."
+    "failed": "Couldn't sign in. Check your internet and try again.",
+    "otherPhone": "You were signed out because your account was used on another phone. Sign in to carry on here."
+  },
+  "signInAgain": {
+    "title": "Sign in again",
+    "body_one": "Your account was used on another phone, so this one was signed out. {{count}} change here isn't backed up yet. Sign in with the same Google account to save it. The other phone is then signed out.",
+    "body_other": "Your account was used on another phone, so this one was signed out. {{count}} changes here aren't backed up yet. Sign in with the same Google account to save them. The other phone is then signed out.",
+    "later": "Not now",
+    "otherTitle": "This is a different account",
+    "otherBody_one": "{{count}} change on this phone isn't backed up and belongs to your previous account. If you continue, it is removed for good.",
+    "otherBody_other": "{{count}} changes on this phone aren't backed up and belong to your previous account. If you continue, they are removed for good.",
+    "otherConfirm": "Remove and continue"
   },
   "profile": {
     "title": "Account",

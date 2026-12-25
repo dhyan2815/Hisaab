@@ -23,6 +23,7 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Saving an entry no longer schedules all 21 nudges again, only those whose text or time changed.
 
 ### Fixed
+- Two phones: when you sign in with the same Google account on another phone, the first one now signs out by itself the next time it contacts the server. Changes it hadn't backed up are kept, and it asks you to sign in again to save them. Before, it looked signed in while every backup, Sign out and Delete all my data failed (#101).
 - Backup: a stalled connection now fails after 60 seconds, so the next backup can run. Before, it could block backups until the app was restarted.
 - Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
 
