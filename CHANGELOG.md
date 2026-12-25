@@ -5,6 +5,8 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
 ### Added
 - Calendar: a filter icon beside search, with the same sheet as Home. Pick a type or categories to see only those entries in the month grid and the list. The filter stays on when you change month and is separate from Home's (#111).
 
@@ -36,6 +38,7 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Add / Edit entry: Back while typing a note hides the keyboard and brings the amount and Save back (#111).
 - First-time setup: Back goes one step back instead of leaving the app (#111).
 - The entry sheet, switches, the Add button and drag-to-reorder no longer bounce (#111).
+- Calendar and the date picker: Sunday stays in its own column on Android instead of wrapping to the next row.
 - Two phones: when you sign in with the same Google account on another phone, the first one now signs out by itself the next time it contacts the server. Changes it hadn't backed up are kept, and it asks you to sign in again to save them. Before, it looked signed in while every backup, Sign out and Delete all my data failed (#101).
 - Backup: a stalled connection now fails after 60 seconds, so the next backup can run. Before, it could block backups until the app was restarted.
 - Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
@@ -177,6 +180,7 @@ First release of Hisaab: a local-first personal income and expense tracker for A
 - No iOS widget; iOS device builds need the Apple Developer Program.
 - When the app is closed, the widget refreshes every 30 minutes; its labels show which day the amounts are for.
 
+[1.4.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.4.0
 [1.3.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.3.0
 [1.2.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.2.0
 [1.1.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.1.0

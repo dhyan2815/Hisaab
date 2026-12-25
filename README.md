@@ -4,16 +4,17 @@
 
 Log every income and expense in under 10 seconds, see where the money goes, and get warned by budgets before it's gone. Works fully offline (SQLite on device) and syncs to Neon Postgres through a Vercel API.
 
-**Status:** v1.3.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+**Status:** v1.4.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Features
 
 - Fast entry: amount keypad, category, payment mode, date/time, note (max 200 chars); add or edit categories and payment modes without leaving the sheet
-- Home list, calendar view, search and filters
+- Home list, calendar view, search and filters (Home and Calendar each filter by type and category)
+- Optional balance, split into Cash and Online
 - Reports: category donut (spending and income), budget bars
 - Budgets (overall + per category) with 80% / 100% alerts
-- Three daily nudges based on your logging and spending, and a monthly summary notification
-- Optional Google sign-in, offline-first sync to Neon Postgres via Vercel (RLS per user)
+- Three daily nudges based on your logging and spending, and a monthly summary notification that shows no amounts
+- Optional Google sign-in (one phone at a time per account), offline-first sync to Neon Postgres via Vercel (RLS per user)
 - Export to Excel or PDF, filtered by category; open the file (Android) or share it
 - Android home-screen widget
 - English and Gujarati, light/dark Midnight Ledger theme
