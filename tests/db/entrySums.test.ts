@@ -1,5 +1,5 @@
 import { createEntry, entryDaySums, entrySums, listEntries, softDeleteEntry, type EntryInput } from '../../src/db/repo/entries';
-import { balanceTrend, computeBalance, computePotBalances } from '../../src/domain/balance';
+import { computeBalance, computePotBalances } from '../../src/domain/balance';
 import { filterTotal } from '../../src/domain/reports';
 import { createTestDb } from './testDb';
 
@@ -30,7 +30,9 @@ test.each([{}, { to: '2026-11-15' }, { from: '2026-11-01', type: 'expense' as co
     expect(sums.reduce((n, s) => n + s.count, 0)).toBe(all.length);
   });
 
-test('the 30-day trend from day totals matches the one from every entry', () => {
+test('day totals match adding up the entries of each day and type', () => {
   const db = filled();
-  expect(balanceTrend(777, entryDaySums(db, { from: '2026-11-02' }).all(), '2026-12-01')).toEqual(balanceTrend(777, listEntries(db), '2026-12-01'));
+  const want: Record<string, number> = {};
+  for (const e of listEntries(db)) want[`${e.occurredDate} ${e.type}`] = (want[`${e.occurredDate} ${e.type}`] ?? 0) + e.amountRupees;
+  expect(Object.fromEntries(entryDaySums(db).all().map((s) => [`${s.occurredDate} ${s.type}`, s.amountRupees]))).toEqual(want);
 });

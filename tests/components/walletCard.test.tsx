@@ -7,13 +7,15 @@ import type { PotBalances } from '../../src/domain/balance';
 import '../../src/i18n';
 import { WALLET } from '../../src/theme/tokens';
 
-jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
+jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock({ reduce: () => mockReduce, onTiming: (to: number) => mockTiming(to) }));
+let mockReduce = false;
+const mockTiming = jest.fn();
 const mockIcon = jest.fn();
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ name }: { name: string }) => { mockIcon(name); return null; });
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
-  return { __esModule: true, default: View, Circle: View, Defs: View, LinearGradient: View, Mask: View, Path: View, Rect: View, Stop: View };
+  return { __esModule: true, default: View, ClipPath: View, Defs: View, G: View, LinearGradient: View, Path: View, Stop: View };
 });
 jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
 // Like the real one, Paper's Text paints itself a default colour, even nested inside a coloured amount.
@@ -42,12 +44,11 @@ const render = async (el: React.ReactElement) => {
     await act(async () => { hit.props.onClick({ stopPropagation() {}, preventDefault() {}, nativeEvent: {} }); });
   } };
 };
-const trend = [900, 1200, 700, 1000];
 const pots: PotBalances = { cash: 12450, online: -14750, total: -2300, in: { cash: 87500, online: 45844 }, out: { cash: 77050, online: 62594 } };
 const expanded = (nodes: Node[], label: RegExp) => nodes.find((n) => label.test(n.props.accessibilityLabel ?? ''))!.props.accessibilityState.expanded;
 
 test('Cash and Online open and close on their own, and both can be open', async () => {
-  const r = await render(<WalletCard balance={-2300} trend={trend} pots={pots} />);
+  const r = await render(<WalletCard balance={-2300} pots={pots} />);
   const state = () => [expanded(r.nodes(), /^Cash/), expanded(r.nodes(), /^Online/)];
   expect(state()).toEqual([false, false]);
   await r.press(/^Cash/);
@@ -59,7 +60,7 @@ test('Cash and Online open and close on their own, and both can be open', async 
 });
 
 test('opening one card does not re-render the other', async () => {
-  const r = await render(<WalletCard balance={-2300} trend={trend} pots={pots} />);
+  const r = await render(<WalletCard balance={-2300} pots={pots} />);
   mockIcon.mockClear();
   await r.press(/^Cash/);
   expect(mockIcon).toHaveBeenCalledWith('cash');
@@ -67,7 +68,7 @@ test('opening one card does not re-render the other', async () => {
 });
 
 test('each card always speaks its balance, In and Out, even while closed', async () => {
-  const labels = (await render(<WalletCard balance={-2300} trend={trend} pots={pots} />)).nodes().map((n) => n.props.accessibilityLabel).filter(Boolean);
+  const labels = (await render(<WalletCard balance={-2300} pots={pots} />)).nodes().map((n) => n.props.accessibilityLabel).filter(Boolean);
   expect(labels).toContain('Cash, In ₹87,500, Out ₹77,050, Balance ₹12,450');
   expect(labels).toContain('Online, In ₹45,844, Out ₹62,594, Balance −₹14,750');
 });
@@ -75,7 +76,7 @@ test('each card always speaks its balance, In and Out, even while closed', async
 test('card amounts carry sign and colour: green above zero, red below, plain at zero', async () => {
   const flat = (n: Node) => Object.assign({}, ...[n.props.style].flat(3).filter(Boolean));
   const amount = async (cash: number, shown: string) => {
-    const nodes = (await render(<WalletCard balance={0} trend={trend} pots={{ ...pots, cash }} />)).nodes();
+    const nodes = (await render(<WalletCard balance={0} pots={{ ...pots, cash }} />)).nodes();
     const text = nodes.find((n) => n.type === 'Text' && textOf(n) === shown)!;
     expect(nodes.some((n) => flat(n).backgroundColor === WALLET.strip && textOf(n) === shown)).toBe(true);
     for (const part of all(text)) expect(flat(part).color).not.toBe('paper-default'); // the sign too
@@ -88,36 +89,25 @@ test('card amounts carry sign and colour: green above zero, red below, plain at 
 
 test('an overdrawn total shows a minus like the cards do, and is spoken with it once', async () => {
   const total = (nodes: Node[]) => nodes.find((n) => n.type === 'Text' && /1,156|2,300/.test(JSON.stringify(n.children)))!;
-  const over = total((await render(<WalletCard balance={-2300} trend={trend} pots={null} />)).nodes());
+  const over = total((await render(<WalletCard balance={-2300} pots={null} />)).nodes());
   expect(textOf(over)).toBe('−₹2,300');
   expect(over.props.accessibilityLabel).toBe('minus ₹2,300');
-  const fine = total((await render(<WalletCard balance={1156} trend={trend} pots={null} />)).nodes());
+  const fine = total((await render(<WalletCard balance={1156} pots={null} />)).nodes());
   expect(textOf(fine)).toBe('₹1,156');
   expect(fine.props.accessibilityLabel).toBeUndefined();
 });
 
 test('a clear gap follows every sign: Cash, Online and an overdrawn total', async () => {
-  const nodes = (await render(<WalletCard balance={-2300} trend={trend} pots={pots} />)).nodes();
+  const nodes = (await render(<WalletCard balance={-2300} pots={pots} />)).nodes();
   const signs = nodes.filter((n) => n.type === 'Text' && /^[+−]$/.test(textOf(n)));
   expect(signs.map(textOf)).toEqual(['−', '+', '−']); // Online, Cash, Balance
   for (const s of signs) expect(Object.assign({}, ...[s.props.style].flat(3).filter(Boolean)).letterSpacing).toBe(3);
 });
 
 const style = (n: Node) => Object.assign({}, ...[n.props.style].flat(3).filter(Boolean));
-/** The card with its line laid out 320 dp wide. */
-const withLine = async (el: React.ReactElement) => {
-  const r = await render(el);
-  const box = r.nodes().find((n) => n.props.testID === 'trend')!;
-  await act(async () => { box.props.onLayout({ nativeEvent: { layout: { width: 320, height: 52 } } }); });
-  const nodes = r.nodes();
-  const root = nodes.find((n) => n.props.testID === 'trend')!;
-  return { nodes, root, line: all(root).find((n) => n.props.testID === 'trend-line')! };
-};
-const numbers = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-
 test('the amount sits on the Balance row, tracking on or off', async () => {
   for (const p of [pots, null]) {
-    const nodes = (await render(<WalletCard balance={1156} trend={trend} pots={p} />)).nodes();
+    const nodes = (await render(<WalletCard balance={1156} pots={p} />)).nodes();
     const row = nodes.find((n) => style(n).flexDirection === 'row' && textOf(n) === 'Balance₹1,156');
     expect(row).toBeDefined();
     expect(nodes.filter((n) => n.type === 'Text' && textOf(n) === '₹')).toHaveLength(1); // the amount's own; no faint ₹ behind
@@ -127,49 +117,35 @@ test('the amount sits on the Balance row, tracking on or off', async () => {
 test('the total has its own icon, a wallet, tracking on or off', async () => {
   for (const p of [pots, null]) {
     mockIcon.mockClear();
-    await render(<WalletCard balance={1156} trend={trend} pots={p} />);
+    await render(<WalletCard balance={1156} pots={p} />);
     expect(mockIcon.mock.calls.filter(([name]) => name === 'wallet')).toHaveLength(1);
   }
 });
 
-test('the line starts at the left edge, ends at the dot, and stays inside its box', async () => {
-  const { root, line } = await withLine(<WalletCard balance={1000} trend={trend} pots={pots} />);
-  const n = numbers(line.props.d);
-  const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
-  expect([xs[0], xs[xs.length - 1]]).toEqual([0, 300]);
-  expect([Math.min(...ys), Math.max(...ys)]).toEqual([8, 43]); // highest and lowest balance, never beyond
-  expect(root.props['aria-hidden'] ?? root.props.accessibilityElementsHidden).toBe(true);
-  expect(root.props.importantForAccessibility).toBe('no-hide-descendants');
+test('no graph; the pocket is cut to show the Cash card, and plain when tracking is off', async () => {
+  const edge = async (p: PotBalances | null) => (await render(<WalletCard balance={1156} pots={p} />)).nodes().find((n) => n.props.testID === 'pocket-edge')!.props.d as string;
+  expect(await edge(pots)).toContain('Q 24 0');
+  expect(await edge(null)).not.toContain('Q');
+  expect((await render(<WalletCard balance={1156} pots={pots} />)).nodes().some((n) => /trend/.test(n.props.testID ?? ''))).toBe(false);
 });
 
-test('a month with no movement draws a flat line', async () => {
-  const { line } = await withLine(<WalletCard balance={500} trend={Array(30).fill(500)} pots={null} />);
-  const ys = numbers(line.props.d).filter((_, i) => i % 2 === 1);
-  expect(line.props.d).not.toContain('NaN');
-  expect(new Set(ys).size).toBe(1);
-});
-
-test('small changes stay small: the height covers at least 10% of the latest balance, centred', async () => {
-  const heights = async (values: number[]) => {
-    const { line } = await withLine(<WalletCard balance={values[values.length - 1]} trend={values} pots={null} />);
-    const ys = numbers(line.props.d).filter((_, i) => i % 2 === 1);
-    return [Math.min(...ys), Math.max(...ys)];
-  };
-  // ₹1,000 of a ₹10,000 span (10% of ₹1,00,000): a tenth of the 35 dp, around the middle (25.5).
-  expect(await heights([99000, 100000])).toEqual([23.8, 27.3]);
-  expect(await heights([-99000, -100000])).toEqual([23.8, 27.3]);
-  expect(await heights([80000, 100000])).toEqual([8, 43]); // more than 10%: the full height
-  expect(await heights([500, 500])).toEqual([25.5, 25.5]);
-  expect(await heights([0, 0])).toEqual([25.5, 25.5]);
-});
-
-test('the line is red only while overdrawn', async () => {
-  expect((await withLine(<WalletCard balance={-2300} trend={trend} pots={pots} />)).line.props.stroke).toBe('red');
-  expect((await withLine(<WalletCard balance={0} trend={trend} pots={pots} />)).line.props.stroke).toBe('muted');
+test('a soft light crosses the pocket when the balance changes, not on opening and not with reduce motion', async () => {
+  const root = createRoot();
+  const show = (balance: number) => act(async () => { root.render(<WalletCard balance={balance} pots={null} />); });
+  mockTiming.mockClear();
+  await show(1000);
+  await show(1000);
+  expect(mockTiming).not.toHaveBeenCalled();
+  await show(1250);
+  expect(mockTiming).toHaveBeenCalledTimes(1);
+  mockReduce = true;
+  await show(900);
+  mockReduce = false;
+  expect(mockTiming).toHaveBeenCalledTimes(1);
 });
 
 test('Cash and Online tracking off: only the total', async () => {
-  const labels = (await render(<WalletCard balance={500} trend={trend} pots={null} />)).nodes().map((n) => n.props.accessibilityLabel ?? '');
+  const labels = (await render(<WalletCard balance={500} pots={null} />)).nodes().map((n) => n.props.accessibilityLabel ?? '');
   expect(labels.some((l) => /^(Cash|Online)/.test(l))).toBe(false);
 });
 

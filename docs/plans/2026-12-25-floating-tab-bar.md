@@ -25,23 +25,23 @@
 ### Task 1: when the bar is small
 **Files:** create `src/ui/barScroll.ts`, `tests/ui/barScroll.test.ts`.
 **Produces:** `BAR`, `nextBar(bar, y, max)`, `barStore`, `useBarScroll(also?)`, `useTabBarSpace()`, `addDate(path)`.
-- [ ] Tests: 10 dp down shrinks, 10 dp up or the top restores, pages under 140 dp never shrink, first event after a reset only sets the baseline, a bounce past the end is ignored, `addDate`.
-- [ ] Implement, run, commit.
+- [x] Tests: 10 dp down shrinks, 10 dp up or the top restores, pages under 140 dp never shrink, first event after a reset only sets the baseline, a bounce past the end is ignored, `addDate`.
+- [x] Implement, run, commit.
 
 ### Task 2: the bar
 **Files:** create `src/ui/TabBar.tsx`, `tests/ui/tabBar.test.tsx`; modify `app/(tabs)/_layout.tsx`, `src/ui/TabPill.tsx`, `src/ui/AddFab.tsx`, every page in `app/(tabs)/`, `src/components/UndoSnackbar.tsx`, `src/components/DragList.tsx`.
 **Consumes:** Task 1.
-- [ ] Tests: four tabs and Add in order with their selected state; the owner tab on a sub-page; a press moves to the tab; Add passes the day's date; hidden with the keyboard open.
-- [ ] Implement: 66 / 52 dp, 264 dp wide when small, Add 52 / 42 dp, labels fade, icons move once.
-- [ ] Remove the Add pill from Home, Calendar and Day. Pad every list, "New", Search's totals, messages and the Undo bar with `useTabBarSpace()`.
-- [ ] Run, commit.
+- [x] Tests: four tabs and Add in order with their selected state; the owner tab on a sub-page; a press moves to the tab; Add passes the day's date; hidden with the keyboard open.
+- [x] Implement: 66 / 52 dp, 264 dp wide when small, Add 52 / 42 dp, labels fade, icons move once.
+- [x] Remove the Add pill from Home, Calendar and Day. Pad every list, "New", Search's totals, messages and the Undo bar with `useTabBarSpace()`.
+- [x] Run, commit.
 
 ### Task 3: the Balance pocket
 **Files:** create `src/ui/pocketShape.ts`, `src/components/BalancePocket.tsx`, `tests/ui/pocketShape.test.ts`; modify `src/components/WalletCard.tsx`, `app/(tabs)/index.tsx`, `src/domain/balance.ts`, `src/state/DbProvider.tsx`, their tests; delete `src/components/charts/TrendLine.tsx`.
-- [ ] Tests: the outline cuts 24 dp off both top corners, stays inside its box, and is round without pots; no `NaN` at any width; the light crosses only when the balance changes and never with reduce motion.
-- [ ] Implement, run, commit.
+- [x] Tests: the outline cuts 24 dp off both top corners, stays inside its box, and is round without pots; no `NaN` at any width; the light crosses only when the balance changes and never with reduce motion.
+- [x] Implement, run, commit.
 
 ### Task 4: docs and full check
 **Files:** modify `docs/Hisaab.md` 4.1, `CHANGELOG.md`.
-- [ ] `npx jest`, `npx tsc --noEmit`, then look at every page in the web preview, light and dark, `en` and `gu`.
-- [ ] Commit, push, open a PR to `DEV`.
+- [x] `npx jest`, `npx tsc --noEmit`, then look at every page in the web preview, light and dark, `en` and `gu`.
+- [x] Commit, push, open a PR to `DEV`.

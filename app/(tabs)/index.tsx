@@ -19,7 +19,7 @@ import { presetName } from '../../src/i18n';
 import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
-import { balanceOn as isBalanceOn, balanceTrend, computeBalance, computePotBalances, potOpenings, TREND_DAYS } from '../../src/domain/balance';
+import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import type { PotChoice } from '../../src/components/PotFilter';
 import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
@@ -30,7 +30,7 @@ import { cardFilter, dayRows, groupRows, rowKey, type ListRow } from '../../src/
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
 import {
-  NO_ENTRIES, useById, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveDaySums, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
+  NO_ENTRIES, useById, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
   useLiveSums, usePagedEntries,
 } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
@@ -110,7 +110,6 @@ export default function HomeScreen() {
   const pots = useMemo(() => potOpenings(settings), [settings]);
   // Added up by SQLite; off → a filter that matches nothing.
   const sums = useLiveSums(balanceOn ? {} : NO_ENTRIES);
-  const daySums = useLiveDaySums(balanceOn ? { from: addDays(today, 1 - TREND_DAYS) } : NO_ENTRIES);
   const potBalances = useMemo(
     () => (pots ? computePotBalances(pots, allModes, sums) : null),
     [pots, allModes, sums],
@@ -119,7 +118,6 @@ export default function HomeScreen() {
     () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, sums) : 0),
     [potBalances, balanceOn, settings.openingBalanceRupees, sums],
   );
-  const trend = useMemo(() => balanceTrend(balance, daySums, today), [balance, daySums, today]);
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);
   const month = istMonthRange(today.slice(0, 7));
@@ -207,7 +205,7 @@ export default function HomeScreen() {
 
   const header = (
     <View style={styles.header}>
-      {balanceOn && <Rise><WalletCard balance={balance} trend={trend} pots={potBalances} /></Rise>}
+      {balanceOn && <Rise><WalletCard balance={balance} pots={potBalances} /></Rise>}
       {!!settings.potsEnabled && (
         <View onLayout={tabs.onLayout} style={balanceOn ? styles.tabsUnderWallet : undefined}>
           <PotTabs value={potChoice} onChange={setPotChoice} />
