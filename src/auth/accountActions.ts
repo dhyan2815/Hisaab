@@ -50,6 +50,11 @@ export async function signOut(deps: {
   unsynced: () => number;
   flush: () => Promise<void>;
   wipeAndForget: () => Promise<void>;
+  /**
+   * Makes the server refuse the old token. Last, and a failure is only logged: cancelled before the wipe, a wipe that
+   * fails would leave a signed-in phone that can neither back up nor sign out.
+   */
+  cancelToken: () => Promise<void>;
 }): Promise<SignOutResult> {
   if (!(await deps.isOnline())) {
     const unsynced = deps.unsynced();
@@ -66,5 +71,6 @@ export async function signOut(deps: {
   const left = deps.unsynced();
   if (left > 0) return { ok: false, reason: 'failed', unsynced: left };
   await deps.wipeAndForget();
+  await deps.cancelToken().catch((e) => console.warn('cancel token failed', e));
   return { ok: true };
 }

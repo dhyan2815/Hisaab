@@ -5,7 +5,7 @@
 import { generateKeyPairSync, sign, type KeyObject } from 'crypto';
 import { parseProfile, signInWithGoogle, updateProfile } from '../../server/lib/account';
 import { verifyGoogleIdToken } from '../../server/lib/google';
-import { authenticate, BadRequest, deleteAccount, pullRows, pushRows } from '../../server/lib/sync';
+import { authenticate, BadRequest, deleteAccount, pullRows, pushRows, signOut } from '../../server/lib/sync';
 import { tx, usePostgres } from './pg';
 
 const AUD = 'web-client.apps.googleusercontent.com';
@@ -138,6 +138,24 @@ describe('sign-in against Postgres', () => {
     ]);
     expect(rows[2]).toEqual([{ id: b.userId }]);
     expect(rows[3]).toEqual([]);
+  });
+
+  it('sign out cancels only the token that asked, and the next sign-in gets the same account back (#101)', async () => {
+    const old = await signInWithGoogle(tx, google, null);
+    const now = await signInWithGoogle(tx, google, null); // a newer sign-in, e.g. on another phone
+    await signOut(tx, old.userId, bearer(old)); // a late sign-out must not end the newer one
+    expect(await authenticate(tx, bearer(now))).toBe(now.userId);
+    await signOut(tx, now.userId, bearer(now));
+    expect(await authenticate(tx, bearer(now))).toBeNull();
+    const again = await signInWithGoogle(tx, google, null);
+    expect(again.userId).toBe(now.userId);
+    expect(await authenticate(tx, bearer(again))).toBe(now.userId);
+  });
+
+  it('sign out leaves a device identity alone: without Google nobody could get back in (#101)', async () => {
+    await authenticate(tx, devAuth);
+    await signOut(tx, DEV, devAuth);
+    expect(await authenticate(tx, devAuth)).toBe(DEV);
   });
 
   it('deleting all data removes the account row, so the Google account starts fresh', async () => {

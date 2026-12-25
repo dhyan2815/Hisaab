@@ -13,7 +13,7 @@ import { secureStore } from '../auth/secureStore';
 import { saveProfile } from '../db/repo/profile';
 import { isEmail, isName, NAME_MAX, phoneDigits, toPhone } from '../lib/profile';
 import { useDb, useLiveProfile } from '../state/DbProvider';
-import { httpRemote } from '../sync/remote';
+import { cancelRemoteToken, httpRemote } from '../sync/remote';
 import { hasUnsyncedChanges, syncOnce } from '../sync/sync';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
@@ -59,6 +59,7 @@ export function AccountSection() {
         await resetIdentity(secureStore);
         await googleSignOut();
       }),
+      cancelToken: () => cancelRemoteToken(API_URL!, identity),
     });
     if (!res.ok) {
       setBusy(false);

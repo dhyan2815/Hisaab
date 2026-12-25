@@ -64,18 +64,22 @@ describe('deleteAllMyData', () => {
 });
 
 describe('signOut', () => {
-  const run = async (over: { isOnline?: boolean; flushFails?: boolean; unsynced?: number } = {}) => {
+  const run = async (over: { isOnline?: boolean; flushFails?: boolean; unsynced?: number; cancelFails?: boolean } = {}) => {
     const calls: string[] = [];
     const res = await signOut({
       isOnline: async () => over.isOnline ?? true,
       unsynced: () => over.unsynced ?? 0,
       flush: async () => { if (over.flushFails) throw new Error('500'); calls.push('flush'); },
       wipeAndForget: async () => void calls.push('wipe'),
+      cancelToken: async () => { calls.push('cancel'); if (over.cancelFails) throw new Error('500'); },
     });
     return { res, calls };
   };
-  it('backs up first, then wipes', async () => {
-    expect(await run()).toEqual({ res: { ok: true }, calls: ['flush', 'wipe'] });
+  it('backs up first, then wipes, then cancels the token', async () => {
+    expect(await run()).toEqual({ res: { ok: true }, calls: ['flush', 'wipe', 'cancel'] });
+  });
+  it('a token that could not be cancelled does not fail the sign-out', async () => {
+    expect(await run({ cancelFails: true })).toEqual({ res: { ok: true }, calls: ['flush', 'wipe', 'cancel'] });
   });
   it('offline with nothing unsynced: signs out without a backup', async () => {
     expect(await run({ isOnline: false, unsynced: 0 })).toEqual({ res: { ok: true }, calls: ['wipe'] });

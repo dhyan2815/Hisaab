@@ -116,6 +116,8 @@ server.
   without it the script applies `schema.sql`, which is for an empty database.
 - Only `server/public/` is served as files. Keep that folder, and never put anything private in it: without it, Vercel
   publishes everything in `server/` that isn't a function.
+- The API has no rate limit, on purpose (decided 24 Dec 2026 in #99, kept in #101). Look at it again when the app has more
+  users, or when requests or database usage jump. The app is ready for one: after a 429 the rows stay unsynced and are sent later.
 - To undo a bad deploy, use Instant Rollback in the Vercel dashboard. On the Hobby plan it only goes
   back to the previous production deployment, and it does not undo a database migration.
 - After a rollback, Vercel stops giving the production domain to new deployments, so the fixed

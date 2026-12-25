@@ -16,6 +16,12 @@ export async function deleteRemoteAccount(baseUrl: string, identity: Identity, f
   if (!res.ok) throw new Error(`delete account failed: ${res.status}`);
 }
 
+/** Sign out: the server stops accepting this identity's token. Throws unless the server confirms. */
+export async function cancelRemoteToken(baseUrl: string, identity: Identity, fetchFn: typeof fetch = timedFetch): Promise<void> {
+  const res = await fetchFn(`${baseUrl}/api/signout`, { method: 'POST', headers: { authorization: authHeader(identity) } });
+  if (!res.ok) throw new Error(`cancel token failed: ${res.status}`);
+}
+
 /** The Vercel API (server/api). The local schema is camelCase; the server's is snake_case. */
 export function httpRemote(baseUrl: string, identity: Identity, fetchFn: typeof fetch = timedFetch): Remote {
   const send = (path: string, init: RequestInit = {}) => fetchFn(baseUrl + path, {

@@ -1,4 +1,4 @@
-import { deleteRemoteAccount, httpRemote, PULL_PAGE } from '../../src/sync/remote';
+import { cancelRemoteToken, deleteRemoteAccount, httpRemote, PULL_PAGE } from '../../src/sync/remote';
 import { SYNCED_TABLES, type SyncedTable } from '../../src/sync/sync';
 
 const id = { userId: 'u1', token: 'f'.repeat(64) };
@@ -47,6 +47,16 @@ test('deleteRemoteAccount sends an authorized DELETE and throws unless the serve
   expect((f.calls[0].init.headers as Record<string, string>).authorization).toBe(`Bearer u1.${id.token}`);
   const fail = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
   await expect(deleteRemoteAccount('https://api', id, fail)).rejects.toThrow('500');
+});
+
+test('cancelRemoteToken sends an authorized POST and throws unless the server confirms', async () => {
+  const f = fakeFetch([]);
+  await cancelRemoteToken('https://api', id, f.fn);
+  expect(f.calls[0].url).toBe('https://api/api/signout');
+  expect(f.calls[0].init.method).toBe('POST');
+  expect((f.calls[0].init.headers as Record<string, string>).authorization).toBe(`Bearer u1.${id.token}`);
+  const old = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
+  await expect(cancelRemoteToken('https://api', id, old)).rejects.toThrow('404');
 });
 
 test('pushProfile PATCHes /api/profile with the bearer header', async () => {

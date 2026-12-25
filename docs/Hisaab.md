@@ -132,7 +132,7 @@ All for a selectable month (default: current month):
 - Optional sign-in with **Google**. Without it, the app uses a device identity. Apple sign-in is not built.
 - Each user sees **only their own data**.
 - **Delete account** (wipes cloud + local data) — required by App Store rules. **(my call)**
-- Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)**
+- Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)** The server then cancels the old token (`POST /api/signout`); if that call can't get through, the token lasts until the next Google sign-in.
 
 ---
 
