@@ -1,4 +1,4 @@
-import { cardFilter, categoryFilter, dayRows, filterCount, groupByDay, groupRows, netParts } from '../../src/domain/home';
+import { cardFilter, categoryFilter, dayRows, filterCount, groupByDay, groupRows, incomeOnly, netParts } from '../../src/domain/home';
 import { groupInput } from '../../src/lib/money';
 
 const e = (occurredDate: string, type: 'expense' | 'income', amountRupees: number) => ({ occurredDate, type, amountRupees });
@@ -76,6 +76,16 @@ test('filterCount counts the parts that are on', () => {
   expect(filterCount({ type: 'income' })).toBe(1);
   expect(filterCount({ categoryIds: ['a', 'b'] })).toBe(2);
   expect(filterCount({ type: 'expense', categoryIds: ['a'] })).toBe(2);
+});
+
+test('incomeOnly: the filter leaves no spending to shade', () => {
+  const cats = new Map([['fuel', { type: 'expense' as const }], ['salary', { type: 'income' as const }]]);
+  expect(incomeOnly({}, cats)).toBe(false);
+  expect(incomeOnly({ type: 'income' }, cats)).toBe(true);
+  expect(incomeOnly({ type: 'expense' }, cats)).toBe(false);
+  expect(incomeOnly({ categoryIds: ['salary'] }, cats)).toBe(true);
+  expect(incomeOnly({ categoryIds: ['salary', 'fuel'] }, cats)).toBe(false);
+  expect(incomeOnly({ categoryIds: [] }, cats)).toBe(false);
 });
 
 test('netParts carries sign and colour apart from the amount', () => {

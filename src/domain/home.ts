@@ -1,5 +1,5 @@
 import type { EntryFilter } from '../db/repo/entries';
-import type { Entry } from '../db/schema';
+import type { Category, Entry } from '../db/schema';
 
 /** The Home cards ignore the In/Out type: it narrows the list only, so Net stays In − Out. */
 export const cardFilter = ({ type: _, ...rest }: EntryFilter): EntryFilter => rest;
@@ -10,6 +10,10 @@ export const categoryFilter = ({ type, categoryIds }: EntryFilter): EntryFilter 
 
 /** How many parts of a page filter are on; 0 = not filtered. */
 export const filterCount = (f: EntryFilter): number => (f.type ? 1 : 0) + (f.categoryIds?.length ?? 0);
+
+/** The filter can only match income, so a page has no spending to show. */
+export const incomeOnly = (f: EntryFilter, cats: ReadonlyMap<string, Pick<Category, 'type'>>): boolean =>
+  f.type === 'income' || (!!f.categoryIds?.length && f.categoryIds.every((id) => cats.get(id)?.type === 'income'));
 
 /** Net card: unsigned amount, with the sign and colour carried separately. */
 export const netParts = (net: number) => ({

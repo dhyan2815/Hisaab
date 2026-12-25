@@ -20,7 +20,7 @@ import type { PotChoice } from '../../src/components/PotFilter';
 import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import type { EntryFilter } from '../../src/db/repo/entries';
 import type { Entry } from '../../src/db/schema';
-import { cardFilter, categoryFilter, dayRows, filterCount, groupRows, pageCut, rowKey, type ListRow } from '../../src/domain/home';
+import { cardFilter, categoryFilter, dayRows, filterCount, groupRows, incomeOnly, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
@@ -158,13 +158,16 @@ export default function CalendarScreen() {
             ) : <View key={`b${i}`} style={styles.cell} />)}
           </View>
         ))}
-        <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
-          {HEAT.map((h) => (
-            <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
-          ))}
-          <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
-        </View>
+        {/* The shades mean spending, so there's nothing to explain while only income shows. */}
+        {!incomeOnly(filter, cats) && (
+          <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
+            {HEAT.map((h) => (
+              <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
+            ))}
+            <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
+          </View>
+        )}
       </Shift>
     </View>
   );
