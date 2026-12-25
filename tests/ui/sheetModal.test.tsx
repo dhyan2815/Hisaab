@@ -38,6 +38,7 @@ const render = async (ui: React.ReactElement) => {
   return root;
 };
 const move = (name: string, to: number) => act(async () => { mockSheets[name].onAnimate(-1, to); });
+const rest = (name: string, at: number) => act(async () => { mockSheets[name].onChange(at); });
 
 test('Back closes a sheet that is still opening; before that it navigates', async () => {
   await render(<SheetModal name="a"><></></SheetModal>);
@@ -47,11 +48,21 @@ test('Back closes a sheet that is still opening; before that it navigates', asyn
   expect(mockSheets.a.dismiss).toHaveBeenCalledTimes(1);
 });
 
-test('a closing sheet no longer takes Back', async () => {
+test('a sheet caught while closing and dragged back up still closes on Back', async () => {
   await render(<SheetModal name="a"><></></SheetModal>);
   await move('a', 0);
-  await act(async () => { mockSheets.a.onChange(0); });
+  await rest('a', 0);
+  await move('a', -1); // the library reports nothing more when the drag returns it to the same index
+  expect(back()).toBe(true);
+  expect(mockSheets.a.dismiss).toHaveBeenCalledTimes(1);
+});
+
+test('a closed sheet no longer takes Back', async () => {
+  await render(<SheetModal name="a"><></></SheetModal>);
+  await move('a', 0);
+  await rest('a', 0);
   await move('a', -1);
+  await rest('a', -1);
   expect(back()).toBe(false);
 });
 
@@ -59,11 +70,12 @@ test('the sheet stacked on top closes first', async () => {
   await render(<><SheetModal name="a"><></></SheetModal><SheetModal name="b"><></></SheetModal></>);
   await move('a', 0);
   await move('b', 0);
-  await act(async () => { mockSheets.a.onChange(0); }); // the lower one comes to rest late
+  await rest('a', 0); // the lower one comes to rest late
   back();
   expect(mockSheets.b.dismiss).toHaveBeenCalledTimes(1);
   expect(mockSheets.a.dismiss).not.toHaveBeenCalled();
   await move('b', -1);
+  await rest('b', -1);
   back();
   expect(mockSheets.a.dismiss).toHaveBeenCalledTimes(1);
 });

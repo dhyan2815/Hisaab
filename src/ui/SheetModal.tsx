@@ -2,7 +2,7 @@ import { BottomSheetModal, type BottomSheetModalProps } from '@gorhom/bottom-she
 import { forwardRef, useRef, useState, type RefObject } from 'react';
 import { useBackHandler } from './useBackHandler';
 
-/** Every bottom sheet in the app. Android Back closes it, from the moment it starts to open (#111). */
+/** Every bottom sheet in the app. Android Back closes it, from the moment it starts to open until it has closed (#111). */
 export const SheetModal = forwardRef<BottomSheetModal, BottomSheetModalProps>(function SheetModal(
   { onAnimate, onChange, onDismiss, ...props }, ref,
 ) {
@@ -17,8 +17,10 @@ export const SheetModal = forwardRef<BottomSheetModal, BottomSheetModalProps>(fu
     <BottomSheetModal
       {...props}
       ref={sheet}
-      // onAnimate fires as the sheet starts to move; onChange only once it has come to rest.
-      onAnimate={(...a) => { setOpen(a[1] >= 0); onAnimate?.(...a); }}
+      // onAnimate fires as the sheet starts to move; onChange only once it has come to rest. A closing sheet keeps
+      // Back until it is really closed: one caught mid-close and dragged back up reports neither, so it would stay
+      // open with Back going to the page behind it.
+      onAnimate={(...a) => { if (a[1] >= 0) setOpen(true); onAnimate?.(...a); }}
       onChange={(...a) => { setOpen(a[0] >= 0); onChange?.(...a); }}
       onDismiss={() => { setOpen(false); onDismiss?.(); }}
     />
