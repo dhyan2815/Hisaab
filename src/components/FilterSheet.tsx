@@ -24,7 +24,7 @@ import { SHEET_SNAP, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
 import { SheetModal } from '../ui/SheetModal';
 import { WhenPicker } from './WhenPicker';
 
-/** categoriesOnly: just type + categories (Home's filter). */
+/** categoriesOnly: just type + categories (Home's and Calendar's filter). */
 type Props = { filter: EntryFilter; onApply: (f: EntryFilter) => void; categoriesOnly?: boolean };
 
 const toggle = (ids: string[] | undefined, id: string) => {
@@ -33,7 +33,7 @@ const toggle = (ids: string[] | undefined, id: string) => {
   return [...s];
 };
 
-/** Filter editor for Search and Home. Keeps a draft; nothing changes until Apply. */
+/** Filter editor for Search, Home and Calendar. Keeps a draft; nothing changes until Apply. */
 export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSheet({ filter, onApply, categoriesOnly }, ref) {
   const { colors } = useT();
   const { duration } = useMotion();

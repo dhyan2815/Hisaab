@@ -1,4 +1,4 @@
-import { cardFilter, dayRows, groupByDay, groupRows, netParts } from '../../src/domain/home';
+import { cardFilter, categoryFilter, dayRows, filterCount, groupByDay, groupRows, netParts } from '../../src/domain/home';
 import { groupInput } from '../../src/lib/money';
 
 const e = (occurredDate: string, type: 'expense' | 'income', amountRupees: number) => ({ occurredDate, type, amountRupees });
@@ -51,6 +51,22 @@ describe('groupRows', () => {
 test('cardFilter drops the In/Out type and keeps the rest', () => {
   expect(cardFilter({ type: 'expense', categoryIds: ['a'] })).toEqual({ categoryIds: ['a'] });
   expect(cardFilter({ type: 'income' })).toEqual({});
+});
+
+test('categoryFilter keeps type and categories only', () => {
+  expect(categoryFilter({ type: 'expense', categoryIds: ['a'], from: '2026-12-01', to: undefined, minRupees: 5, text: 'x' }))
+    .toEqual({ type: 'expense', categoryIds: ['a'] });
+  expect(categoryFilter({ categoryIds: [] }).categoryIds).toBeUndefined();
+  // Spread before the month's dates, it can't remove them.
+  expect(Object.keys(categoryFilter({ from: undefined, to: undefined })).sort()).toEqual(['categoryIds', 'type']);
+});
+
+test('filterCount counts the parts that are on', () => {
+  expect(filterCount({})).toBe(0);
+  expect(filterCount({ categoryIds: [] })).toBe(0);
+  expect(filterCount({ type: 'income' })).toBe(1);
+  expect(filterCount({ categoryIds: ['a', 'b'] })).toBe(2);
+  expect(filterCount({ type: 'expense', categoryIds: ['a'] })).toBe(2);
 });
 
 test('netParts carries sign and colour apart from the amount', () => {

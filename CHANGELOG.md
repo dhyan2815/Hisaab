@@ -5,6 +5,9 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Added
+- Calendar: a filter icon beside search, with the same sheet as Home. Pick a type or categories to see only those entries in the month grid and the list. The filter stays on when you change month and is separate from Home's (#111).
+
 ### Changed
 - Navigation: the tab bar now floats over the page as a rounded pill, with a round Add button in the center on every page. It shrinks to icons while you scroll down and comes back when you scroll up, reach the top or change tab. On a day's page, Add still fills in that date (#102).
 - Tab icons make one small movement when their tab opens (#102).

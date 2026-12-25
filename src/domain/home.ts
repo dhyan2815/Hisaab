@@ -4,6 +4,13 @@ import type { Entry } from '../db/schema';
 /** The Home cards ignore the In/Out type: it narrows the list only, so Net stays In − Out. */
 export const cardFilter = ({ type: _, ...rest }: EntryFilter): EntryFilter => rest;
 
+/** The page filter of Home and Calendar keeps only type and categories, whatever else the filter sheet returns. */
+export const categoryFilter = ({ type, categoryIds }: EntryFilter): EntryFilter =>
+  ({ type, categoryIds: categoryIds?.length ? categoryIds : undefined });
+
+/** How many parts of a page filter are on; 0 = not filtered. */
+export const filterCount = (f: EntryFilter): number => (f.type ? 1 : 0) + (f.categoryIds?.length ?? 0);
+
 /** Net card: unsigned amount, with the sign and colour carried separately. */
 export const netParts = (net: number) => ({
   rupees: Math.abs(net),

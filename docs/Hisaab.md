@@ -112,6 +112,7 @@ All for a selectable month (default: current month):
 - Search note text.
 - Filter by type, category, payment mode, date range, amount range.
 - Results show total of filtered entries.
+- Home and Calendar each have their own quick filter by type and category (header icon, same sheet, removable chips). On Calendar it narrows the month on screen: Earned and Spent follow the categories, while a type narrows only the grid and the list. Balance stays whole, and tapping a date opens the whole day (#111).
 
 ### 3.8 Notifications (all local, on-device)
 - **Nudges (#41):** 3 a day at random times, one in each third of 09:00–21:00 IST. The first two carry data-driven messages (low balance, overspending, milestones; "no expense logged" only fills a data slot nothing else took), the third is always general. Always on; there is no in-app switch. Budget alerts and the monthly summary are outside this cap, and an alert saved outside 09:00–21:00 IST is held until 09:00. They may show amounts, except the "you saved money last month" nudge on the 1st, which never does (#103). The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
@@ -172,7 +173,7 @@ The bar is a solid pill floating above the page, on every page (#102). Add is a 
 | 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out/net (the filter's totals while a category filter is on), month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
-| 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
+| 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; filter icon (type, categories); tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; spending and income donuts, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
