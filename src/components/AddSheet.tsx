@@ -1,12 +1,12 @@
 import {
-  BottomSheetBackdrop, BottomSheetModal, BottomSheetTextInput, BottomSheetView,
-  useBottomSheetModal, useBottomSheetSpringConfigs, useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
+  BottomSheetBackdrop, BottomSheetTextInput, BottomSheetView,
+  useBottomSheetSpringConfigs, useBottomSheetTimingConfigs, type BottomSheetBackdropProps, type BottomSheetModal,
 } from '@gorhom/bottom-sheet';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FitText } from '../ui/FitText';
@@ -30,6 +30,7 @@ import {
 } from '../state/DbProvider';
 import { useISTToday } from '../state/useISTToday';
 import { Pill } from '../ui/Pill';
+import { SheetModal } from '../ui/SheetModal';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { ActionButton } from '../ui/ActionButton';
@@ -93,15 +94,6 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => ref.current?.dismiss(), []);
   const ctx = useMemo(() => ({ openAddSheet }), [openAddSheet]);
 
-  // Android Back closes the top-most sheet (a picker first, then this one) instead of navigating.
-  const [open, setOpen] = useState(false);
-  const { dismiss } = useBottomSheetModal();
-  useEffect(() => {
-    if (!open) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => dismiss());
-    return () => sub.remove();
-  }, [open, dismiss]);
-
   const backdrop = useCallback(
     (p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} />,
     [],
@@ -110,7 +102,7 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
   return (
     <AddSheetContext.Provider value={ctx}>
       {children}
-      <BottomSheetModal
+      <SheetModal
         ref={ref}
         // Hugs its content (a fixed share of the screen for the amount, shorter while writing a note).
         maxDynamicContentSize={height - insets.top}
@@ -121,15 +113,13 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
         // sheet waits for that resize, so the note box stayed under the keyboard. "adjustPan" makes the
         // sheet lift itself by the keyboard height.
         android_keyboardInputMode="adjustPan"
-        onChange={(i) => setOpen(i >= 0)}
-        onDismiss={() => setOpen(false)}
         animationConfigs={animationConfigs}
         backdropComponent={backdrop}
         backgroundStyle={{ backgroundColor: colors.surface, borderRadius: RADIUS.sheet }}
         handleIndicatorStyle={{ backgroundColor: colors.outline, width: 36 }}
       >
         <AddForm key={openCount} initial={initial} onDone={close} />
-      </BottomSheetModal>
+      </SheetModal>
     </AddSheetContext.Provider>
   );
 }
@@ -161,6 +151,13 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const [note, setNote] = useState(initial.note ?? '');
   const [occurredAt, setOccurredAt] = useState(initial.occurredAt ?? new Date());
   const [writing, setWriting] = useState(false);
+  // Back hides the keyboard but leaves the note focused, so the form would stay in note mode without a keyboard and
+  // the next Back would close the sheet. Dropping the focus brings the amount and Save back instead.
+  useEffect(() => {
+    if (!writing) return;
+    const sub = Keyboard.addListener('keyboardDidHide', () => Keyboard.dismiss());
+    return () => sub.remove();
+  }, [writing]);
 
   /** Repeat last only pre-fills the form; the user still taps Save. */
   const prefill = (p: EntryInput) => {

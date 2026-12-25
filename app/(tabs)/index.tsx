@@ -4,7 +4,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
@@ -12,11 +12,11 @@ import { haptic } from '../../src/ui/haptics';
 import { BudgetBar } from '../../src/components/BudgetBar';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
+import { FilterButton } from '../../src/components/FilterButton';
+import { FilterChips } from '../../src/components/FilterChips';
 import { FilterSheet } from '../../src/components/FilterSheet';
 import type { EntryFilter } from '../../src/db/repo/entries';
 import { filterTotal } from '../../src/domain/reports';
-import { presetName } from '../../src/i18n';
-import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
 import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
@@ -26,7 +26,7 @@ import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import { TodayFlow } from '../../src/components/TodayFlow';
 import { WalletCard } from '../../src/components/WalletCard';
 import { budgetProgress } from '../../src/domain/budgets';
-import { cardFilter, dayRows, groupRows, rowKey, type ListRow } from '../../src/domain/home';
+import { cardFilter, categoryFilter, dayRows, filterCount, groupRows, rowKey, type ListRow } from '../../src/domain/home';
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
 import {
@@ -37,7 +37,6 @@ import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
 import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
-import { depth } from '../../src/ui/depth';
 import { HeaderTitle } from '../../src/ui/header';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
@@ -85,10 +84,11 @@ export default function HomeScreen() {
   // Category filter (header icon): type + categories over all dates. While on, the cards show its
   // In / Out / Net totals and a card tap narrows the list's type instead of meaning "today".
   const [filter, setFilter] = useState<EntryFilter>({});
-  const filtered = !!filter.type || !!filter.categoryIds?.length;
+  const filterParts = filterCount(filter);
+  const filtered = filterParts > 0;
   const filterSheet = useRef<BottomSheetModal>(null);
   const applyFilter = useCallback((f: EntryFilter) => {
-    setFilter({ type: f.type, categoryIds: f.categoryIds?.length ? f.categoryIds : undefined });
+    setFilter(categoryFilter(f));
     setTodayType(null);
   }, []);
   const toggleToday = useCallback((ty: EntryType) => {
@@ -160,32 +160,18 @@ export default function HomeScreen() {
     return prefix ? `${prefix} · ${dayShort(date, t)}` : dayShort(date, t);
   }, [today, t]);
 
-  // Each active filter part as a removable chip; removing the last one turns the filter off.
-  const chips: { key: string; label: string; remove: (f: EntryFilter) => EntryFilter }[] = [];
-  if (filter.type) chips.push({ key: 'type', label: t(`add.${filter.type}`), remove: (f) => ({ ...f, type: undefined }) });
-  for (const id of filter.categoryIds ?? []) {
-    const c = cats.get(id);
-    if (c) chips.push({ key: id, label: presetName('category', c), remove: (f) => ({ ...f, categoryIds: f.categoryIds?.filter((x) => x !== id) }) });
-  }
-
   const skeleton = useShowSkeleton();
   // Memoised, like renderItem: new options re-render the whole navigator and restart a page transition.
-  const chipCount = chips.length;
   const options = useMemo(() => ({
     headerTitle: () => <HeaderTitle title={t('tabs.home')} subtitle={dayLong(today, t)} theme={theme} />,
     headerRight: () => (
       <View style={styles.actions}>
         <SyncButton />
-        <IconButton
-          icon={filtered ? 'filter' : 'filter-outline'}
-          iconColor={filtered ? colors.primary : colors.ink}
-          accessibilityLabel={filtered ? t('search.filtersActive', { count: chipCount }) : t('search.filters')}
-          onPress={() => filterSheet.current?.present()}
-        />
+        <FilterButton count={filterParts} onPress={() => filterSheet.current?.present()} />
         <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
       </View>
     ),
-  }), [t, today, theme, colors, filtered, chipCount]);
+  }), [t, today, theme, colors, filterParts]);
 
   const renderItem = useCallback(({ item, index }: { item: Row; index: number }) => (
     <Shift move={move} step={index}>{item.kind === 'day' ? (
@@ -195,7 +181,7 @@ export default function HomeScreen() {
         category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
     ) : item.kind === 'member' ? (
       <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
-        <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+        <MemberRow entry={item.entry} last={item.last} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
       </Animated.View>
     ) : (
       // No fade of its own: while scrolling, every newly made row would blink in.
@@ -214,20 +200,7 @@ export default function HomeScreen() {
       <Rise step={1}>
         <TodayFlow caption={caption} inRupees={totals.inP} outRupees={totals.outP} selected={(filtered ? filter.type : todayType) ?? null} onToggle={toggleToday} />
       </Rise>
-      {filtered && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {chips.map((c) => (
-            <TouchableRipple key={c.key} borderless accessibilityRole="button" accessibilityLabel={t('search.removeFilter', { name: c.label })}
-              onPress={() => { haptic('selection'); setFilter(c.remove); }}
-              style={[styles.chip, { borderColor: colors.primary, backgroundColor: colors.primaryContainer, boxShadow: depth(theme.dark).rest }]}>
-              <View style={styles.chipIn}>
-                <Text style={{ color: colors.onPrimaryContainer, fontFamily: font.semibold, fontSize: 13 }}>{c.label}</Text>
-                <MaterialCommunityIcons name="close" size={16} color={colors.onPrimaryContainer} />
-              </View>
-            </TouchableRipple>
-          ))}
-        </ScrollView>
-      )}
+      {filtered && <FilterChips filter={filter} cats={cats} onChange={setFilter} />}
       {overall && (
         <BudgetBar compact label={t('budgets.month')} spentRupees={overallSpent} limitRupees={overall.limitRupees} />
       )}
@@ -291,9 +264,6 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   // The header's 14 gap minus 9: the tabs sit 5 below the wallet.
   tabsUnderWallet: { marginTop: -9 },
-  chips: { gap: 8 },
-  chip: { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: RADIUS.chip, borderWidth: 1, justifyContent: 'center' },
-  chipIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
   toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },

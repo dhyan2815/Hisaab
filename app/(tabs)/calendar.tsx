@@ -1,4 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,13 +10,17 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
+import { FilterButton } from '../../src/components/FilterButton';
+import { FilterChips } from '../../src/components/FilterChips';
+import { FilterSheet } from '../../src/components/FilterSheet';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import { MonthPicker } from '../../src/components/MonthPicker';
 import { MonthSummary } from '../../src/components/MonthSummary';
 import type { PotChoice } from '../../src/components/PotFilter';
 import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
+import type { EntryFilter } from '../../src/db/repo/entries';
 import type { Entry } from '../../src/db/schema';
-import { dayRows, groupRows, pageCut, rowKey, type ListRow } from '../../src/domain/home';
+import { cardFilter, categoryFilter, dayRows, filterCount, groupRows, incomeOnly, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
 import { dailyTotals, filterTotal } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
@@ -59,13 +64,23 @@ export default function CalendarScreen() {
   const [potChoice, setPotChoice] = useState<PotChoice>('all');
   const pot = potsOn ? potChoice : 'all';
   const allModes = useLivePaymentModesWithDeleted();
-  const entries = useLiveEntries(applyPot({ from: startDate, to: endDate }, pot, allModes));
+  // Category filter (header icon, #111): Calendar's own, apart from Home's. Like on Home, Earned and Spent follow the
+  // categories but keep both sides; the type narrows the grid and the list. The month's dates always come last.
+  const [filter, setFilter] = useState<EntryFilter>({});
+  const filterParts = filterCount(filter);
+  const filterSheet = useRef<BottomSheetModal>(null);
+  const inCategories = useLiveEntries(applyPot({ ...cardFilter(filter), from: startDate, to: endDate }, pot, allModes));
+  const entries = useMemo(
+    () => (filter.type ? inCategories.filter((e) => e.type === filter.type) : inCategories),
+    [inCategories, filter.type],
+  );
   const balance = useBalanceAt(endDate, pot);
   const skeleton = useShowSkeleton();
 
-  const { days, maxOut, total } = useMemo(() => {
+  const total = useMemo(() => filterTotal(inCategories), [inCategories]);
+  const { days, maxOut } = useMemo(() => {
     const totals = dailyTotals(entries, month);
-    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outRupees)), total: filterTotal(entries) };
+    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outRupees)) };
   }, [entries, month]);
 
   const weeks = weekRows([...Array<null>(mondayOffset(month)).fill(null), ...days]);
@@ -78,17 +93,18 @@ export default function CalendarScreen() {
   // The month is already loaded for the grid, so this only limits what's rendered.
   const listRef = useRef<FlashListRef<ListRow<Entry>>>(null);
   const [want, setWant] = useState(PAGE);
-  useEffect(() => setWant(PAGE), [month]);
+  useEffect(() => setWant(PAGE), [month, filter]);
   const cut = pageCut(entries, want);
   const rows = useMemo(() => {
     const shown = cut ? entries.filter((e) => e.occurredDate >= cut) : entries;
     return groupRows(dayRows(shown), expanded);
   }, [entries, expanded, cut]);
   const { duration, reduce } = useMotion();
-  // The month slides the way it was turned; a new tab lets the content rise.
+  // The month slides the way it was turned; a new tab or filter lets the content rise.
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
+  const changeFilter = (update: (f: EntryFilter) => EntryFilter) => { rise(); setFilter(update); };
   const tabs = useFloatingTabs();
   const barScroll = useBarScroll(tabs.onScroll);
   const space = useTabBarSpace();
@@ -101,9 +117,12 @@ export default function CalendarScreen() {
   // Memoised, like renderItem: new options re-render the whole navigator and restart a page transition.
   const options = useMemo(() => ({
     headerRight: () => (
-      <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+      <View style={styles.actions}>
+        <FilterButton count={filterParts} onPress={() => filterSheet.current?.present()} />
+        <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
+      </View>
     ),
-  }), [colors, t]);
+  }), [colors, t, filterParts]);
 
   const renderItem = useCallback(({ item, index }: { item: ListRow<Entry>; index: number }) => (
     <Shift move={move} step={index}>{item.kind === 'day' ? (
@@ -113,7 +132,7 @@ export default function CalendarScreen() {
         category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
     ) : item.kind === 'member' ? (
       <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
-        <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+        <MemberRow entry={item.entry} last={item.last} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
       </Animated.View>
     ) : (
       <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
@@ -125,6 +144,7 @@ export default function CalendarScreen() {
       <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
       {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
       <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
+      {filterParts > 0 && <FilterChips filter={filter} cats={cats} onChange={changeFilter} style={styles.chips} />}
       <Shift move={move} step={1} style={[styles.gridCard, { backgroundColor: colors.surface, borderColor: colors.hairline, boxShadow: depth(dark).rest }]}>
         <View style={styles.week}>
           {WEEKDAYS.map((d) => (
@@ -138,13 +158,16 @@ export default function CalendarScreen() {
             ) : <View key={`b${i}`} style={styles.cell} />)}
           </View>
         ))}
-        <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
-          {HEAT.map((h) => (
-            <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
-          ))}
-          <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
-        </View>
+        {/* The shades mean spending, so there's nothing to explain while only income shows. */}
+        {!incomeOnly(filter, cats) && (
+          <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
+            {HEAT.map((h) => (
+              <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
+            ))}
+            <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
+          </View>
+        )}
       </Shift>
     </View>
   );
@@ -181,11 +204,12 @@ export default function CalendarScreen() {
               </TouchableRipple>
             </View>
           ) : null}
-          ListEmptyComponent={<LedgerEmpty title={t('calendar.empty')} />}
+          ListEmptyComponent={<LedgerEmpty title={t(filterParts ? 'search.empty' : 'calendar.empty')} />}
           renderItem={renderItem}
         />
       )}
       {potsOn && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={changePot} />}
+      <FilterSheet ref={filterSheet} filter={filter} onApply={(f) => changeFilter(() => categoryFilter(f))} categoriesOnly />
     </View>
   );
 }
@@ -230,7 +254,9 @@ const DayCell = memo(function DayCell({ date, inRupees, outRupees, maxOut, isTod
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  actions: { flexDirection: 'row' },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
+  chips: { paddingHorizontal: 16, paddingTop: 12 },
   gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 14, borderRadius: RADIUS.card, borderWidth: 1 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', paddingVertical: 6, fontSize: 12 },

@@ -80,7 +80,7 @@ On a busy day the list repeats the same category (chai, lunch, snacks). You want
   - A chevron that rotates 180° over `MOTION.base`.
   - A `selection` haptic on tap.
 - **Position:** a group sits where its newest member would be. Members stay newest first.
-- **Expanded members:** normal `EntryRow`s, indented, with a thin rail on the left. They fade and slide in over `base` and fade out over `fast`. The list reflows with Reanimated layout transitions, not core `Animated`.
+- **Expanded members:** normal `EntryRow`s, indented, joined to the group's icon by git-graph connectors (#111): a 2 dp grey line runs down from the icon, a rounded branch leads into each entry's icon, and the line ends at the last entry. They fade and slide in over `base` and fade out over `fast`. The list reflows with Reanimated layout transitions, not core `Animated`.
 - **Accessibility:** the group has `role=button` and `accessibilityState.expanded`, with a label like "Food, 3 entries, minus ₹420, collapsed".
 - **Expanded state:** held per screen as a set of keys `date:type:categoryId`. It resets when you leave the screen.
 - **Shrinking groups:** if deleting leaves one entry, it shows as a plain row. With zero entries the group disappears.

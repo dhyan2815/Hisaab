@@ -1,4 +1,4 @@
-import { cardFilter, dayRows, groupByDay, groupRows, netParts } from '../../src/domain/home';
+import { cardFilter, categoryFilter, dayRows, filterCount, groupByDay, groupRows, incomeOnly, netParts } from '../../src/domain/home';
 import { groupInput } from '../../src/lib/money';
 
 const e = (occurredDate: string, type: 'expense' | 'income', amountRupees: number) => ({ occurredDate, type, amountRupees });
@@ -41,6 +41,15 @@ describe('groupRows', () => {
     ]);
   });
 
+  test('only the final member is marked last, and the mark moves when that entry goes', () => {
+    const food3 = en('2026-11-30T08:00', 'expense', 'food', 10);
+    const open = new Set(['2026-11-30:expense:food']);
+    const marks = (list: Parameters<typeof dayRows>[0]) => groupRows(dayRows(list as typeof food1[]), open)
+      .flatMap((r) => (r.kind === 'member' ? [[r.entry.id, r.last]] : []));
+    expect(marks([food1, tea, food2, food3])).toEqual([[food1.id, false], [food2.id, false], [food3.id, true]]);
+    expect(marks([food1, tea, food2])).toEqual([[food1.id, false], [food2.id, true]]);
+  });
+
   test('a group of 2 that loses one entry becomes a plain row; output is stable', () => {
     const fewer = dayRows([food1, tea]);
     expect(shape(groupRows(fewer, new Set(['2026-11-30:expense:food'])))).toEqual(['day 2026-11-30 -140', `entry ${food1.id}`, `entry ${tea.id}`]);
@@ -51,6 +60,32 @@ describe('groupRows', () => {
 test('cardFilter drops the In/Out type and keeps the rest', () => {
   expect(cardFilter({ type: 'expense', categoryIds: ['a'] })).toEqual({ categoryIds: ['a'] });
   expect(cardFilter({ type: 'income' })).toEqual({});
+});
+
+test('categoryFilter keeps type and categories only', () => {
+  expect(categoryFilter({ type: 'expense', categoryIds: ['a'], from: '2026-12-01', to: undefined, minRupees: 5, text: 'x' }))
+    .toEqual({ type: 'expense', categoryIds: ['a'] });
+  expect(categoryFilter({ categoryIds: [] }).categoryIds).toBeUndefined();
+  // Spread before the month's dates, it can't remove them.
+  expect(Object.keys(categoryFilter({ from: undefined, to: undefined })).sort()).toEqual(['categoryIds', 'type']);
+});
+
+test('filterCount counts the parts that are on', () => {
+  expect(filterCount({})).toBe(0);
+  expect(filterCount({ categoryIds: [] })).toBe(0);
+  expect(filterCount({ type: 'income' })).toBe(1);
+  expect(filterCount({ categoryIds: ['a', 'b'] })).toBe(2);
+  expect(filterCount({ type: 'expense', categoryIds: ['a'] })).toBe(2);
+});
+
+test('incomeOnly: the filter leaves no spending to shade', () => {
+  const cats = new Map([['fuel', { type: 'expense' as const }], ['salary', { type: 'income' as const }]]);
+  expect(incomeOnly({}, cats)).toBe(false);
+  expect(incomeOnly({ type: 'income' }, cats)).toBe(true);
+  expect(incomeOnly({ type: 'expense' }, cats)).toBe(false);
+  expect(incomeOnly({ categoryIds: ['salary'] }, cats)).toBe(true);
+  expect(incomeOnly({ categoryIds: ['salary', 'fuel'] }, cats)).toBe(false);
+  expect(incomeOnly({ categoryIds: [] }, cats)).toBe(false);
 });
 
 test('netParts carries sign and colour apart from the amount', () => {

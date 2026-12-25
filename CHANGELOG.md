@@ -5,7 +5,11 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Added
+- Calendar: a filter icon beside search, with the same sheet as Home. Pick a type or categories to see only those entries in the month grid and the list. The filter stays on when you change month and is separate from Home's (#111).
+
 ### Changed
+- Home, Calendar and a day's page: in an open group, a line with a rounded branch to each entry replaces the straight line on the left (#111).
 - Navigation: the tab bar now floats over the page as a rounded pill, with a round Add button in the center on every page. It shrinks to icons while you scroll down and comes back when you scroll up, reach the top or change tab. On a day's page, Add still fills in that date (#102).
 - Tab icons make one small movement when their tab opens (#102).
 - Home: the balance is now a stitched wallet pocket with cut corners that show the Cash card behind it, engraved like a banknote. A soft light crosses it when the balance changes (#102).
@@ -28,6 +32,10 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - The nudge about last month's savings, on the 1st, no longer shows the amount (#103).
 
 ### Fixed
+- Back (swipe or button) now closes the open sheet from the moment it starts to open. Before, the page behind the Add / Edit entry sheet went back for about 1.5 seconds after it opened, and the filter sheet never closed on Back (#111).
+- Add / Edit entry: Back while typing a note hides the keyboard and brings the amount and Save back (#111).
+- First-time setup: Back goes one step back instead of leaving the app (#111).
+- The entry sheet, switches, the Add button and drag-to-reorder no longer bounce (#111).
 - Two phones: when you sign in with the same Google account on another phone, the first one now signs out by itself the next time it contacts the server. Changes it hadn't backed up are kept, and it asks you to sign in again to save them. Before, it looked signed in while every backup, Sign out and Delete all my data failed (#101).
 - Backup: a stalled connection now fails after 60 seconds, so the next backup can run. Before, it could block backups until the app was restarted.
 - Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
