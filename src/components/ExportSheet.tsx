@@ -1,10 +1,10 @@
 import {
-  BottomSheetBackdrop, BottomSheetFooter, BottomSheetModal, BottomSheetScrollView, useBottomSheetTimingConfigs,
-  type BottomSheetBackdropProps, type BottomSheetFooterProps,
+  BottomSheetBackdrop, BottomSheetFooter, BottomSheetScrollView, useBottomSheetTimingConfigs,
+  type BottomSheetBackdropProps, type BottomSheetFooterProps, type BottomSheetModal,
 } from '@gorhom/bottom-sheet';
-import { forwardRef, useCallback, useEffect, useState } from 'react';
+import { forwardRef, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { FitText } from '../ui/FitText';
 import { SHEET_SNAP, sheetBodyPadding, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
@@ -19,6 +19,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { Pill } from '../ui/Pill';
+import { SheetModal } from '../ui/SheetModal';
 
 type Props = {
   entries: Entry[];
@@ -36,16 +37,8 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
   const { duration } = useMotion();
   const { topInset, bottom } = useSheetFrame();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [open, setOpen] = useState(false);
   const animationConfigs = useBottomSheetTimingConfigs({ duration: duration(MOTION.base), easing: EASE });
   const dismiss = useCallback(() => (ref as { current: BottomSheetModal | null }).current?.dismiss(), [ref]);
-
-  // Android Back closes the sheet instead of leaving the screen.
-  useEffect(() => {
-    if (!open) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { dismiss(); return true; });
-    return () => sub.remove();
-  }, [open, dismiss]);
 
   const set = (ids: string[], on: boolean) => {
     haptic('selection');
@@ -101,7 +94,7 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
   );
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
       snapPoints={[SHEET_SNAP.export]}
       topInset={topInset}
@@ -112,10 +105,7 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
       footerComponent={footer}
       backgroundStyle={{ backgroundColor: colors.surface, borderRadius: RADIUS.sheet }}
       handleIndicatorStyle={{ backgroundColor: colors.outline, width: 36 }}
-      // From the first frame of the animation, so an early Back can't leave the screen under an opening sheet.
-      onAnimate={(_, to) => setOpen(to >= 0)}
-      onChange={(i) => setOpen(i >= 0)}
-      onDismiss={() => { setOpen(false); setSelected(new Set()); }}
+      onDismiss={() => setSelected(new Set())}
     >
       <BottomSheetScrollView contentContainerStyle={[styles.body, { paddingBottom: sheetBodyPadding(FOOTER_HEIGHT, bottom) }]}>
         <View style={styles.sectionHead}>
@@ -126,7 +116,7 @@ export const ExportSheet = forwardRef<BottomSheetModal, Props>(function ExportSh
         {section(t('add.income'), colors.income, active.income)}
         {section(t('add.expense'), colors.expense, active.expense)}
       </BottomSheetScrollView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 });
 

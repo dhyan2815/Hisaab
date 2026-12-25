@@ -26,6 +26,7 @@ export const entries = sqliteTable(
   },
   (t) => [
     index('entries_occurred_date_idx').on(t.occurredDate),
+    index('entries_newest_idx').on(t.occurredAt, t.createdAt), // the newest-first page on Home and Search
     check('entries_type_chk', sql`${t.type} in ('expense','income')`),
     check('entries_amount_chk', sql`${t.amountRupees} > 0`),
     check('entries_note_chk', sql`${t.note} is null or length(${t.note}) <= 200`),
@@ -107,7 +108,7 @@ export const settings = sqliteTable('settings', {
   balanceStartDate: text(),
   reminderEnabled: integer().notNull().default(1),
   reminderTime: text().notNull().default('21:30'),
-  summaryEnabled: integer().notNull().default(1),
+  summaryEnabled: integer().notNull().default(1), // unused since #103 (always on); kept and synced for older app versions
   onboarded: integer().notNull().default(0),
   potsEnabled: integer(), // #19 "Track cash and online separately"; null = off (synced from older app versions)
   // #19 per-pot opening balances, each from its own IST start date; null until set up.

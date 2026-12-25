@@ -1,4 +1,3 @@
-import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -12,12 +11,14 @@ import {
 import { presetName } from '../../../src/i18n';
 import { useDb, useLivePaymentModes } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
-import { AddFab } from '../../../src/ui/AddFab';
+import { AddFab, FAB_SPACE } from '../../../src/ui/AddFab';
+import { useTabBarSpace } from '../../../src/ui/barScroll';
 import { Group, Row } from '../../../src/ui/Group';
 
 export default function PaymentModesScreen() {
   const { t } = useTranslation();
   const { colors } = useT();
+  const space = useTabBarSpace();
   const { db } = useDb();
   const rows = useLivePaymentModes();
   const [restored, setRestored] = useState<number | null>(null);
@@ -25,12 +26,11 @@ export default function PaymentModesScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: t('manage.paymentModes') }} />
       <DragList
         items={rows}
         keyOf={(m) => m.id}
         groupStyle={styles.group}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={{ paddingBottom: space + FAB_SPACE }}
         onReorder={(from, to) => reorderPaymentModes(db, from, to)}
         renderItem={(m, index, handle) => (
           <ManageRow
@@ -49,9 +49,9 @@ export default function PaymentModesScreen() {
           </Group>
         }
       />
-      <AddFab label={t('manage.new')} bottom={28} onPress={add} />
+      <AddFab label={t('manage.new')} onPress={add} />
       {dialogs}
-      <Snackbar visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
+      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
         {t('manage.restored', { count: restored ?? 0 })}
       </Snackbar>
     </View>
@@ -61,5 +61,4 @@ export default function PaymentModesScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   group: { marginTop: 4 },
-  list: { paddingBottom: 110 },
 });

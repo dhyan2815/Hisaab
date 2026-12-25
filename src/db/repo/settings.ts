@@ -13,6 +13,8 @@ const EPOCH = new Date(0).toISOString(); // a pulled server row always wins LWW 
 /** The user's single settings row; created with defaults (schema defaults) on first read. */
 export function getSettings(db: AppDb, userId: string): Settings {
   const id = presetId(userId, 'settings');
+  const row = db.select().from(settings).where(eq(settings.id, id)).get();
+  if (row) return row;
   db.insert(settings).values({ id, userId, createdAt: EPOCH, updatedAt: EPOCH, dirty: 1 }).onConflictDoNothing().run();
   return db.select().from(settings).where(eq(settings.id, id)).get()!;
 }

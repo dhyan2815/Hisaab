@@ -1,5 +1,5 @@
-import { router, Tabs } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, Tabs, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
@@ -15,7 +15,7 @@ import { filterToParams } from '../../src/domain/filterParams';
 import { applyPot, modeIdsForPot } from '../../src/domain/pots';
 import { categoryBreakdown, filterTotal } from '../../src/domain/reports';
 import { presetName } from '../../src/i18n';
-import { istMonthRange } from '../../src/lib/dates';
+import { isMonth, istMonthRange } from '../../src/lib/dates';
 import {
   byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
@@ -23,6 +23,7 @@ import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
+import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
 import { Section } from '../../src/ui/Section';
 import { Shift, useMove } from '../../src/ui/Shift';
@@ -34,7 +35,11 @@ export default function ReportsScreen() {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const today = useISTToday();
-  const [month, setMonth] = useState(() => today.slice(0, 7));
+  // The monthly summary notification opens its own month (#103); the tab bar passes none and keeps the current one.
+  const { month: param } = useLocalSearchParams<{ month?: string }>();
+  const asked = param && isMonth(param) ? param : null;
+  const [month, setMonth] = useState(() => asked ?? today.slice(0, 7));
+  useEffect(() => { if (asked) setMonth(asked); }, [asked]);
   const potsOn = !!useLiveSettings().potsEnabled;
   const [potChoice, setPotChoice] = useState<PotChoice>('all');
   const pot = potsOn ? potChoice : 'all';
@@ -50,7 +55,9 @@ export default function ReportsScreen() {
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
-  const { floating, onScroll, onLayout: onTabsLayout } = useFloatingTabs();
+  const tabs = useFloatingTabs();
+  const barScroll = useBarScroll(tabs.onScroll);
+  const space = useTabBarSpace();
   const raised = { boxShadow: depth(dark).rest };
 
   const { spending, income, budgetRows, total } = useMemo(() => {
@@ -73,24 +80,24 @@ export default function ReportsScreen() {
     </Text>
   );
   // Tapping a slice or legend row opens Search on that category and type for the month.
-  const openSearch = (type: EntryType) => (id: string) => router.push({
+  const openSearch = useCallback((id: string, type: EntryType) => router.push({
     pathname: '/search',
     params: filterToParams(applyPot({ type, categoryIds: [id], from: startDate, to: endDate }, pot, allModes)),
-  });
+  }), [startDate, endDate, pot, allModes]);
+  // Memoised: new options re-render the whole navigator and restart a page transition.
+  const options = useMemo(() => ({
+    headerRight: () => (
+      <IconButton icon="tray-arrow-up" iconColor={colors.ink} accessibilityLabel={t('export.title')} onPress={() => router.push('/settings/export')} />
+    ),
+  }), [colors, t]);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Tabs.Screen
-        options={{
-          headerRight: () => (
-            <IconButton icon="tray-arrow-up" iconColor={colors.ink} accessibilityLabel={t('export.title')} onPress={() => router.push('/settings/export')} />
-          ),
-        }}
-      />
+      <Tabs.Screen options={options} />
       {skeleton ? <Skeleton rows={5} /> : (
-        <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.body}>
+        <ScrollView {...barScroll} contentContainerStyle={{ paddingBottom: space }}>
           <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
-          {potsOn && <View onLayout={onTabsLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
+          {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
           <Rise>
             <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
           </Rise>
@@ -98,7 +105,7 @@ export default function ReportsScreen() {
           <Rise step={1}>
             <Shift move={move} step={1}>
               <Section style={raised} title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
-                <CategoryDonut rows={spending} onSelect={openSearch('expense')} />
+                <CategoryDonut rows={spending} onSelect={openSearch} />
               </Section>
             </Shift>
           </Rise>
@@ -106,7 +113,7 @@ export default function ReportsScreen() {
           <Rise step={2}>
             <Shift move={move} step={2}>
               <Section style={raised} title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
-                <CategoryDonut rows={income} type="income" onSelect={openSearch('income')} />
+                <CategoryDonut rows={income} type="income" onSelect={openSearch} />
               </Section>
             </Shift>
           </Rise>
@@ -120,14 +127,13 @@ export default function ReportsScreen() {
           )}
         </ScrollView>
       )}
-      {potsOn && !skeleton && <FloatingPotTabs floating={floating} value={potChoice} onChange={changePot} />}
+      {potsOn && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={changePot} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingBottom: 24 },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
   gap18: { gap: 18 },
 });

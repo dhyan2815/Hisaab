@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import Animated, { cancelAnimation, FadeIn, FadeOut, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useBottomInset } from '../ui/useBottomInset';
+import { useTabBarSpace } from '../ui/barScroll';
 import { restoreEntry, softDeleteEntry } from '../db/repo/entries';
 import { deleteCategory, restoreCategory } from '../db/repo/categories';
 import { deletePaymentMode, restorePaymentMode } from '../db/repo/paymentModes';
-import { afterEntryWrite } from '../events/afterEntryWrite';
+import { queueAfterWrite } from '../events/afterEntryWrite';
 import { useDb } from '../state/DbProvider';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
@@ -16,8 +16,6 @@ import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 
 const UNDO_MS = 5000;
-/** Clears the tab bar and the Add pill (S15). */
-const ABOVE_TABS = 100;
 
 /** What a soft delete hit. */
 export type Deletable = 'entry' | 'category' | 'paymentMode';
@@ -42,7 +40,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     else softDeleteEntry(db, id);
     haptic('medium');
     setDeleted({ id, what, kind, budgetIds });
-    void afterEntryWrite(db);
+    queueAfterWrite(db);
   }, [db]);
 
   const undo = useCallback(() => {
@@ -51,7 +49,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     else if (deleted.kind === 'paymentMode') restorePaymentMode(db, deleted.id);
     else restoreEntry(db, deleted.id);
     setDeleted(null);
-    void afterEntryWrite(db);
+    queueAfterWrite(db);
   }, [db, deleted]);
 
   const dismiss = useCallback(() => setDeleted(null), []);
@@ -71,7 +69,7 @@ function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletabl
   const { t } = useTranslation();
   const { colors, font } = useT();
   const { reduce, duration } = useMotion();
-  const bottomInset = useBottomInset();
+  const bottom = useTabBarSpace(); // clears the tab bar
   const left = useSharedValue(1);
   useEffect(() => {
     if (!reduce) left.value = withTiming(0, { duration: UNDO_MS, easing: Easing.linear });
@@ -89,7 +87,7 @@ function UndoBar({ what, kind, onUndo, onDone }: { what?: string; kind: Deletabl
       entering={FadeIn.duration(duration(MOTION.fast))}
       exiting={FadeOut.duration(duration(MOTION.fast))}
       accessibilityLiveRegion="polite"
-      style={[styles.bar, { bottom: bottomInset + ABOVE_TABS - 14, backgroundColor: colors.snackbar }]}
+      style={[styles.bar, { bottom, backgroundColor: colors.snackbar }]}
     >
       <View style={styles.row}>
         <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.onSnackbar} />

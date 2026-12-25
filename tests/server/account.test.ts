@@ -3,12 +3,10 @@
  */
 // #16: Google ID token check, account resolution (new / same / linked beta identity), profile, RLS.
 import { generateKeyPairSync, sign, type KeyObject } from 'crypto';
-import { readFileSync } from 'fs';
-import { join } from 'path';
-import { Worker } from 'worker_threads';
 import { parseProfile, signInWithGoogle, updateProfile } from '../../server/lib/account';
 import { verifyGoogleIdToken } from '../../server/lib/google';
-import { authenticate, BadRequest, deleteAccount, pullRows, pushRows, type Query, type Tx } from '../../server/lib/sync';
+import { authenticate, BadRequest, deleteAccount, pullRows, pushRows, signOut } from '../../server/lib/sync';
+import { tx, usePostgres } from './pg';
 
 const AUD = 'web-client.apps.googleusercontent.com';
 const NOW = Date.parse('2026-11-29T10:00:00Z');
@@ -62,20 +60,7 @@ describe('parseProfile', () => {
 });
 
 describe('sign-in against Postgres', () => {
-  let worker: Worker;
-  let seq = 0;
-  const call = (msg: object): Promise<any> =>
-    new Promise((resolve, reject) => {
-      const id = ++seq;
-      const onMsg = (m: { id: number; result?: unknown; error?: string }) => {
-        if (m.id !== id) return;
-        worker.off('message', onMsg);
-        m.error ? reject(new Error(m.error)) : resolve(m.result);
-      };
-      worker.on('message', onMsg);
-      worker.postMessage({ id, ...msg });
-    });
-  const tx: Tx = (queries: Query[]) => call({ tx: queries });
+  usePostgres();
   const google = { sub: 'g-123', email: 'asha@example.com', name: 'Asha Patel' };
   const DEV = '11111111-1111-4111-8111-111111111111';
   const devAuth = `Bearer ${DEV}.${'a'.repeat(64)}`;
@@ -84,15 +69,6 @@ describe('sign-in against Postgres', () => {
   const entry = (id: string, userId: string) => ({
     id, user_id: userId, created_at: ts, updated_at: ts, deleted_at: null, type: 'expense', amount_rupees: 5000, occurred_at: ts,
     occurred_date: '2026-11-28', category_id: '33333333-3333-4333-8333-333333333333', payment_mode_id: '44444444-4444-4444-8444-444444444444', note: null,
-  });
-
-  beforeEach(async () => {
-    worker = new Worker(join(__dirname, 'pgWorker.mjs'));
-    await call({ exec: readFileSync(join(__dirname, '../../server/schema.sql'), 'utf8') });
-  }, 30000);
-  afterEach(async () => {
-    await call({ close: true });
-    await worker.terminate();
   });
 
   it('first sign-in creates an account; the same Google account returns the same user with a new token', async () => {
@@ -162,6 +138,24 @@ describe('sign-in against Postgres', () => {
     ]);
     expect(rows[2]).toEqual([{ id: b.userId }]);
     expect(rows[3]).toEqual([]);
+  });
+
+  it('sign out cancels only the token that asked, and the next sign-in gets the same account back (#101)', async () => {
+    const old = await signInWithGoogle(tx, google, null);
+    const now = await signInWithGoogle(tx, google, null); // a newer sign-in, e.g. on another phone
+    await signOut(tx, old.userId, bearer(old)); // a late sign-out must not end the newer one
+    expect(await authenticate(tx, bearer(now))).toBe(now.userId);
+    await signOut(tx, now.userId, bearer(now));
+    expect(await authenticate(tx, bearer(now))).toBeNull();
+    const again = await signInWithGoogle(tx, google, null);
+    expect(again.userId).toBe(now.userId);
+    expect(await authenticate(tx, bearer(again))).toBe(now.userId);
+  });
+
+  it('sign out leaves a device identity alone: without Google nobody could get back in (#101)', async () => {
+    await authenticate(tx, devAuth);
+    await signOut(tx, DEV, devAuth);
+    expect(await authenticate(tx, devAuth)).toBe(DEV);
   });
 
   it('deleting all data removes the account row, so the Google account starts fresh', async () => {

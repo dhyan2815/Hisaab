@@ -1,5 +1,10 @@
+import { timedFetch } from '../lib/timedFetch';
 import { camelRow } from '../sync/remote';
-import { authHeader, type Identity } from './identity';
+import { getProfile, restoreProfile } from '../db/repo/profile';
+import { restoreSettings } from '../db/repo/settings';
+import type { AppDb } from '../db/types';
+import { wipeLocal } from './accountActions';
+import { authHeader, saveIdentity, type Identity, type KeyStore } from './identity';
 
 export type ServerProfile = { name: string | null; email: string | null; phone: string | null; confirmed: boolean };
 /** settings: the account's row as the sync pull returns it (snake_case); absent from an older server. */
@@ -9,7 +14,7 @@ export type SignInResponse = { userId: string; token: string; profile: ServerPro
  * Trades a Google ID token for this app's identity. The current (device) identity goes along so the
  * server can link its beta data to the account. Throws unless the server accepts.
  */
-export async function exchangeGoogleToken(baseUrl: string, idToken: string, device: Identity, fetchFn: typeof fetch = fetch): Promise<SignInResponse> {
+export async function exchangeGoogleToken(baseUrl: string, idToken: string, device: Identity, fetchFn: typeof fetch = timedFetch): Promise<SignInResponse> {
   const res = await fetchFn(`${baseUrl}/api/auth/google`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: authHeader(device) },
@@ -41,4 +46,18 @@ export function planSignIn(res: SignInResponse, current: Identity, google: { nam
     restore: p.confirmed ? { name: p.name, email: p.email, phone: p.phone } : null,
     restoreSettings: res.settings ? camelRow(res.settings) : null,
   };
+}
+
+/** Carries out the plan on this device. Run it behind the splash (`restart`). */
+export async function applySignIn(
+  db: AppDb, current: Identity, plan: ReturnType<typeof planSignIn>, store: KeyStore, cancelNotifications: () => Promise<void>,
+): Promise<void> {
+  const { userId } = plan.identity;
+  // The same account again, after another phone signed this one out: rows not backed up yet must survive.
+  const again = !!current.linked && !plan.wipe;
+  if (plan.wipe) await wipeLocal(db, cancelNotifications);
+  await saveIdentity(store, plan.identity);
+  if (plan.restore && !(again && getProfile(db, userId)?.dirty)) restoreProfile(db, userId, plan.restore);
+  // Again: the sync brings the settings, and the newer edit wins.
+  if (plan.restoreSettings && !again) restoreSettings(db, userId, plan.restoreSettings);
 }

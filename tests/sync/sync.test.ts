@@ -10,8 +10,9 @@ import { getSettings, restoreSettings } from '../../src/db/repo/settings';
 import { checkBudgetAlerts } from '../../src/notify/budgetAlerts';
 import { presetId } from '../../src/lib/ids';
 import {
-  hasUnsyncedChanges, isFirstPull, makeRunner, PURGE_AFTER_MS, syncOnce, type Remote, type SyncedTable,
+  hasUnsyncedChanges, isFirstPull, makeRunner, PURGE_AFTER_MS, SYNCED_TABLES, syncOnce, type Remote, type SyncedTable,
 } from '../../src/sync/sync';
+import { httpRemote } from '../../src/sync/remote';
 import { createTestDb } from '../db/testDb';
 
 const U = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -153,6 +154,28 @@ describe('syncOnce', () => {
     expect(getEntry(b, e.id)!.amountRupees).toBe(777);
   });
 
+  it('uses one pullAll with the stored cursors when the remote has it', async () => {
+    const a = device();
+    const b = device();
+    const r = fakeRemote();
+    const e = createEntry(a, U, input);
+    await syncOnce(a, r);
+    const asked: Record<string, string | null>[] = [];
+    const batched: Remote = {
+      push: r.push,
+      pull: () => { throw new Error('one table at a time'); },
+      async pullAll(since) {
+        asked.push(since);
+        return Object.fromEntries(await Promise.all(SYNCED_TABLES.map(async (t) => [t, await r.pull(t, since[t])])));
+      },
+    };
+    await syncOnce(b, batched);
+    expect(getEntry(b, e.id)!.amountRupees).toBe(5000);
+    await syncOnce(b, batched);
+    expect(asked[0].entries).toBeNull();
+    expect(Number(asked[1].entries)).toBeGreaterThan(0);
+  });
+
   it('new device: pull then seed creates no duplicate presets', async () => {
     const a = device();
     const r = fakeRemote();
@@ -247,6 +270,18 @@ describe('profile (#16)', () => {
     expect(getProfile(db, U)!.dirty).toBe(1);
   });
 
+  it('a rate-limited push (429) fails the sync, keeps the row unsynced and sends it next time (#101)', async () => {
+    const db = device();
+    const e = createEntry(db, U, input);
+    const limited = (async () => new Response('', { status: 429 })) as unknown as typeof fetch;
+    await expect(syncOnce(db, httpRemote('https://api', { userId: U, token: 'f'.repeat(64) }, limited))).rejects.toThrow('429');
+    expect(dirtyOf(db, e.id)).toBe(1);
+    const r = fakeRemote();
+    await syncOnce(db, r);
+    expect(r.tables.get('entries')!.has(e.id)).toBe(true);
+    expect(dirtyOf(db, e.id)).toBe(0);
+  });
+
   it('a failed profile push leaves it dirty and fails the sync', async () => {
     const db = device();
     saveProfile(db, U, { name: 'Asha' });
@@ -284,3 +319,18 @@ describe('rollout (#19)', () => {
   });
 });
 
+
+it('a long pull lands in full, in pieces, with a repeated row applied once at its newest', async () => {
+  const db = device();
+  const at = '2026-11-28T08:00:00.000Z';
+  const row = (i: number, amountRupees = 10): Row => ({
+    id: `e${i}`, userId: U, createdAt: at, updatedAt: at, deletedAt: null, type: 'expense', amountRupees, occurredAt: at, occurredDate: '2026-11-28',
+    categoryId: food, paymentModeId: upi, note: null,
+  });
+  const rows = [...Array.from({ length: 450 }, (_, i) => row(i)), { ...row(3, 77), updatedAt: '2026-11-28T09:00:00.000Z' }, row(500), { ...row(500, 88), updatedAt: '2026-11-28T09:00:00.000Z' }];
+  await syncOnce(db, { push: async () => {}, pull: async (t) => (t === 'entries' ? { rows, cursor: '9' } : { rows: [], cursor: null }) });
+  expect(db.select().from(entries).all()).toHaveLength(451);
+  expect(getEntry(db, 'e3')!.amountRupees).toBe(77);
+  expect(getEntry(db, 'e500')!.amountRupees).toBe(88);
+  expect(isFirstPull(db)).toBe(false);
+});

@@ -1,10 +1,9 @@
 import { asc, desc, eq, isNull } from 'drizzle-orm';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
-import { entryFilterWhere, type EntryFilter } from '../db/repo/entries';
+import { entryFilterWhere, entrySums, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
 import { budgets, categories, entries, paymentModes, profile, settings, type Profile, type Settings } from '../db/schema';
 import { profileComplete } from '../db/repo/profile';
@@ -13,6 +12,7 @@ import { seedPresets } from '../db/seed';
 import { purgeUserRows } from '../db/wipe';
 import { loadIdentity, type Identity } from '../auth/identity';
 import { secureStore } from '../auth/secureStore';
+import { resetLive, useLive } from './live';
 
 type ExpoDb = ReturnType<typeof openDb>;
 
@@ -42,6 +42,7 @@ export function DbProvider({ children, onReady }: { children: ReactNode; onReady
         purgeUserRows(db, 'local'); // pre-sync dev builds wrote rows as 'local'; they can never sync
         seedPresets(db, id.userId);
         getSettings(db, id.userId); // default row exists before the first frame reads it
+        resetLive(); // after a restart: nothing cached for the previous user
         return id;
       })
       .then(setIdentity, setError);
@@ -82,33 +83,42 @@ export function useDb() {
 
 const filterKey = (f?: EntryFilter, limit?: number) => JSON.stringify([f ?? {}, limit ?? 0]);
 
-/**
- * useLiveQuery starts with [] and resolves async; the first frame after the splash must show real
- * rows, so until the live result arrives we return the same query run synchronously. The same holds when
- * `key` changes: the live data still belongs to the old key until a new result lands (a new updatedAt).
- */
-export function useLive<T>(query: { all(): T[] } & Parameters<typeof useLiveQuery>[0], key: string): T[] {
-  const live = useLiveQuery(query, [key]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const initial = useMemo(() => query.all(), [key]);
-  const stale = useRef({ key, at: live.updatedAt });
-  if (stale.current.key !== key) stale.current = { key, at: live.updatedAt };
-  return live.updatedAt && live.updatedAt !== stale.current.at ? (live.data as T[]) : initial;
-}
-
 /** Live, non-deleted entries matching filter, newest first. Re-renders on any table change. */
 export function useLiveEntries(filter?: EntryFilter, limit?: number) {
   const { db } = useDb();
-  const q = db.select().from(entries).where(entryFilterWhere(filter))
-    .orderBy(desc(entries.occurredAt), desc(entries.createdAt));
-  return useLive(limit ? q.limit(limit) : q, filterKey(filter, limit));
+  return useLive(() => {
+    const q = db.select().from(entries).where(entryFilterWhere(filter))
+      .orderBy(desc(entries.occurredAt), desc(entries.createdAt));
+    return limit ? q.limit(limit) : q;
+  }, filterKey(filter, limit));
+}
+
+/** A filter that matches nothing, for a query a screen doesn't need right now. */
+export const NO_ENTRIES: EntryFilter = { from: '9999-12-31' };
+
+/**
+ * A long list read in pages of about `want` entries (null = all of it). A page always finishes the last day it
+ * reaches, so day totals and groups are never cut in half; `cut` is that day, undefined when nothing older is left.
+ */
+export function usePagedEntries(filter: EntryFilter, want: number | null) {
+  // One extra row tells whether anything older exists.
+  const head = useLiveEntries(filter, want === null ? undefined : want + 1);
+  const cut = want !== null && head.length > want ? head[want - 1].occurredDate : undefined;
+  const fullDays = useLiveEntries(cut ? { ...filter, from: cut } : NO_ENTRIES);
+  return { rows: cut ? fullDays : head, cut };
+}
+
+/** Live totals per type and payment mode of the entries matching filter: a few rows, however long the history. */
+export function useLiveSums(filter: EntryFilter) {
+  const { db } = useDb();
+  return useLive(() => entrySums(db, filter), `sums${filterKey(filter)}`);
 }
 
 /** Live categories for pickers and lists. Entry rows use the WithDeleted variant so old entries keep names (#19). */
 export function useLiveCategories() {
   const { db } = useDb();
   return useLive(
-    db.select().from(categories).where(isNull(categories.deletedAt)).orderBy(asc(categories.sortOrder), asc(categories.name)),
+    () => db.select().from(categories).where(isNull(categories.deletedAt)).orderBy(asc(categories.sortOrder), asc(categories.name)),
     'categories',
   );
 }
@@ -116,19 +126,19 @@ export function useLiveCategories() {
 /** Including soft-deleted rows: reports must still name categories that were removed elsewhere. */
 export function useLiveCategoriesWithDeleted() {
   const { db } = useDb();
-  return useLive(db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)), 'categoriesWithDeleted');
+  return useLive(() => db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)), 'categoriesWithDeleted');
 }
 
 /** Including soft-deleted modes: old entries still belong to a pot (#19). */
 export function useLivePaymentModesWithDeleted() {
   const { db } = useDb();
-  return useLive(db.select().from(paymentModes).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)), 'paymentModesWithDeleted');
+  return useLive(() => db.select().from(paymentModes).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)), 'paymentModesWithDeleted');
 }
 
 export function useLivePaymentModes() {
   const { db } = useDb();
   return useLive(
-    db.select().from(paymentModes).where(isNull(paymentModes.deletedAt)).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)),
+    () => db.select().from(paymentModes).where(isNull(paymentModes.deletedAt)).orderBy(asc(paymentModes.sortOrder), asc(paymentModes.name)),
     'paymentModes',
   );
 }
@@ -136,20 +146,23 @@ export function useLivePaymentModes() {
 /** The user's settings row (created during startup, so always present). */
 export function useLiveSettings(): Settings {
   const { db, userId } = useDb();
-  return useLive(db.select().from(settings).where(eq(settings.userId, userId)), 'settings')[0];
+  return useLive(() => db.select().from(settings).where(eq(settings.userId, userId)), `settings:${userId}`)[0];
 }
 
 export function useLiveBudgets() {
   const { db } = useDb();
-  return useLive(db.select().from(budgets).where(isNull(budgets.deletedAt)).orderBy(asc(budgets.createdAt)), 'budgets');
+  return useLive(() => db.select().from(budgets).where(isNull(budgets.deletedAt)).orderBy(asc(budgets.createdAt)), 'budgets');
 }
 
 export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
 
+/** byId, rebuilt only when the rows change. */
+export const useById = <T extends { id: string }>(rows: T[]) => useMemo(() => byId(rows), [rows]);
+
 /** The signed-in user's saved profile, or undefined before onboarding saves it. */
 export function useLiveProfile(): Profile | undefined {
   const { db, userId } = useDb();
-  return useLive(db.select().from(profile).where(eq(profile.userId, userId)), 'profile')[0];
+  return useLive(() => db.select().from(profile).where(eq(profile.userId, userId)), `profile:${userId}`)[0];
 }
 
 /** Onboarding still has steps: settings never finished, or (with sign-in on) not signed in / no name+email. */

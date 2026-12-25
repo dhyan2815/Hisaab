@@ -1,16 +1,34 @@
-import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
-
-export const IST = 'Asia/Kolkata';
+/**
+ * India has one offset, +05:30, all year, so IST is plain arithmetic. date-fns-tz got the same answer through Intl,
+ * about 75 times slower, and every list row formats a time.
+ */
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export const toISTDate = (d: Date) => formatInTimeZone(d, IST, 'yyyy-MM-dd');
-export const toISTMonth = (d: Date) => formatInTimeZone(d, IST, 'yyyy-MM');
-export const formatISTDate = (d: Date) => formatInTimeZone(d, IST, 'd MMM yyyy');
-export const formatISTTime = (d: Date) => formatInTimeZone(d, IST, 'h:mm a');
+/** `d` moved so that its UTC fields read as the IST wall clock. */
+const wall = (d: Date) => new Date(d.getTime() + IST_OFFSET_MS);
+
+export const toISTDate = (d: Date) => wall(d).toISOString().slice(0, 10);
+export const toISTMonth = (d: Date) => toISTDate(d).slice(0, 7);
+/** "28 Nov 2026" */
+export function formatISTDate(d: Date): string {
+  const w = wall(d);
+  return `${w.getUTCDate()} ${MONTHS[w.getUTCMonth()]} ${w.getUTCFullYear()}`;
+}
+/** "1:40 PM" */
+export function formatISTTime(d: Date): string {
+  const w = wall(d);
+  return `${w.getUTCHours() % 12 || 12}:${pad(w.getUTCMinutes())} ${w.getUTCHours() < 12 ? 'AM' : 'PM'}`;
+}
 
 /** IST wall-clock date + "HH:mm" → absolute instant. */
-export const istDateTime = (date: string, hhmm: string) => fromZonedTime(`${date}T${hhmm}:00`, IST);
+export const istDateTime = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00+05:30`);
+
+/** A real YYYY-MM, for months that come from outside (a link, a notification). */
+export const isMonth = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 
 export function istMonthRange(month: string): { startDate: string; endDate: string } {
   const [y, m] = month.split('-').map(Number);
@@ -25,19 +43,25 @@ export function prevMonth(month: string): string {
 
 
 /** Milliseconds until the next 00:00 IST (a full day when called exactly at midnight). */
-export function msUntilNextISTMidnight(now: Date): number {
-  const next = fromZonedTime(`${toISTDate(new Date(now.getTime() + 86_400_000))}T00:00:00`, IST);
-  const ms = next.getTime() - now.getTime();
-  return ms > 86_400_000 ? ms - 86_400_000 : ms;
-}
+export const msUntilNextISTMidnight = (now: Date): number => DAY_MS - (wall(now).getTime() % DAY_MS);
 
 /** "HH:mm" of `d` on the IST wall clock. */
-export const toISTHourMinute = (d: Date) => formatInTimeZone(d, IST, 'HH:mm');
+export const toISTHourMinute = (d: Date) => wall(d).toISOString().slice(11, 16);
 
 /** Empty cells before the 1st in a Monday-first month grid. Calendar math only, no device TZ. */
 export function mondayOffset(month: string): number {
   const [y, m] = month.split('-').map(Number);
   return (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+}
+
+/**
+ * Month-grid cells in rows of 7, the last row padded with null. Never lay the grid out with
+ * flexWrap and `100 / 7` % widths: on Android the seven can add up to a hair over the row and
+ * push Sunday down.
+ */
+export function weekRows<T>(cells: T[]): (T | null)[][] {
+  return Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => cells[w * 7 + d] ?? null));
 }
 
 export function nextMonth(month: string): string {

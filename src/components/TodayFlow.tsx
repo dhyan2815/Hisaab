@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -17,7 +17,7 @@ import { Shift, useMove } from '../ui/Shift';
  * Home's totals: the caption and the net on one line (no sign: red or green says which way), one bar of money in against money out, then In and
  * Out. In and Out are toggles that narrow the list to their type; while one is on, the other fades.
  */
-export function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: {
+export const TodayFlow = memo(function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: {
   caption: string; inRupees: number; outRupees: number; selected: EntryType | null; onToggle: (t: EntryType) => void;
 }) {
   const { t } = useTranslation();
@@ -64,7 +64,7 @@ export function TodayFlow({ caption, inRupees, outRupees, selected, onToggle }: 
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 2, paddingTop: 2 },

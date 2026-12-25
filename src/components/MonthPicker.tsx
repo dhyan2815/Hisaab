@@ -6,6 +6,7 @@ import { IconButton, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { monthLabel, monthShort } from '../i18n';
 import { nextMonth, prevMonth } from '../lib/dates';
+import { useISTToday } from '../state/useISTToday';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
 import { depth } from '../ui/depth';
@@ -22,13 +23,15 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0
 
 /**
  * ‹ November 2026 › — month is YYYY-MM (IST). The arrows step one month; tapping the name drops a year and month
- * grid under the row, closed by a tap outside or Back. `aboveTabs` tucks the row into the PotTabs that follow it.
+ * grid under the row, closed by a tap outside or Back. The chosen month is filled; the current one, if another is
+ * chosen, has a border. `aboveTabs` tucks the row into the PotTabs that follow it.
  */
 export function MonthPicker({ month, onChange, aboveTabs }: { month: string; onChange: (m: string) => void; aboveTabs?: boolean }) {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const { fontScale } = useWindowDimensions();
   const { duration } = useMotion();
+  const thisMonth = useISTToday().slice(0, 7);
   const overlap = aboveTabs ? tuck(fontScale) : 0;
   const row = useRef<ComponentRef<typeof View>>(null);
   // The year shown in the open grid; null while closed.
@@ -74,7 +77,7 @@ export function MonthPicker({ month, onChange, aboveTabs }: { month: string; onC
                 return (
                   <View key={mm} style={styles.cell}>
                     <TouchableRipple borderless accessibilityRole="button" accessibilityState={{ selected: on }}
-                      accessibilityLabel={monthLabel(m)} onPress={() => pick(m)} style={[styles.month, on && { backgroundColor: colors.primary }]}>
+                      accessibilityLabel={monthLabel(m)} onPress={() => pick(m)} style={[styles.month, on ? { backgroundColor: colors.primary } : m === thisMonth && { borderWidth: 2, borderColor: colors.primary }]}>
                       <Text style={{ color: on ? colors.onPrimary : colors.ink, fontFamily: on ? font.bold : font.medium, fontSize: 14 }}>{monthShort(m)}</Text>
                     </TouchableRipple>
                   </View>

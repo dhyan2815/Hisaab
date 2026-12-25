@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {
-  BottomSheetBackdrop, BottomSheetFlashList, BottomSheetFlatList, BottomSheetModal, BottomSheetTextInput,
-  useBottomSheetTimingConfigs, type BottomSheetBackdropProps,
+  BottomSheetBackdrop, BottomSheetFlashList, BottomSheetFlatList, BottomSheetTextInput,
+  useBottomSheetTimingConfigs, type BottomSheetBackdropProps, type BottomSheetModal,
 } from '@gorhom/bottom-sheet';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { avatarColors } from '../ui/avatar';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { SHEET_SNAP, sheetFooterPadding, useSheetFrame } from '../ui/sheet';
+import { SheetModal } from '../ui/SheetModal';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -48,7 +49,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
     [],
   );
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
       stackBehavior="push"
       snapPoints={[SHEET_SNAP.picker]}
@@ -123,7 +124,7 @@ export const CategoryPicker = forwardRef<BottomSheetModal, {
           );
         }}
       />
-    </BottomSheetModal>
+    </SheetModal>
   );
 });
 

@@ -3,13 +3,13 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Category, Entry, PaymentMode } from '../db/schema';
 import { presetName } from '../i18n';
 import { formatISTTime } from '../lib/dates';
 import { formatSignedINR } from '../lib/money';
-import { useT } from '../theme/theme';
-import { avatarColors } from '../ui/avatar';
+import { useT, type AppTheme } from '../theme/theme';
+import { avatarColors, mixHex } from '../ui/avatar';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { usePressScale } from '../ui/usePressScale';
@@ -27,6 +27,9 @@ export function useExpanded(): [ReadonlySet<string>, (key: string) => void] {
   }), []);
   return [set, toggle];
 }
+
+/** Connector line: a step stronger than the outline, so the thin curves stay visible. */
+const lineColor = (c: AppTheme['colors']) => mixHex(c.muted, c.outline, 0.25);
 
 /** Same-day, same-category accordion header: avatar + count badge, category name, subtotal, chevron. */
 export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalRupees, category, expanded, onToggle }: {
@@ -58,6 +61,11 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
       style={[styles.row, { borderBottomColor: colors.hairline }]}
     >
       <Animated.View style={[styles.inner, press.style]}>
+        {/* Before the avatar, so the count badge stays on top of it. */}
+        {expanded && (
+          <Animated.View pointerEvents="none" entering={FadeIn.duration(duration(MOTION.base))}
+            style={[styles.stub, { backgroundColor: lineColor(colors) }]} />
+        )}
         <View style={[styles.avatar, { backgroundColor: av.bg }]}>
           <MaterialCommunityIcons name={(category?.icon ?? 'help') as Icon} size={20} color={av.fg} />
           <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
@@ -77,14 +85,21 @@ export const GroupRow = memo(function GroupRow({ groupKey, type, entries, totalR
   );
 });
 
-/** An expanded group's member: a normal EntryRow, indented behind a 2 dp rail. */
-export const MemberRow = memo(function MemberRow(props: {
-  entry: Entry; category?: Category; mode?: PaymentMode; onPress?: (e: Entry) => void;
+/**
+ * An expanded group's member: a normal EntryRow, indented, with its piece of the git-graph connector (#111).
+ * A branch curves from the line into the entry's icon; the line runs on to the next row unless this is the `last`.
+ */
+export const MemberRow = memo(function MemberRow({ last, ...props }: {
+  entry: Entry; last: boolean; category?: Category; mode?: PaymentMode; onPress?: (e: Entry) => void;
 }) {
   const { colors } = useT();
+  const line = lineColor(colors);
   return (
-    <View style={[styles.member, { borderLeftColor: colors.outline }]}>
+    <View style={styles.member}>
       <EntryRow {...props} />
+      {/* After the row, so the line covers the divider. */}
+      <View pointerEvents="none" style={[styles.branch, { borderColor: line }]} />
+      {!last && <View pointerEvents="none" style={[styles.trunk, { backgroundColor: line }]} />}
     </View>
   );
 });
@@ -100,5 +115,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, lineHeight: 20 },
   sub: { fontSize: 13, lineHeight: 17 },
   amount: { fontSize: 16, fontVariant: ['tabular-nums'] },
-  member: { marginLeft: 38, borderLeftWidth: 2 },
+  member: { paddingLeft: 40 },
+  // The line is 2 dp wide, centered under the group's icon (40 dp from the edge). Each row draws its own piece, placed
+  // from the row's real height, and reaches 1 dp into the next row so rounding can't leave a gap.
+  // `stub` sits inside the row's padding: 20 at the side, 11 below.
+  stub: { position: 'absolute', left: 19, width: 2, top: '50%', marginTop: 20, bottom: -12 - StyleSheet.hairlineWidth },
+  trunk: { position: 'absolute', left: 39, width: 2, top: 0, bottom: -1 },
+  // Ends at the icon's left edge (60 dp), on its middle.
+  branch: { position: 'absolute', left: 39, width: 21, top: 0, bottom: '50%', marginBottom: -1, borderLeftWidth: 2, borderBottomWidth: 2, borderBottomLeftRadius: 14 },
 });

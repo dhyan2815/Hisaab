@@ -1,6 +1,6 @@
 import {
   formatISTDate, formatISTTime, istDateTime, istMonthRange, prevMonth, toISTDate,
-  toISTMonth,
+  toISTHourMinute, toISTMonth, weekRows,
 } from '../../src/lib/dates';
 
 test('host TZ is UTC so IST logic is really exercised', () => {
@@ -41,4 +41,21 @@ test('msUntilNextISTMidnight (Home "today" rollover)', () => {
   const { msUntilNextISTMidnight } = require('../../src/lib/dates');
   expect(msUntilNextISTMidnight(new Date('2026-11-28T18:20:00Z'))).toBe(10 * 60 * 1000); // 23:50 IST
   expect(msUntilNextISTMidnight(new Date('2026-11-28T18:30:00Z'))).toBe(24 * 3600 * 1000); // exactly 00:00 IST
+});
+
+test('weekRows: rows of exactly 7, last row padded', () => {
+  expect(weekRows([1, 2, 3, 4, 5, 6, 7, 8])).toEqual([[1, 2, 3, 4, 5, 6, 7], [8, null, null, null, null, null, null]]);
+  expect(weekRows([])).toEqual([]);
+});
+
+test('IST arithmetic agrees with the time zone database', () => {
+  const f = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  });
+  for (let i = 0; i < 2000; i++) {
+    const d = new Date(Date.UTC(2000, 0, 1) + i * 7 * 86_399_321);
+    const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
+    expect(`${toISTDate(d)} ${toISTHourMinute(d)}`).toBe(`${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`);
+    expect(istDateTime(toISTDate(d), toISTHourMinute(d)).getTime()).toBe(Math.floor(d.getTime() / 60_000) * 60_000);
+  }
 });

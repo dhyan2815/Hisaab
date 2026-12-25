@@ -1,8 +1,19 @@
 import type { EntryFilter } from '../db/repo/entries';
-import type { Entry } from '../db/schema';
+import type { Category, Entry } from '../db/schema';
 
 /** The Home cards ignore the In/Out type: it narrows the list only, so Net stays In − Out. */
 export const cardFilter = ({ type: _, ...rest }: EntryFilter): EntryFilter => rest;
+
+/** The page filter of Home and Calendar keeps only type and categories, whatever else the filter sheet returns. */
+export const categoryFilter = ({ type, categoryIds }: EntryFilter): EntryFilter =>
+  ({ type, categoryIds: categoryIds?.length ? categoryIds : undefined });
+
+/** How many parts of a page filter are on; 0 = not filtered. */
+export const filterCount = (f: EntryFilter): number => (f.type ? 1 : 0) + (f.categoryIds?.length ?? 0);
+
+/** The filter can only match income, so a page has no spending to show. */
+export const incomeOnly = (f: EntryFilter, cats: ReadonlyMap<string, Pick<Category, 'type'>>): boolean =>
+  f.type === 'income' || (!!f.categoryIds?.length && f.categoryIds.every((id) => cats.get(id)?.type === 'income'));
 
 /** Net card: unsigned amount, with the sign and colour carried separately. */
 export const netParts = (net: number) => ({
@@ -48,12 +59,12 @@ type G = E & Pick<Entry, 'occurredAt' | 'id' | 'categoryId'>;
 export type ListRow<T extends G> =
   | DayRow<T>
   | { kind: 'group'; key: string; date: string; type: Entry['type']; categoryId: string; count: number; totalRupees: number; entries: T[] }
-  | { kind: 'member'; key: string; entry: T };
+  | { kind: 'member'; key: string; entry: T; last: boolean };
 
 /**
  * Same-day accordion: 2+ entries of one day with the same type and category fold into a group row
  * keyed `date:type:categoryId`, placed where its newest member was. Expanded groups are followed by
- * their members (newest first). Single entries and day headers pass through unchanged.
+ * their members (newest first), the final one marked `last` so its connector ends there. Single entries and day headers pass through unchanged.
  */
 export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<string>): ListRow<T>[] {
   const keyOf = (e: T) => `${e.occurredDate}:${e.type}:${e.categoryId}`;
@@ -75,7 +86,7 @@ export function groupRows<T extends G>(rows: DayRow<T>[], expanded: ReadonlySet<
       kind: 'group', key: k, date: r.entry.occurredDate, type: r.entry.type, categoryId: r.entry.categoryId,
       count: list.length, totalRupees: list.reduce((s, e) => s + e.amountRupees, 0), entries: list,
     });
-    if (expanded.has(k)) for (const entry of list) out.push({ kind: 'member', key: k, entry });
+    if (expanded.has(k)) list.forEach((entry, i) => out.push({ kind: 'member', key: k, entry, last: i === list.length - 1 }));
   }
   return out;
 }

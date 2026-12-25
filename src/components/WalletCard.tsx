@@ -7,29 +7,30 @@ import { Text, ThemeProvider } from 'react-native-paper';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { PotBalances } from '../domain/balance';
 import type { Pot } from '../domain/pots';
-import { formatINR } from '../lib/money';
+import { formatBalance, formatINR } from '../lib/money';
 import { heroTheme, useT } from '../theme/theme';
 import { RADIUS, WALLET } from '../theme/tokens';
-import { AnimatedAmount } from '../ui/AnimatedAmount';
+import { AnimatedAmount, SIGN_GAP } from '../ui/AnimatedAmount';
 import { depth } from '../ui/depth';
 import { FitText } from '../ui/FitText';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
+import { CUT } from '../ui/pocketShape';
 import { usePressScale } from '../ui/usePressScale';
+import { BalancePocket } from './BalancePocket';
 
 /** How far each layer tucks under the next one. */
 const OVERLAP = 20;
+/** The last card reaches this much further under the pocket, so it also fills the pocket's cut corners. */
+const TAIL = CUT;
 const ICON = { cash: 'cash', online: 'bank' } as const;
 
-/** A balance can go below zero (more spent than recorded): show it with a minus sign. */
-const signed = (p: number) => (p < 0 ? '−' : '') + formatINR(Math.abs(p));
-
 /**
- * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total. Tapping a card slides
+ * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total, on a line like theirs. Tapping a card slides
  * it up to show its all-time In and Out. Each card opens on its own and touches nothing else on the page: the
  * All / Cash / Online tabs are separate. `pots` null (tracking off) shows the pocket alone.
  */
-export function WalletCard({ balance, pots }: { balance: number; pots: PotBalances | null }) {
+export const WalletCard = memo(function WalletCard({ balance, pots }: { balance: number; pots: PotBalances | null }) {
   const { t } = useTranslation();
   const theme = useT();
   const { dark, font } = theme;
@@ -37,31 +38,32 @@ export function WalletCard({ balance, pots }: { balance: number; pots: PotBalanc
   const [open, setOpen] = useState<Record<Pot, boolean>>({ cash: false, online: false });
   // Stable, so opening one card doesn't re-render the other (PotCard is memoized).
   const toggle = useCallback((p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); }, []);
-  const shadow = depth(dark);
-  // ₹12,34,567 is the longest that fits at full size on a 360 dp phone; AnimatedAmount shrinks beyond that.
-  const long = formatINR(Math.abs(balance)).length > 10;
   return (
     <View>
       {pots && (['online', 'cash'] as const).map((p, i) => (
-        <PotCard key={p} pot={p} tucked={i > 0} open={open[p]} onToggle={toggle} balance={pots[p]} inRupees={pots.in[p]} outRupees={pots.out[p]} />
+        <PotCard key={p} pot={p} tucked={i > 0} tail={i > 0 ? TAIL : 0} open={open[p]} onToggle={toggle} balance={pots[p]} inRupees={pots.in[p]} outRupees={pots.out[p]} />
       ))}
       <ThemeProvider theme={hero}>
-        <View style={[styles.pocket, pots && styles.tucked, { boxShadow: pots ? `${shadow.layer}, ${shadow.wallet}` : shadow.wallet }]}>
-          <View style={styles.pocketIn}>
-            <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, hero.colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={StyleSheet.absoluteFill} />
-            <Text accessibilityElementsHidden importantForAccessibility="no" allowFontScaling={false} style={[styles.mark, { color: hero.colors.muted, fontFamily: font.num.bold }]}>₹</Text>
-            <Text style={{ color: hero.colors.muted, fontFamily: font.medium, fontSize: 14 }}>{t('home.balance')}</Text>
-            {/* Overdrawn: soft red with a minus, matching the cards above. */}
-            <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={long ? styles.totalLong : styles.total} />
-          </View>
+        <View style={pots && styles.behind}>
+          <BalancePocket balance={balance} cut={!!pots} dark={dark} ground={hero.colors.ground}>
+            <View style={styles.totalLine}>
+              {/* Same size and gap as the cards' icons, so the three names line up. */}
+              <MaterialCommunityIcons name="wallet" size={19} color={hero.colors.ink} />
+              <Text style={[styles.totalName, { color: hero.colors.ink, fontFamily: font.semibold }]}>{t('home.balance')}</Text>
+              <View style={[styles.amountBox, styles.totalBox]}>
+                {/* Overdrawn: soft red with a minus, matching the cards above. */}
+                <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={styles.total} />
+              </View>
+            </View>
+          </BalancePocket>
         </View>
       </ThemeProvider>
     </View>
   );
-}
+});
 
-const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, inRupees, outRupees }: {
-  pot: Pot; tucked: boolean; open: boolean; onToggle: (p: Pot) => void; balance: number; inRupees: number; outRupees: number;
+const PotCard = memo(function PotCard({ pot, tucked, tail, open, onToggle, balance, inRupees, outRupees }: {
+  pot: Pot; tucked: boolean; tail: number; open: boolean; onToggle: (p: Pot) => void; balance: number; inRupees: number; outRupees: number;
 }) {
   const { t } = useTranslation();
   const { font, dark } = useT();
@@ -70,8 +72,8 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
   const press = usePressScale();
   // Heights follow the system font size, so a bigger font never pushes the strip under the next layer.
   const head = 14 + 32 * fontScale;
-  const rest = head + OVERLAP;
-  const up = 50 + 58 * fontScale;
+  const rest = head + OVERLAP + tail;
+  const up = 50 + 58 * fontScale + tail;
   const p = useSharedValue(open ? 1 : 0);
   useEffect(() => {
     p.value = reduce ? Number(open) : withTiming(Number(open), { duration: MOTION.slow, easing: EASE });
@@ -94,7 +96,7 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${signed(balance)}`}
+        accessibilityLabel={`${label}, ${t('home.in')} ${formatINR(inRupees)}, ${t('home.out')} ${formatINR(outRupees)}, ${t('home.balance')} ${formatBalance(balance)}`}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         onPress={() => onToggle(pot)}
@@ -134,16 +136,16 @@ const styles = StyleSheet.create({
   amountBox: { flex: 1, alignItems: 'flex-end' },
   chip: { maxWidth: '100%', backgroundColor: WALLET.strip, borderRadius: RADIUS.chip, paddingHorizontal: 10, paddingVertical: 1 },
   amount: { fontSize: 16, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
-  // 1 dp more than the digits' spacing, so + and − don't touch the ₹.
-  sign: { letterSpacing: 0.8 },
+  // A clear gap, so + and − don't touch the ₹. AnimatedAmount uses the same on the total.
+  sign: { letterSpacing: SIGN_GAP },
   strip: { flexDirection: 'row', backgroundColor: WALLET.strip, borderRadius: 12, boxShadow: '0 1px 2px rgba(10,13,46,0.08), 0 3px 8px rgba(10,13,46,0.12)' },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, paddingHorizontal: 10, paddingVertical: 6 },
   halfName: { color: WALLET.ink, opacity: 0.78, fontSize: 13 },
   halfAmount: { flexShrink: 1, fontSize: 14, fontVariant: ['tabular-nums'] },
   rule: { width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(10,13,46,0.2)' },
-  pocket: { borderRadius: RADIUS.card },
-  pocketIn: { minHeight: 106, borderRadius: RADIUS.card, overflow: 'hidden', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16 },
-  mark: { position: 'absolute', right: -18, bottom: -46, fontSize: 156, lineHeight: 176, opacity: 0.05 },
-  total: { fontSize: 44, lineHeight: 52, letterSpacing: -1.5, marginTop: 2 },
-  totalLong: { fontSize: 36, lineHeight: 44, letterSpacing: -1.2, marginTop: 2 },
+  behind: { marginTop: -OVERLAP - TAIL },
+  totalLine: { flex: 1, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  totalBox: { marginLeft: 8 },
+  totalName: { flexShrink: 0, fontSize: 16 },
+  total: { fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
 });

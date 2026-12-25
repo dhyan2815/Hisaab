@@ -29,7 +29,7 @@ Mark each line ✅/❌ and note the device + Android version.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
 3. Airplane mode off → Settings → Backup shows "Backed up …" within a few seconds; rows are in
-   Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/pull`
+   Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/changes`
    and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
 4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
 5. Budgets: set an overall limit just above the month's spend, add an expense crossing 80% →
@@ -46,6 +46,9 @@ Mark each line ✅/❌ and note the device + Android version.
     Monitor (dev menu) shows JS and UI ≥ 55 fps, no visible stutter.
 12. Settings → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
     for the old id.
+13. Two phones, same Google account: sign in on B → A's entries appear. Open A → it is signed out, and the sign-in screen
+    says why. Sign in on A, turn on airplane mode, add an entry, sign in on B, reconnect A → A keeps the entry and asks to
+    sign in again; do it → the entry is backed up, and B is signed out when opened.
 
 Known limits: backup follows the signed-in Google account or, without sign-in, the install (a
 reinstall without sign-in starts a new identity and the old backup is unreachable); no iOS widget;
@@ -58,13 +61,14 @@ iOS needs the Apple Developer Program for a device build.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a dated `[X.Y.Z]` heading, add the compare
    link at the bottom, and update the status line in `README.md`.
 3. Open the release PR `DEV` → `main`. After it is merged, everything ships from that merge commit:
-   if `server/` changed, deploy it first (see Server deploys), then build the same hash in EAS.
+   do the migration check (below) on every release, then, if `server/` changed, deploy it (see Server
+   deploys), then build the same hash in EAS.
    Exception: a server change that removes something installed apps still use waits until those builds
    are gone (see Backend compatibility).
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
-Current release: 1.2.0 (tag `v1.2.0`). Earlier: 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
+Current release: 1.4.0 (tag `v1.4.0`). Earlier: 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
 
 ## Backend compatibility (read before any server change)
 
@@ -78,6 +82,21 @@ every sync failed with HTTP 400 (`unknown table transfers`) until the app was up
 - If the app must go second, make the server ignore the removed table (empty pull, no-op push)
   until old builds are gone.
 - After any server deploy, smoke-test with the previous production build: push and pull must return 200.
+
+## Migration check (every release, before the server deploy)
+
+Nothing records which migrations the live database has, so ask the database:
+
+1. In the Neon console, open the SQL editor on the production branch and run
+   `server/scripts/check-migrations.sql`. It only reads. Every row should say `applied = true`.
+2. For each `false` row, in number order, read the comment at the top of that migration. Run one that adds
+   something now. Leave one that drops something until the old builds are gone (see Backend compatibility).
+   From `server/`: `node --env-file=<pulled env> scripts/migrate.mjs migrations/NNN_name.sql`.
+3. Run the check again. Deploy the server only when every migration it needs says `true`. Without
+   `007_deleted_users`, for example, every sync fails with HTTP 500.
+4. Delete the pulled env file: it holds the database password.
+
+A new migration must add its own line to `check-migrations.sql`; a test fails until it does.
 
 ## Server deploys (Vercel)
 
@@ -110,10 +129,12 @@ server.
 
 - The live API changes at once, before any phone has the new app. The server change must work with
   the app version people already have (see above).
-- Migrations are not automatic. Run one that adds something before the deploy; run one that drops
-  something only after the old builds are gone. From `server/`:
-  `node --env-file=<pulled env> scripts/migrate.mjs migrations/NNN_name.sql`. Always pass the file:
+- Migrations are not automatic: do the Migration check above first. Always give `migrate.mjs` the file:
   without it the script applies `schema.sql`, which is for an empty database.
+- Only `server/public/` is served as files. Keep that folder, and never put anything private in it: without it, Vercel
+  publishes everything in `server/` that isn't a function.
+- The API has no rate limit, on purpose (decided 24 Dec 2026 in #99, kept in #101). Look at it again when the app has more
+  users, or when requests or database usage jump. The app is ready for one: after a 429 the rows stay unsynced and are sent later.
 - To undo a bad deploy, use Instant Rollback in the Vercel dashboard. On the Hobby plan it only goes
   back to the previous production deployment, and it does not undo a database migration.
 - After a rollback, Vercel stops giving the production domain to new deployments, so the fixed

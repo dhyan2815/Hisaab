@@ -1,5 +1,4 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,15 +6,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { wipeLocal } from '../src/auth/accountActions';
-import { API_URL, signInEnabled } from '../src/auth/config';
-import { googleIdToken } from '../src/auth/googleClient';
-import { exchangeGoogleToken, planSignIn } from '../src/auth/googleSignIn';
-import { saveIdentity } from '../src/auth/identity';
-import { secureStore } from '../src/auth/secureStore';
+import { signInEnabled } from '../src/auth/config';
+import { signIn as googleSignIn } from '../src/auth/signIn';
 import { BalanceForm } from '../src/components/BalanceForm';
-import { profileComplete, restoreProfile, saveProfile } from '../src/db/repo/profile';
-import { restoreSettings, updateSettings, type SettingsPatch } from '../src/db/repo/settings';
+import { profileComplete, saveProfile } from '../src/db/repo/profile';
+import { updateSettings, type SettingsPatch } from '../src/db/repo/settings';
 import type { Language } from '../src/i18n';
 import { toISTDate } from '../src/lib/dates';
 import { formatINR } from '../src/lib/money';
@@ -28,6 +23,7 @@ import { ActionButton } from '../src/ui/ActionButton';
 import { Field } from '../src/ui/Group';
 import { haptic } from '../src/ui/haptics';
 import { KhataMark } from '../src/ui/KhataMark';
+import { useBackHandler } from '../src/ui/useBackHandler';
 
 const LANGS: Language[] = ['en', 'gu'];
 type Step = 'signin' | 'name' | 'email' | 'phone' | 'language' | 'balance';
@@ -65,6 +61,9 @@ export default function Onboarding() {
   const [email, setEmail] = useState(prof?.email ?? identity.draft?.email ?? '');
   const [digits, setDigits] = useState(phoneDigits(prof?.phone ?? null));
   const goTo = (i: number) => { haptic('selection'); setTrackBalance(false); setIndex(i); };
+  // Android Back follows the ‹ arrow, except that the opening balance steps back to its own question first.
+  // On the first step it leaves the app.
+  useBackHandler(trackBalance || canGoBack(nav), () => (trackBalance ? setTrackBalance(false) : goTo(index - 1)));
   // › saves an edited name/email/phone first, as Next does; an invalid edit keeps › off.
   const edit = pendingEdit(step, { name, email, digits }, prof);
   const forward = () => {
@@ -95,16 +94,7 @@ export default function Onboarding() {
     setBusy(true);
     setError(null);
     try {
-      const google = await googleIdToken();
-      if (!google) return setBusy(false); // picker cancelled
-      const plan = planSignIn(await exchangeGoogleToken(API_URL!, google.idToken, identity), identity, google);
-      // Behind the splash: wipe (the account lives elsewhere), switch identity, restore a saved profile.
-      await restart(async () => {
-        if (plan.wipe) await wipeLocal(db, () => Notifications.cancelAllScheduledNotificationsAsync());
-        await saveIdentity(secureStore, plan.identity);
-        if (plan.restore) restoreProfile(db, plan.identity.userId, plan.restore);
-        if (plan.restoreSettings) restoreSettings(db, plan.identity.userId, plan.restoreSettings);
-      });
+      if (!(await googleSignIn({ db, identity, restart }))) setBusy(false); // picker cancelled
     } catch (e) {
       console.warn('sign-in failed', e);
       setError(t('signIn.failed'));
@@ -141,6 +131,9 @@ export default function Onboarding() {
           </View>
         </View>
         <View style={styles.footer}>
+          {identity.signedOutElsewhere && (
+            <Text accessibilityRole="alert" style={[styles.signInNote, { color: colors.ink, fontFamily: font.medium }]}>{t('signIn.otherPhone')}</Text>
+          )}
           <ActionButton
             loading={busy}
             disabled={busy}

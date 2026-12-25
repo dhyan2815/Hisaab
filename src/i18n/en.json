@@ -229,11 +229,8 @@
     "trackBalance": "Track balance",
     "editBalance": "Starting amount",
     "balanceFrom": "{{amount}} · set on {{date}}",
-    "notifications": "Notifications",
-    "monthlySummary": "Monthly summary",
     "manage": "Manage",
     "trackBalanceHint": "Shown at the top of Home",
-    "monthlySummaryHint": "1st of every month, 9:00 AM IST",
     "catCount": "{{expense}} expense · {{income}} income",
     "modeCount": "{{count}} modes",
     "budgetOverallPlus": "Overall + {{count}} categories",
@@ -294,11 +291,7 @@
   },
   "summary": {
     "title": "{{month}} summary",
-    "bodySaved": "{{month}}: spent {{spent}}, earned {{earned}}, saved {{net}}.",
-    "bodyOverspent": "{{month}}: spent {{spent}}, earned {{earned}}, overspent {{net}}.",
-    "top": "Top: {{name}}",
-    "potSplit": "Cash {{cash}} · Online {{online}} spent",
-    "potClosing": "Closing: Cash {{cash}} · Online {{online}}"
+    "body": "Your whole month, in one glance."
   },
   "sync": {
     "title": "Backup",
@@ -306,7 +299,9 @@
     "idle": "Backed up {{when}}",
     "syncing": "Backing up…",
     "offline": "Offline. Will back up when connected",
-    "error": "Couldn't back up. Will retry"
+    "error": "Couldn't back up. Will retry",
+    "signedOut": "Signed out. New changes aren't backed up",
+    "signInAgain": "Tap to sign in again"
   },
   "account": {
     "title": "Your data",
@@ -399,7 +394,18 @@
     "google": "Continue with Google",
     "note": "Your entries sync securely to Hisaab's server. We only use your Google name and email.",
     "terms": "By continuing, you agree to the Terms and Privacy Policy.",
-    "failed": "Couldn't sign in. Check your internet and try again."
+    "failed": "Couldn't sign in. Check your internet and try again.",
+    "otherPhone": "You were signed out because your account was used on another phone. Sign in to carry on here."
+  },
+  "signInAgain": {
+    "title": "Sign in again",
+    "body_one": "Your account was used on another phone, so this one was signed out. {{count}} change here isn't backed up yet. Sign in with the same Google account to save it. The other phone is then signed out.",
+    "body_other": "Your account was used on another phone, so this one was signed out. {{count}} changes here aren't backed up yet. Sign in with the same Google account to save them. The other phone is then signed out.",
+    "later": "Not now",
+    "otherTitle": "This is a different account",
+    "otherBody_one": "{{count}} change on this phone isn't backed up and belongs to your previous account. If you continue, it is removed for good.",
+    "otherBody_other": "{{count}} changes on this phone aren't backed up and belong to your previous account. If you continue, they are removed for good.",
+    "otherConfirm": "Remove and continue"
   },
   "profile": {
     "title": "Account",
@@ -425,10 +431,13 @@
     "cash": "Cash",
     "online": "Online",
     "all": "All",
-    "setupTitle": "Set up cash & online",
-    "onlineToday": "Bank / online balance",
-    "cashToday": "Cash in hand",
-    "next": "Next"
+    "onlineNow": "How much is in your bank right now?",
+    "cashNow": "How much cash do you have right now?",
+    "counts": "Counts here:",
+    "homeNow": "Home shows now",
+    "homeTotal": "Balance on Home",
+    "nextCash": "Next: Cash",
+    "saved": "Saved. Home shows {{amount}}"
   },
   "when": {
     "date": "Date",

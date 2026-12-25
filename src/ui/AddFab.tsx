@@ -6,11 +6,13 @@ import { RADIUS } from '../theme/tokens';
 import { depth } from './depth';
 import { haptic } from './haptics';
 import { MOTION, useMotion } from './motion';
+import { useTabBarSpace } from './barScroll';
 
-/** The "Add" pill: extended FAB floating above the tab bar on Home, Calendar and Day detail. */
-export function AddFab({ label, onPress, bottom = 16 }: { label: string; onPress: () => void; bottom?: number }) {
+/** The "New" pill on Categories and Payment modes, just above the tab bar. Adding an entry is the bar's own button (#102). */
+export function AddFab({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors, font, dark } = useT();
   const { reduce } = useMotion();
+  const bottom = useTabBarSpace();
   const scale = useSharedValue(1);
   const press = (to: number) => {
     scale.value = reduce ? 1 : withSpring(to, MOTION.spring);
@@ -35,6 +37,9 @@ export function AddFab({ label, onPress, bottom = 16 }: { label: string; onPress
     </Animated.View>
   );
 }
+
+/** Space a list keeps clear under its last row for this pill, on top of `useTabBarSpace()`. */
+export const FAB_SPACE = 56 + 16;
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', alignSelf: 'center' },

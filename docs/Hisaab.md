@@ -91,9 +91,9 @@ Each entry has:
 ### 3.4 Balance (optional)
 - Asked during **onboarding** ("Track your balance?"); also a toggle in Settings. Off unless you turn it on.
 - When on: user enters an **opening balance** and a **start date**.
-- `Balance = opening + Σ income − Σ expense` (entries on/after start date).
-- Shown at the top of Home. Single total by default.
-- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date. Home shows Cash and Online as two cards in a wallet with the total; tapping a card shows its all-time In and Out, and both can be open. Separate All / Cash / Online tabs filter Home, Calendar and Reports, and float at the top while scrolling; Search filters by pot too; widget and monthly summary show the split. Toggle off = single total as above.
+- `Balance = opening + Σ income − Σ expense` (every entry counts, whatever its date; the start date is only shown, #40).
+- Shown at the top of Home. Single total by default. The total sits beside its wallet icon and label on a stitched wallet pocket (#102); overdrawn, it shows a minus in soft red.
+- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date, but nobody types those: Settings asks in two steps what is in the bank now and what cash is in hand now, and works out the opening so Home shows exactly that. Home shows Cash and Online as two cards in a wallet with the total; tapping a card shows its all-time In and Out, and both can be open. Separate All / Cash / Online tabs filter Home, Calendar and Reports, and float at the top while scrolling; Search filters by pot too; the widget shows the split (the monthly summary shows no amounts, #103). Toggle off = single total as above.
 
 ### 3.5 Budgets
 - Configured on a **Budgets** page inside Settings.
@@ -112,12 +112,13 @@ All for a selectable month (default: current month):
 - Search note text.
 - Filter by type, category, payment mode, date range, amount range.
 - Results show total of filtered entries.
+- Home and Calendar each have their own quick filter by type and category (header icon, same sheet, removable chips). On Calendar it narrows the month on screen: Earned and Spent follow the categories, while a type narrows only the grid and the list. Balance stays whole, and tapping a date opens the whole day (#111).
 
 ### 3.8 Notifications (all local, on-device)
-- **Nudges (#41):** 3 a day at random times, one in each third of 09:00–21:00 IST. The first two carry data-driven messages (low balance, overspending, milestones; "no expense logged" only fills a data slot nothing else took), the third is always general. Always on; there is no in-app switch. Budget alerts and the monthly summary are outside this cap, and an alert saved outside 09:00–21:00 IST is held until 09:00. They may show amounts. The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
+- **Nudges (#41):** 3 a day at random times, one in each third of 09:00–21:00 IST. The first two carry data-driven messages (low balance, overspending, milestones; "no expense logged" only fills a data slot nothing else took), the third is always general. Always on; there is no in-app switch. Budget alerts and the monthly summary are outside this cap, and an alert saved outside 09:00–21:00 IST is held until 09:00. They may show amounts, except the "you saved money last month" nudge on the 1st, which never does (#103). The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
 - **Budget alerts:** see 3.5.
-- **Monthly summary:** on the 1st at 9:00 AM: "November: spent ₹18,200, earned ₹25,000, saved ₹6,800. Top: Food". **(my call: time)**
-  - Implementation note: local notifications have fixed content, so the summary notification is **rescheduled with fresh totals every time an entry is saved/edited/deleted**. Last change of the month = correct summary.
+- **Monthly summary:** on the 1st at 9:00 AM IST: "November summary" / "Your whole month, in one glance." No amounts and no category, because a locked phone can show the text to anyone (#103). Always on; there is no in-app switch. A month with no entries sends nothing. Tapping it opens Reports on that month. **(my call: time)**
+  - Implementation note: the phone checks again **every time an entry is saved/edited/deleted and after every sync**, so the notification is there only when the month has entries.
 
 ### 3.9 Android home-screen widget
 - Shows today's spend and month's spend + a **"+ Add"** button that opens the add sheet directly.
@@ -132,7 +133,8 @@ All for a selectable month (default: current month):
 - Optional sign-in with **Google**. Without it, the app uses a device identity. Apple sign-in is not built.
 - Each user sees **only their own data**.
 - **Delete account** (wipes cloud + local data) — required by App Store rules. **(my call)**
-- Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)**
+- Sign out: first **pushes all unsynced entries**; if offline with unsynced data, sign-out is **blocked with a warning** ("3 entries not backed up yet — connect to internet first"). Only after a clean sync is local data cleared. **(my call)** The server then cancels the old token (`POST /api/signout`); if that call can't get through, the token lasts until the next Google sign-in.
+- **One phone at a time:** signing in on phone B downloads everything phone A had backed up, and signs A out the next time A contacts the server (#101). If nothing is waiting on A, its data is cleared and the sign-in screen says why. If changes are waiting, nothing is cleared: A asks to sign in again to save them, which signs B out. Choosing a different Google account there warns first, because it removes the waiting changes.
 
 ---
 
@@ -161,6 +163,7 @@ Decisions made in the visual mockup session:
 | Home  Calendar  Add Reports Settings |
 +-------------------------------+
 ```
+The bar is a solid pill floating above the page, on every page (#102). Add is a round button in the center; on a day's page it fills in that date. Scrolling down shrinks the bar to its icons, without labels. Scrolling up, reaching the top or changing tab brings it back, and so does a page that becomes too short to scroll. On Search it stays full, because the totals sit right above it. Page titles stay flat.
 
 ### 4.2 Screens (14)
 
@@ -170,11 +173,11 @@ Decisions made in the visual mockup session:
 | 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out/net (the filter's totals while a category filter is on), month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
-| 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; tap date → Day detail |
+| 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; filter icon (type, categories); tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; spending and income donuts, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
-| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle, monthly summary |
+| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle |
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
@@ -280,7 +283,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 `label`, `type`, `amount_rupees`, `category_id`, `payment_mode_id`, `note`, `sort_order`.
 
 ### `settings` (one row per user)
-`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_rupees`, `balance_start_date`, `reminder_enabled` and `reminder_time` (unused since #41, kept for older app versions), `summary_enabled`.
+`language` (`en`/`gu`), `theme` (`system`/`light`/`dark`), `balance_enabled`, `opening_balance_rupees`, `balance_start_date`, `reminder_enabled` and `reminder_time` (unused since #41, kept for older app versions), `summary_enabled` (unused since #103, kept for the same reason).
 
 ### Security
 - **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
@@ -293,7 +296,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 
 - **Source of truth for the UI = local SQLite.** Every write goes to SQLite first (instant), marked `dirty`.
 - **Push:** when online, send all `dirty` rows to `/api/push` (upsert), then clear `dirty`.
-- **Pull:** `/api/pull` returns rows where `server_seq > cursor` (cursor stored locally); upsert into SQLite.
+- **Pull:** `/api/changes` returns, for every table in one request, the rows where `server_seq > cursor` (cursors stored locally); upsert into SQLite. `/api/pull` does the same for one table: later pages, older apps, and servers without `/api/changes`.
   - `server_seq` is set **by Postgres** (trigger on insert/update) and used **only** as the pull cursor. This avoids missed edits when a phone's clock is wrong or an offline edit is pushed late.
 - **Conflicts:** last write wins by client `updated_at`.
 - **Deletes:** soft delete (`deleted_at`) so other devices learn about them; purge locally after sync **(my call)**.

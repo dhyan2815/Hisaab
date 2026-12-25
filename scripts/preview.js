@@ -1,6 +1,6 @@
-// npm run preview: the app in a phone-sized browser window with Fast Refresh. No EAS build, no device.
+// npm run preview: the app in a small browser window with Fast Refresh. No EAS build, no device.
 const { spawn } = require('node:child_process');
-const { existsSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -14,9 +14,31 @@ const server = spawn(process.execPath, [cli, 'start', '--port', PORT], { stdio: 
 server.on('exit', (code) => process.exit(code ?? 0));
 
 const browser = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].find((p) => existsSync(p));
+
+// The browser profile to open the preview in, if it exists.
+function workProfile() {
+  const data = path.join(process.env.LOCALAPPDATA || '', 'Microsoft/Edge/User Data');
+  const state = path.join(data, 'Local State');
+  if (!browser?.endsWith('msedge.exe') || !existsSync(state)) return;
+  const profiles = JSON.parse(readFileSync(state, 'utf8')).profile.info_cache;
+  return Object.keys(profiles).find(
+    (dir) =>
+      profiles[dir].name === 'Work' &&
+      existsSync(path.join(data, dir, 'Extensions/akmjjcjfappiapjkmofklfopmmgbciom')),
+  );
+}
+
+// Starts the resizer and waits until it has noted the windows already open.
+function watchForWindow() {
+  const script = path.join(__dirname, 'preview-window.ps1');
+  const ps = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  return new Promise((ready) => ps.stdout.once('data', ready).once('end', ready));
+}
 
 async function openWindow() {
   for (;;) {
@@ -29,9 +51,15 @@ async function openWindow() {
   }
   console.log(`\nPreview: ${URL}\n`);
   if (!browser) return;
-  // Its own profile: keeps the window size and test data, and runs without your browser extensions.
-  const profile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'hisaab-preview');
-  spawn(browser, [`--app=${URL}`, '--window-size=412,915', `--user-data-dir=${profile}`, '--no-first-run'], {
+  // Fallback: a separate profile per browser, which keeps the window size and test data.
+  const own = path.join(process.env.LOCALAPPDATA || os.tmpdir(), `hisaab-preview-${path.basename(browser, '.exe')}`);
+  const work = workProfile();
+  const profile = work ? `--profile-directory=${work}` : `--user-data-dir=${own}`;
+  // An existing profile gets a normal window, the separate one an app window.
+  const open = work ? ['--new-window', URL] : [`--app=${URL}`];
+  const args = [...open, '--window-size=412,915', profile, '--no-first-run'];
+  if (work) await watchForWindow();
+  spawn(browser, args, {
     detached: true,
     stdio: 'ignore',
   }).unref();

@@ -1,5 +1,4 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { Stack } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -16,13 +15,13 @@ import { exportLabels } from '../../../src/export/labels';
 import { toPdfHtml } from '../../../src/export/pdf';
 import { buildExportRows, summarize } from '../../../src/export/rows';
 import { exportFileName, makePdf, makeXlsx, type ExportFile } from '../../../src/export/share';
-import { toXlsxBase64 } from '../../../src/export/xlsx';
 import { filterTotal } from '../../../src/domain/reports';
 import { formatISTDate, istDateTime, istMonthRange, prevMonth, toISTDate, toISTMonth } from '../../../src/lib/dates';
 import { formatINR } from '../../../src/lib/money';
 import { useDb, useLiveEntries, useLiveSettings } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
+import { useBarScroll, useTabBarSpace } from '../../../src/ui/barScroll';
 import { FitText } from '../../../src/ui/FitText';
 import { IconTile } from '../../../src/ui/Group';
 import { Pill } from '../../../src/ui/Pill';
@@ -34,6 +33,8 @@ const label = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
 export default function ExportScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const barScroll = useBarScroll();
+  const space = useTabBarSpace();
   const { db } = useDb();
   const { language, potsEnabled } = useLiveSettings();
   // Running periods end today, not on their last calendar day.
@@ -101,6 +102,8 @@ export default function ExportScreen() {
     const range = `${label(from)} – ${label(to)}`;
     setBusy(format);
     try {
+      // require, not import: the spreadsheet library is big, so it loads when a file is made, not when this page opens.
+      const { toXlsxBase64 } = require('../../../src/export/xlsx') as typeof import('../../../src/export/xlsx');
       setReady(format === 'xlsx'
         ? makeXlsx(name, toXlsxBase64(rows, sum, range, L, note))
         : await makePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language), note)));
@@ -113,8 +116,7 @@ export default function ExportScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: t('export.title') }} />
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView {...barScroll} contentContainerStyle={[styles.body, { paddingBottom: space }]}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
           <View style={styles.chips}>
             {(['month', 'last', 'year', 'custom'] as const).map((q) => (
@@ -152,7 +154,7 @@ export default function ExportScreen() {
       </ScrollView>
       <ExportSheet ref={sheet} entries={inRange} categories={allCategories} actionLabel={t(`export.${format}`)} onExport={(s) => void run(s)} />
       <ExportReadyDialog file={ready} onDismiss={() => setReady(null)} />
-      <Snackbar visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
+      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
     </View>
   );
 }

@@ -28,6 +28,8 @@ function waitForOtherWindows(): Promise<void> {
 }
 
 export async function openWeb(): Promise<void> {
+  // Hide the browser's scrollbars, as on a phone. Here because app/+html.tsx is not used with web output "single".
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '* { scrollbar-width: none }' }));
   // Kept on the page, not in the module: Fast Refresh runs this file again while the page still holds the lock.
   await (page.hisaabDbLock ??= waitForOtherWindows());
   await openDatabaseAsync('hisaab.db');

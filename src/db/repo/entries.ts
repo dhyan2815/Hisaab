@@ -100,3 +100,20 @@ export function listEntries(db: AppDb, filter?: EntryFilter, limit?: number): En
 export function lastEntry(db: AppDb): Entry | null {
   return db.select().from(entries).where(isNull(entries.deletedAt)).orderBy(desc(entries.createdAt)).limit(1).get() ?? null;
 }
+
+const total = sql<number>`sum(${entries.amountRupees})`;
+
+/**
+ * Totals per type and payment mode. Each row has the fields the balance maths reads from an entry, so it stands in
+ * for all the entries it adds up. `occurredDate` is the newest one.
+ */
+export const entrySums = (db: AppDb, filter?: EntryFilter) =>
+  db.select({
+    type: entries.type, paymentModeId: entries.paymentModeId, amountRupees: total,
+    occurredDate: sql<string>`max(${entries.occurredDate})`, count: sql<number>`count(*)`,
+  }).from(entries).where(entryFilterWhere(filter)).groupBy(entries.type, entries.paymentModeId);
+
+/** Totals per IST day and type, for the nudge rules. */
+export const entryDaySums = (db: AppDb, filter?: EntryFilter) =>
+  db.select({ type: entries.type, occurredDate: entries.occurredDate, amountRupees: total })
+    .from(entries).where(entryFilterWhere(filter)).groupBy(entries.occurredDate, entries.type);

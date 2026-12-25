@@ -1,3 +1,4 @@
+import { and, count, eq } from 'drizzle-orm';
 import { categories, paymentModes } from './schema';
 import type { AppDb } from './types';
 import { presetId } from '../lib/ids';
@@ -43,8 +44,16 @@ export const MODE_PRESETS = [
 // Epoch timestamps: a preset edited on another device (pulled later) always wins LWW over a fresh seed.
 const EPOCH = new Date(0).toISOString();
 
+/** Every preset row is there (they are only ever soft-deleted), so a normal start skips the 27 ids and inserts. */
+function seeded(db: AppDb, userId: string): boolean {
+  const have = (t: typeof categories | typeof paymentModes) =>
+    db.select({ c: count() }).from(t).where(and(eq(t.userId, userId), eq(t.isPreset, 1))).get()!.c;
+  return have(categories) >= EXPENSE_PRESETS.length + INCOME_PRESETS.length && have(paymentModes) >= MODE_PRESETS.length;
+}
+
 /** Idempotent: deterministic ids + insert-or-ignore. */
 export function seedPresets(db: AppDb, userId: string): void {
+  if (seeded(db, userId)) return;
   const common = { userId, createdAt: EPOCH, updatedAt: EPOCH, isPreset: 1, dirty: 1 };
   const cats = [
     ...EXPENSE_PRESETS.map((p, i) => ({ p, type: 'expense' as const, i })),

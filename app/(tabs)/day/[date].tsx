@@ -11,15 +11,15 @@ import { GroupRow, MemberRow, useExpanded } from '../../../src/components/GroupR
 import { dayRows, groupRows, rowKey } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
-import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
+import { formatISTDate, istDateTime, weekdayKey } from '../../../src/lib/dates';
 import {
-  byId, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
+  useById, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
 } from '../../../src/state/DbProvider';
 import { useBalanceAt } from '../../../src/state/useBalanceAt';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
-import { AddFab } from '../../../src/ui/AddFab';
 import { AnimatedAmount } from '../../../src/ui/AnimatedAmount';
+import { useBarScroll, useTabBarSpace } from '../../../src/ui/barScroll';
 import { MOTION, useMotion } from '../../../src/ui/motion';
 import { HeaderTitle } from '../../../src/ui/header';
 import { LedgerEmpty } from '../../../src/ui/LedgerEmpty';
@@ -34,10 +34,12 @@ export default function DayScreen() {
   const theme = useT();
   const { colors, font } = theme;
   const { openAddSheet } = useAddSheet();
+  const barScroll = useBarScroll();
+  const space = useTabBarSpace();
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
   // Including deleted: old entries keep their category's name and icon (#19).
-  const cats = byId(useLiveCategoriesWithDeleted());
-  const modes = byId(useLivePaymentModesWithDeleted());
+  const cats = useById(useLiveCategoriesWithDeleted());
+  const modes = useById(useLivePaymentModesWithDeleted());
   const [expanded, toggle] = useExpanded();
   const items = useMemo(() => groupRows(dayRows(entries), expanded).filter((r) => r.kind !== 'day'), [entries, expanded]);
   const { duration } = useMotion();
@@ -46,6 +48,18 @@ export default function DayScreen() {
   const balance = useBalanceAt(date ?? NEVER.to);
 
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
+
+  // Memoised: new options re-render the whole navigator and restart the page transition.
+  const count = entries.length;
+  const options = useMemo(() => (date ? {
+    headerTitle: () => (
+      <HeaderTitle
+        title={formatISTDate(istDateTime(date, '12:00'))}
+        subtitle={`${t(`weekdays.${weekdayKey(date)}`)} · ${t('search.count', { count })}`}
+        theme={theme}
+      />
+    ),
+  } : {}), [date, count, t, theme]);
 
   if (!date || !totals) {
     return (
@@ -57,22 +71,13 @@ export default function DayScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen
-        options={{
-          headerTitle: () => (
-            <HeaderTitle
-              title={formatISTDate(istDateTime(date, '12:00'))}
-              subtitle={`${t(`weekdays.${weekdayKey(date)}`)} · ${t('search.count', { count: entries.length })}`}
-              theme={theme}
-            />
-          ),
-        }}
-      />
+      <Stack.Screen options={options} />
       <FlashList
         data={items}
         keyExtractor={rowKey}
         getItemType={(r) => r.kind}
-        contentContainerStyle={styles.listPad}
+        {...barScroll}
+        contentContainerStyle={{ paddingBottom: space }}
         ListHeaderComponent={
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
             {/* No date tile: the date is already the header title. */}
@@ -98,21 +103,18 @@ export default function DayScreen() {
             category={cats.get(item.categoryId)} expanded={expanded.has(item.key)} onToggle={toggle} />
         ) : item.kind === 'member' ? (
           <Animated.View entering={FadeInUp.duration(duration(MOTION.base))}>
-            <MemberRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
+            <MemberRow entry={item.entry} last={item.last} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
           </Animated.View>
         ) : item.kind === 'entry' ? (
           <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
         ) : null)}
       />
-      {/* Pre-fills this date with the current IST time. */}
-      <AddFab label={t('tabs.add')} bottom={24} onPress={() => openAddSheet({ occurredAt: istDateTime(date, toISTHourMinute(new Date())) })} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  listPad: { paddingBottom: 104 },
   card: { marginHorizontal: 16, marginTop: 4, marginBottom: 10, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: RADIUS.card, borderWidth: 1 },
   total: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, gap: 6 },
   right: { alignItems: 'flex-end' },

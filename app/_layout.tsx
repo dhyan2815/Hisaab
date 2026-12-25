@@ -1,25 +1,29 @@
 import 'react-native-get-random-values'; // must be first: uuid needs crypto.getRandomValues on device
 import i18n from '../src/i18n';
 
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold } from '@expo-google-fonts/inter-tight';
-import { MuktaVaani_400Regular, MuktaVaani_500Medium, MuktaVaani_600SemiBold, MuktaVaani_700Bold } from '@expo-google-fonts/mukta-vaani';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
+import { signedOutElsewhere, wipeLocal } from '../src/auth/accountActions';
+import { googleSignOut } from '../src/auth/googleClient';
+import { signOutIdentity } from '../src/auth/identity';
+import { secureStore } from '../src/auth/secureStore';
 import { AddSheetProvider } from '../src/components/AddSheet';
 import { LaunchOverlay } from '../src/components/LaunchOverlay';
+import { SignInAgainDialog } from '../src/components/SignInAgainDialog';
 import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { useKeyboardInset } from '../src/ui/keyboard';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
-import { registerAfterWrite } from '../src/events/afterEntryWrite';
+import { getSettings } from '../src/db/repo/settings';
+import { flushAfterWrite, registerAfterWrite } from '../src/events/afterEntryWrite';
 import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
 import { ensurePermission, expoScheduler, notifyInWindow } from '../src/notify/channel';
 import { rescheduleMonthlySummary } from '../src/notify/monthlySummary';
@@ -29,8 +33,10 @@ import { registerNudgeTask } from '../src/notify/behavior/task';
 import { updateWidget } from '../src/widget/updateWidget';
 import { useISTToday } from '../src/state/useISTToday';
 import { httpRemote } from '../src/sync/remote';
-import { startSync } from '../src/sync/useSync';
+import { hasUnsyncedChanges } from '../src/sync/sync';
+import { askSignIn, startSync } from '../src/sync/useSync';
 import { DbProvider, useDb, useLiveSettings } from '../src/state/DbProvider';
+import { LAUNCH_FONTS } from '../src/theme/fonts';
 import { useAppTheme } from '../src/theme/theme';
 import { headerOptions } from '../src/ui/header';
 import { useThemeFade } from '../src/ui/themeFade';
@@ -48,11 +54,7 @@ if (__DEV__) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    ...MaterialCommunityIcons.font,
-    InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold,
-    MuktaVaani_400Regular, MuktaVaani_500Medium, MuktaVaani_600SemiBold, MuktaVaani_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFonts(LAUNCH_FONTS);
   const [dbReady, setDbReady] = useState(false);
   const onDbReady = useCallback(() => setDbReady(true), []);
 
@@ -76,64 +78,7 @@ export default function RootLayout() {
 
 /** Inside DbProvider so theme + language come from the settings row. */
 function ThemedApp() {
-  const { db, userId, identity } = useDb();
-  const settings = useLiveSettings();
-  useEffect(() => {
-    const api = process.env.EXPO_PUBLIC_API_URL;
-    if (!api) {
-      console.warn('EXPO_PUBLIC_API_URL not set: cloud backup off (see .env.example)');
-      return;
-    }
-    return startSync(db, httpRemote(api, identity));
-  }, [db, identity]);
-  const { theme: themePref, language, summaryEnabled, onboarded } = settings;
-  useEffect(() => {
-    const offs = [
-      registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyInWindow)),
-      registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
-      registerAfterWrite(updateWidget),
-      registerAfterWrite((d) => runNudges(d, userId, new Date(), expoScheduler)),
-    ];
-    return () => offs.forEach((off) => off());
-  }, [userId]);
-  // Widget shows this db's totals in this language: refresh on start (also after Delete all data,
-  // which remounts this tree), on a language switch, and at IST midnight while the app is open;
-  // entry writes refresh it via afterEntryWrite.
-  const istToday = useISTToday();
-  useEffect(() => {
-    updateWidget(db).catch((e) => console.warn('widget update failed', e));
-  }, [db, language, istToday]);
-  // On start and whenever the settings (or language, for the text) change. Not before onboarding,
-  // so the permission prompt doesn't cover the onboarding screen.
-  useEffect(() => {
-    if (!onboarded) return;
-    (async () => {
-      await ensurePermission();
-      await rescheduleMonthlySummary(db, userId, new Date(), expoScheduler);
-    })().catch((e) => console.warn('scheduling notifications failed', e));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboarded, summaryEnabled, language, db, userId]);
-  useEffect(() => {
-    if (!onboarded || Platform.OS === 'web') return;
-    registerNudgeTask().catch((e) => console.warn('registering the nudge task failed', e));
-  }, [onboarded]);
-  // Nudges (#41): on start, each new IST day, a language switch, and coming to or leaving the app
-  // (settings and budget edits don't go through afterEntryWrite). Cached messages first, so an
-  // offline or slow download never delays them.
-  // Runs before onboarding too: the engine then cancels any nudge left from a previous account.
-  useEffect(() => {
-    const run = async () => {
-      await runNudges(db, userId, new Date(), expoScheduler);
-      const api = process.env.EXPO_PUBLIC_API_URL;
-      if (!api) return;
-      await refreshCatalog(db, api);
-      await runNudges(db, userId, new Date(), expoScheduler);
-    };
-    const go = () => void run().catch((e) => console.warn('scheduling nudges failed', e));
-    go();
-    const sub = AppState.addEventListener('change', (state) => (state === 'active' || state === 'background') && go());
-    return () => sub.remove();
-  }, [onboarded, language, istToday, db, userId]);
+  const { theme: themePref, language } = useLiveSettings();
   // Held back for a moment on light ↔ dark, so the old look can fade out.
   const { ref: fadeRef, shown: theme, overlay } = useThemeFade(useAppTheme(themePref, language));
   // Not during render: changeLanguage emits synchronously and react-i18next listeners setState.
@@ -164,6 +109,8 @@ function ThemedApp() {
     };
   }, [theme]);
 
+  const screenOptions = useMemo(() => ({ ...headerOptions(theme), animation: 'default' as const, gestureEnabled: true }), [theme]);
+
   return (
     <View style={{ flex: 1 }}>
       <View ref={fadeRef} collapsable={false} style={{ flex: 1, backgroundColor: theme.colors.background }}>
@@ -175,7 +122,7 @@ function ThemedApp() {
                 <AddSheetProvider>
                   {/* Screens only: sheets and dialogs portal outside this and make room themselves. */}
                   <KeyboardRoom>
-                  <Stack screenOptions={{ ...headerOptions(theme), animation: 'default', gestureEnabled: true }}>
+                  <Stack screenOptions={screenOptions}>
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                     <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
                   </Stack>
@@ -183,14 +130,112 @@ function ThemedApp() {
                 </AddSheetProvider>
               </BottomSheetModalProvider>
             </UndoDeleteProvider>
+            <SignInAgainDialog />
           </ThemeProvider>
         </PaperProvider>
       </View>
       {overlay}
+      <BackgroundWork />
       {/* Icon colour follows the app theme, which can differ from the device's. */}
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </View>
   );
+}
+
+/** How long after launch the background work (widget, notifications) waits. */
+const SETTLE_MS = 1500;
+
+/**
+ * Sync, notifications and the widget. Draws nothing: a component of its own, so a new day or a settings change
+ * re-runs these effects without re-rendering the whole app.
+ */
+function BackgroundWork() {
+  const { db, userId, identity, restart } = useDb();
+  const { language, onboarded } = useLiveSettings();
+  // The first moments after launch belong to the screen and the first tap.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const api = process.env.EXPO_PUBLIC_API_URL;
+    if (!api) {
+      console.warn('EXPO_PUBLIC_API_URL not set: cloud backup off (see .env.example)');
+      return;
+    }
+    let handled = false; // once per start: a wipe must not run twice, and "Not now" isn't asked again after every save
+    const onSignedOut = () => {
+      if (handled) return;
+      handled = true;
+      signedOutElsewhere({
+        unsynced: () => hasUnsyncedChanges(db),
+        ask: () => askSignIn(true),
+        restart,
+        wipeAndForget: async () => {
+          await wipeLocal(db, () => Notifications.cancelAllScheduledNotificationsAsync());
+          await signOutIdentity(secureStore);
+          await googleSignOut();
+        },
+      }).catch((e) => console.warn('signing out after another phone failed', e));
+    };
+    // Synced entries can fill a month that had none (#103). Before onboarding nothing is scheduled; the effect below does it after.
+    const refreshSummary = async () => {
+      if (getSettings(db, userId).onboarded) await rescheduleMonthlySummary(db, new Date(), expoScheduler);
+    };
+    return startSync(db, httpRemote(api, identity), identity.linked ? onSignedOut : undefined, refreshSummary);
+  }, [db, identity, restart, userId]);
+  useEffect(() => {
+    const offs = [
+      registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyInWindow)),
+      registerAfterWrite((d) => rescheduleMonthlySummary(d, new Date(), expoScheduler)),
+      registerAfterWrite(updateWidget),
+      registerAfterWrite((d) => runNudges(d, userId, new Date(), expoScheduler)),
+    ];
+    // Android stops timers in the background, so work queued by a save just before leaving runs now.
+    const sub = AppState.addEventListener('change', (state) => state !== 'active' && flushAfterWrite());
+    return () => { sub.remove(); offs.forEach((off) => off()); };
+  }, [userId]);
+  // Widget shows this db's totals in this language: refresh on start (also after Delete all data,
+  // which remounts this tree), on a language switch, and at IST midnight while the app is open;
+  // entry writes refresh it via afterEntryWrite.
+  const istToday = useISTToday();
+  useEffect(() => {
+    if (!settled) return;
+    updateWidget(db).catch((e) => console.warn('widget update failed', e));
+  }, [db, language, istToday, settled]);
+  // On start and whenever the language (for the text) changes. Not before onboarding,
+  // so the permission prompt doesn't cover the onboarding screen.
+  useEffect(() => {
+    if (!onboarded || !settled) return;
+    (async () => {
+      await ensurePermission();
+      await rescheduleMonthlySummary(db, new Date(), expoScheduler);
+    })().catch((e) => console.warn('scheduling notifications failed', e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboarded, language, db, settled]);
+  useEffect(() => {
+    if (!onboarded || !settled || Platform.OS === 'web') return;
+    registerNudgeTask().catch((e) => console.warn('registering the nudge task failed', e));
+  }, [onboarded, settled]);
+  // Nudges (#41): on start, each new IST day, a language switch, and coming to or leaving the app
+  // (settings and budget edits don't go through afterEntryWrite). Cached messages first, so an
+  // offline or slow download never delays them.
+  // Runs before onboarding too: the engine then cancels any nudge left from a previous account.
+  useEffect(() => {
+    if (!settled) return;
+    const run = async (download: boolean) => {
+      await runNudges(db, userId, new Date(), expoScheduler);
+      const api = process.env.EXPO_PUBLIC_API_URL;
+      if (!api || !download) return;
+      if (await refreshCatalog(db, api)) await runNudges(db, userId, new Date(), expoScheduler);
+    };
+    const go = (download: boolean) => void run(download).catch((e) => console.warn('scheduling nudges failed', e));
+    go(true);
+    const sub = AppState.addEventListener('change', (state) => (state === 'active' || state === 'background') && go(state === 'active'));
+    return () => sub.remove();
+  }, [onboarded, language, istToday, db, userId, settled]);
+  return null;
 }
 
 /**

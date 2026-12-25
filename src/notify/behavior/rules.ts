@@ -1,5 +1,5 @@
 import { listBudgets } from '../../db/repo/budgets';
-import { listEntries } from '../../db/repo/entries';
+import { entryDaySums, entrySums } from '../../db/repo/entries';
 import { getSettings } from '../../db/repo/settings';
 import { paymentModes, type Entry } from '../../db/schema';
 import type { AppDb } from '../../db/types';
@@ -14,14 +14,16 @@ const LOW_BALANCE_FLOOR = 500;
 const OVERSPEND_FLOOR = 500;
 const STREAKS = [3, 7, 14, 30];
 
-const total = (rows: Entry[], type: Entry['type'], from: string, to: string) =>
+type DayRow = Pick<Entry, 'type' | 'amountRupees' | 'occurredDate'>;
+
+const total = (rows: DayRow[], type: Entry['type'], from: string, to: string) =>
   rows.reduce((sum, e) => (e.type === type && e.occurredDate >= from && e.occurredDate <= to ? sum + e.amountRupees : sum), 0);
 
 /** The behaviour categories that apply right now (#41), most important first. Integer math only. */
 export function evaluate(db: AppDb, userId: string, now: Date): Candidate[] {
   const today = toISTDate(now);
   const yesterday = addDays(today, -1);
-  const rows = listEntries(db);
+  const rows: DayRow[] = entryDaySums(db).all(); // a few hundred rows a year; every rule needs only day totals
   const dates = new Set(rows.map((e) => e.occurredDate));
   // History: days from the first entry up to yesterday, at most 14.
   let n = 0;
@@ -30,7 +32,7 @@ export function evaluate(db: AppDb, userId: string, now: Date): Candidate[] {
   const todaySpend = total(rows, 'expense', today, today);
   const out: Candidate[] = [];
 
-  const balance = balanceAt(getSettings(db, userId), db.select().from(paymentModes).all(), rows, 'all', today);
+  const balance = balanceAt(getSettings(db, userId), db.select().from(paymentModes).all(), entrySums(db, { to: today }).all(), 'all');
   if (balance !== null) {
     const low = n < 7 || spent === 0 ? balance < LOW_BALANCE_FLOOR : balance * n <= 3 * spent;
     if (low) out.push({ category: 'lowBalance', values: balance > 0 ? { amount: formatINR(balance) } : {} });
@@ -44,12 +46,13 @@ export function evaluate(db: AppDb, userId: string, now: Date): Candidate[] {
   return out;
 }
 
-function findMilestone(db: AppDb, rows: Entry[], dates: Set<string>, today: string): Omit<Candidate, 'category'> | null {
+function findMilestone(db: AppDb, rows: DayRow[], dates: Set<string>, today: string): Omit<Candidate, 'category'> | null {
   if (today.endsWith('-01')) {
     const month = prevMonth(today.slice(0, 7));
     const { startDate, endDate } = istMonthRange(month);
     const saved = total(rows, 'income', startDate, endDate) - total(rows, 'expense', startDate, endDate);
-    if (saved > 0) return { values: { amount: formatINR(saved) }, key: `month:${month}` };
+    // No amount (#103): it would sit on the lock screen the same day as the amount-free monthly summary.
+    if (saved > 0) return { values: {}, key: `month:${month}` };
   }
   if (weekdayKey(today) === 'mon') {
     const monday = addDays(today, -7);

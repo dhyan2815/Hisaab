@@ -5,6 +5,50 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
+### Added
+- Calendar: a filter icon beside search, with the same sheet as Home. Pick a type or categories to see only those entries in the month grid and the list. The filter stays on when you change month and is separate from Home's (#111).
+
+### Changed
+- Home, Calendar and a day's page: in an open group, a line with a rounded branch to each entry replaces the straight line on the left (#111).
+- Navigation: the tab bar now floats over the page as a rounded pill, with a round Add button in the center on every page. It shrinks to icons while you scroll down and comes back when you scroll up, reach the top or change tab. On a day's page, Add still fills in that date (#102).
+- Tab icons make one small movement when their tab opens (#102).
+- Home: the balance is now a stitched wallet pocket with cut corners that show the Cash card behind it, engraved like a banknote. A soft light crosses it when the balance changes (#102).
+- Home: the balance amount now sits beside its label, in line with Cash and Online and with a wallet icon of its own.
+- Home: a clear gap between the + or − and the amount on the wallet cards.
+- Calendar and Reports: in the month grid, the current month has a blue border while you're looking at another month.
+- Settings: "Cash & online balances" now asks two plain questions, one screen each: how much is in your bank and how much cash you have right now. Hisaab matches Home to your answers, and there is no date to pick.
+- Settings: the line under "Cash & online balances" shows what you have now, not the starting amounts.
+- Faster start: the launch screen is shorter, Android builds carry the fonts natively, and Calendar, Reports and Settings load one at a time just after Home appears.
+- Smoother pages: scrolling, switching tabs and saving an entry redraw only what changed, and pages no longer restart their transition.
+- Search reads long results a page at a time as you scroll. The count and totals at the bottom still cover every match.
+- Balances are added up by the database instead of by loading every entry, and a new index speeds up the newest-first lists.
+- Saving is quicker on the phone (SQLite WAL mode). Budget alerts, the monthly summary, nudges and the widget update just after the entry sheet closes, or at once if you leave the app.
+- A large first sync is stored in small steps, so the screen stays responsive.
+- Smaller app: only the font weights in use are bundled, Android no longer carries four of them twice, an unused icon font is left out, and the date library is gone.
+- Smaller APK files: they hold the code for ARM phones only, not for x86 emulators.
+- Lighter backup: a sync fetches changes with one request instead of seven (`GET /api/changes`; deploy the server to turn it on, until then the app uses the old calls).
+- Saving an entry no longer schedules all 21 nudges again, only those whose text or time changed.
+- Monthly summary: a short notification with no amounts, so a locked phone doesn't show your money. Tapping it opens Reports on the finished month. It is always on now (the switch in Settings is gone), and a month with no entries sends nothing (#103).
+- The nudge about last month's savings, on the 1st, no longer shows the amount (#103).
+
+### Fixed
+- Back (swipe or button) now closes the open sheet from the moment it starts to open. Before, the page behind the Add / Edit entry sheet went back for about 1.5 seconds after it opened, and the filter sheet never closed on Back (#111).
+- Add / Edit entry: Back while typing a note hides the keyboard and brings the amount and Save back (#111).
+- First-time setup: Back goes one step back instead of leaving the app (#111).
+- The entry sheet, switches, the Add button and drag-to-reorder no longer bounce (#111).
+- Calendar and the date picker: Sunday stays in its own column on Android instead of wrapping to the next row.
+- Two phones: when you sign in with the same Google account on another phone, the first one now signs out by itself the next time it contacts the server. Changes it hadn't backed up are kept, and it asks you to sign in again to save them. Before, it looked signed in while every backup, Sign out and Delete all my data failed (#101).
+- Backup: a stalled connection now fails after 60 seconds, so the next backup can run. Before, it could block backups until the app was restarted.
+- Settings: a starting amount below zero shows with its minus, and saving without typing keeps it instead of changing it to ₹0.
+
+### Security
+The first needs the new app and the new server (deploy the server first; the app ignores a server without it). The others are server only, so they apply to installed apps as soon as the server is deployed. Run `server/migrations/007_deleted_users.sql` first (#99).
+- Sign out: the server now stops accepting the phone's old sign-in token (`POST /api/signout`, #101). Offline sign-out works as before; that token then lasts until your next Google sign-in.
+- Delete all my data: a backup still running, or an older phone, can no longer create the deleted account again.
+- The API refuses oversized names and other text, marks personal answers as not cacheable, and no longer serves its own source files.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added
@@ -136,6 +180,7 @@ First release of Hisaab: a local-first personal income and expense tracker for A
 - No iOS widget; iOS device builds need the Apple Developer Program.
 - When the app is closed, the widget refreshes every 30 minutes; its labels show which day the amounts are for.
 
+[1.4.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.4.0
 [1.3.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.3.0
 [1.2.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.2.0
 [1.1.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.1.0

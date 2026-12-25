@@ -1,4 +1,4 @@
-import { eq, lt } from 'drizzle-orm';
+import { lt } from 'drizzle-orm';
 import { getSettings } from '../../db/repo/settings';
 import { nudgeLog } from '../../db/schema';
 import type { AppDb } from '../../db/types';
@@ -27,6 +27,12 @@ function slotTime(date: string, slot: number, random: () => number): string {
 
 const fill = (line: string, values: Candidate['values']) =>
   line.replace(/\{\{(\w+)\}\}/g, (all, k: keyof Candidate['values']) => String(values[k] ?? all));
+
+/**
+ * Text last scheduled per nudge since the app started. In memory on purpose: Android can drop scheduled
+ * notifications (a force stop), so each app start schedules them all once more.
+ */
+const scheduledText = new Map<string, string>();
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -73,10 +79,16 @@ async function plan(db: AppDb, userId: string, now: Date, scheduler: Scheduler, 
       if (index < 0) { pick = GENERAL; index = usableLine(pick); }
       next.set(pick.category, index + 1);
       const row = { id, istDate: date, slot, fireAt, category: pick.category, lineIndex: index, key: pick.key ?? null };
+      const text = fill(lines[pick.category][index], pick.values);
+      // This runs for 21 slots after every save: only touch what changed. No row: never queued, or wiped with its notification.
+      const old = stored.get(id);
+      const sameRow = old && (Object.keys(row) as (keyof typeof row)[]).every((k) => old[k] === row[k]);
+      if (sameRow && scheduledText.get(id) === text) continue;
       // Scheduled first: a row is the record that it was queued, so a failure leaves none.
-      await scheduler.schedule(nudgeId(date, slot), TITLE, fill(lines[pick.category][index], pick.values), new Date(fireAt));
-      db.delete(nudgeLog).where(eq(nudgeLog.id, id)).run();
-      db.insert(nudgeLog).values(row).run();
+      await scheduler.schedule(nudgeId(date, slot), TITLE, text, new Date(fireAt));
+      scheduledText.set(id, text);
+      if (sameRow) continue;
+      db.insert(nudgeLog).values(row).onConflictDoUpdate({ target: nudgeLog.id, set: row }).run();
     }
   }
 

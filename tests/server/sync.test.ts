@@ -1,11 +1,9 @@
 /**
  * @jest-environment node
  */
-// Real Postgres (pglite in a worker thread) running server/schema.sql: proves RLS, LWW upsert and the pull cursor.
-import { readFileSync } from 'fs';
-import { join } from 'path';
-import { Worker } from 'worker_threads';
-import { authenticate, BadRequest, deleteAccount, pullRows, pushRows, type Query, type Tx } from '../../server/lib/sync';
+// Real Postgres (pglite, see pg.ts) running server/schema.sql: proves RLS, LWW upsert and the pull cursor.
+import { authenticate, BadRequest, COLUMNS, deleteAccount, MAX_TEXT, pullAll, pullRows, pushRows, sha256, wasDeleted } from '../../server/lib/sync';
+import { tx, usePostgres } from './pg';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -14,30 +12,10 @@ const tokB = 'b'.repeat(64);
 const CAT = '33333333-3333-4333-8333-333333333333';
 const MODE = '44444444-4444-4444-8444-444444444444';
 
-let worker: Worker;
-let seq = 0;
-const call = (msg: object): Promise<any> =>
-  new Promise((resolve, reject) => {
-    const id = ++seq;
-    const onMsg = (m: { id: number; result?: unknown; error?: string }) => {
-      if (m.id !== id) return;
-      worker.off('message', onMsg);
-      m.error ? reject(new Error(m.error)) : resolve(m.result);
-    };
-    worker.on('message', onMsg);
-    worker.postMessage({ id, ...msg });
-  });
-const tx: Tx = (queries: Query[]) => call({ tx: queries });
-
+usePostgres();
 beforeEach(async () => {
-  worker = new Worker(join(__dirname, 'pgWorker.mjs'));
-  await call({ exec: readFileSync(join(__dirname, '../../server/schema.sql'), 'utf8') });
   expect(await authenticate(tx, `Bearer ${A}.${tokA}`)).toBe(A);
   expect(await authenticate(tx, `Bearer ${B}.${tokB}`)).toBe(B);
-}, 30000);
-afterEach(async () => {
-  await call({ close: true });
-  await worker.terminate();
 });
 
 const entry = (id: string, userId: string, updatedAt: string, amount = 5000) => ({
@@ -86,6 +64,18 @@ describe('push / pull', () => {
     expect(Number(next.cursor)).toBeGreaterThan(Number(cursor));
   });
 
+  it('refuses oversized text before it reaches the database, and accepts text at the limit (#99)', async () => {
+    const cat = (name: unknown) => ({
+      id: CAT, user_id: A, created_at: '2026-11-28T08:00:00.000Z', updated_at: '2026-11-28T08:00:00.000Z', deleted_at: null,
+      name, type: 'expense', icon: 'food', color: '#000000', sort_order: 0, is_preset: 0, preset_key: null, hidden: 0,
+    });
+    await expect(pushRows(tx, A, 'categories', [cat('x'.repeat(MAX_TEXT.name + 1))])).rejects.toThrow(BadRequest);
+    await expect(pushRows(tx, A, 'categories', [cat({ big: 'x'.repeat(MAX_TEXT.name) })])).rejects.toThrow(BadRequest);
+    expect((await pullRows(tx, A, 'categories', null)).rows).toEqual([]);
+    await pushRows(tx, A, 'categories', [cat('ખ'.repeat(MAX_TEXT.name))]);
+    expect((await pullRows(tx, A, 'categories', null)).rows).toHaveLength(1);
+  });
+
   it('rejects unknown tables and non-array bodies', async () => {
     await expect(pushRows(tx, A, 'app_users', [])).rejects.toBeInstanceOf(BadRequest);
     await expect(pullRows(tx, A, 'pg_roles', null)).rejects.toBeInstanceOf(BadRequest);
@@ -97,6 +87,26 @@ describe('push / pull', () => {
     await expect(pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28T08:00:00.000Z', 0)])).rejects.toThrow();
     await expect(pushRows(tx, A, 'entries', [{ ...entry(E1, A, '2026-11-28T08:00:00.000Z'), note: 'x'.repeat(201) }])).rejects.toThrow();
     await expect(pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28 08:00:00')])).rejects.toThrow();
+  });
+});
+
+describe('pullAll', () => {
+  const pull = (uid: string, query = '') => pullAll(tx, uid, new URLSearchParams(query));
+
+  it('answers for every table what pullRows does, each from its own cursor', async () => {
+    await pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28T08:00:00.000Z')]);
+    const all = await pull(A);
+    expect(Object.keys(all)).toEqual(Object.keys(COLUMNS));
+    expect(all.entries).toEqual(await pullRows(tx, A, 'entries', null));
+    expect(all.budgets).toEqual({ rows: [], cursor: null });
+    expect((await pull(A, `entries=${all.entries.cursor}&budgets=7`))).toMatchObject({
+      entries: { rows: [], cursor: all.entries.cursor }, budgets: { rows: [], cursor: '7' },
+    });
+  });
+  it("never returns another user's rows, and rejects a bad cursor", async () => {
+    await pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28T08:00:00.000Z')]);
+    expect((await pull(B)).entries.rows).toEqual([]);
+    await expect(pull(A, 'entries=1;drop')).rejects.toBeInstanceOf(BadRequest);
   });
 });
 
@@ -126,8 +136,25 @@ describe('deleteAccount', () => {
     await deleteAccount(tx, A);
     const [left] = await tx([{ sql: 'select user_id from entries' }]); // as owner: sees every user
     expect(left.map((r) => r.user_id)).toEqual([B]);
-    // The id is free again: a fresh install generates a new one anyway.
-    expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBe(A);
+  });
+
+  it('never brings a deleted id back, whichever token asks (#99)', async () => {
+    await deleteAccount(tx, A);
+    expect(await authenticate(tx, `Bearer ${A}.${tokA}`)).toBeNull(); // a sync still in flight
+    expect(await authenticate(tx, `Bearer ${A}.${tokB}`)).toBeNull(); // an older phone
+    await expect(pushRows(tx, A, 'entries', [entry(E1, A, '2026-11-28T08:00:00.000Z')])).rejects.toThrow();
+    const [users] = await tx([{ sql: 'select id from app_users' }]);
+    expect(users.map((u) => u.id)).toEqual([B]);
+    expect(await authenticate(tx, `Bearer ${B}.${tokB}`)).toBe(B);
+  });
+
+  it('keeps only a hash of the deleted id, and shows it to nobody else', async () => {
+    await deleteAccount(tx, A);
+    const [kept] = await tx([{ sql: 'select id_hash from deleted_users' }]);
+    expect(kept).toEqual([{ id_hash: sha256(A) }]);
+    expect(await wasDeleted(tx, `Bearer ${A}.${tokA}`)).toBe(true);
+    expect(await wasDeleted(tx, `Bearer ${B}.${tokB}`)).toBe(false);
+    expect(await wasDeleted(tx, null)).toBe(false);
   });
 });
 

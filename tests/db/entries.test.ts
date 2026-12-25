@@ -4,6 +4,7 @@ import {
   createEntry, listEntries, restoreEntry, softDeleteEntry, updateEntry, type EntryInput,
 } from '../../src/db/repo/entries';
 import { cardFilter } from '../../src/domain/home';
+import { applyPot } from '../../src/domain/pots';
 import { presetId } from '../../src/lib/ids';
 import { createTestDb } from './testDb';
 
@@ -86,6 +87,19 @@ test('SQLite CHECK constraints reject bad rows that bypass the repo', () => {
     occurredAt: now, occurredDate: '2026-11-28', categoryId: food, paymentModeId: upi };
   expect(() => db.insert(entries).values(raw).run()).toThrow(/CHECK/);
   expect(() => db.insert(entries).values({ ...raw, amountRupees: 1, note: 'x'.repeat(201) }).run()).toThrow(/CHECK/);
+});
+
+test('Calendar query: month + category + Cash / Online return only entries matching all three', () => {
+  const add = (day: string, over: Partial<EntryInput> = {}) =>
+    createEntry(db, 'u1', { ...base, occurredAt: new Date(`${day}T08:00:00Z`), categoryId: fuel, paymentModeId: cash, ...over }).id;
+  const hits = [add('2026-11-30'), add('2026-11-01')];
+  add('2026-10-31');
+  add('2026-12-01');
+  add('2026-11-10', { categoryId: food });
+  add('2026-11-10', { paymentModeId: upi });
+  const modes = [{ id: cash, pot: null, presetKey: 'cash' }, { id: upi, pot: null, presetKey: 'upi' }];
+  const query = applyPot({ ...cardFilter({ type: 'expense', categoryIds: [fuel] }), from: '2026-11-01', to: '2026-11-30' }, 'cash', modes);
+  expect(listEntries(db, query).map((e) => e.id)).toEqual(hits);
 });
 
 test('card query keeps income rows when a type is selected inside a category filter', () => {

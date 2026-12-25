@@ -7,10 +7,16 @@ import type { PotBalances } from '../../src/domain/balance';
 import '../../src/i18n';
 import { WALLET } from '../../src/theme/tokens';
 
-jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
+jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock({ reduce: () => mockReduce, onTiming: (to: number) => mockTiming(to) }));
+let mockReduce = false;
+const mockTiming = jest.fn();
 const mockIcon = jest.fn();
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => ({ name }: { name: string }) => { mockIcon(name); return null; });
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
+jest.mock('react-native-svg', () => {
+  const { View } = jest.requireActual('react-native');
+  return { __esModule: true, default: View, ClipPath: View, Defs: View, G: View, LinearGradient: View, Path: View, Stop: View };
+});
 jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
 // Like the real one, Paper's Text paints itself a default colour, even nested inside a coloured amount.
 jest.mock('react-native-paper', () => {
@@ -89,6 +95,53 @@ test('an overdrawn total shows a minus like the cards do, and is spoken with it 
   const fine = total((await render(<WalletCard balance={1156} pots={null} />)).nodes());
   expect(textOf(fine)).toBe('₹1,156');
   expect(fine.props.accessibilityLabel).toBeUndefined();
+});
+
+test('a clear gap follows every sign: Cash, Online and an overdrawn total', async () => {
+  const nodes = (await render(<WalletCard balance={-2300} pots={pots} />)).nodes();
+  const signs = nodes.filter((n) => n.type === 'Text' && /^[+−]$/.test(textOf(n)));
+  expect(signs.map(textOf)).toEqual(['−', '+', '−']); // Online, Cash, Balance
+  for (const s of signs) expect(Object.assign({}, ...[s.props.style].flat(3).filter(Boolean)).letterSpacing).toBe(3);
+});
+
+const style = (n: Node) => Object.assign({}, ...[n.props.style].flat(3).filter(Boolean));
+test('the amount sits on the Balance row, tracking on or off', async () => {
+  for (const p of [pots, null]) {
+    const nodes = (await render(<WalletCard balance={1156} pots={p} />)).nodes();
+    const row = nodes.find((n) => style(n).flexDirection === 'row' && textOf(n) === 'Balance₹1,156');
+    expect(row).toBeDefined();
+    expect(nodes.filter((n) => n.type === 'Text' && textOf(n) === '₹')).toHaveLength(1); // the amount's own; no faint ₹ behind
+  }
+});
+
+test('the total has its own icon, a wallet, tracking on or off', async () => {
+  for (const p of [pots, null]) {
+    mockIcon.mockClear();
+    await render(<WalletCard balance={1156} pots={p} />);
+    expect(mockIcon.mock.calls.filter(([name]) => name === 'wallet')).toHaveLength(1);
+  }
+});
+
+test('no graph; the pocket is cut to show the Cash card, and plain when tracking is off', async () => {
+  const edge = async (p: PotBalances | null) => (await render(<WalletCard balance={1156} pots={p} />)).nodes().find((n) => n.props.testID === 'pocket-edge')!.props.d as string;
+  expect(await edge(pots)).toContain('Q 24 0');
+  expect(await edge(null)).not.toContain('Q');
+  expect((await render(<WalletCard balance={1156} pots={pots} />)).nodes().some((n) => /trend/.test(n.props.testID ?? ''))).toBe(false);
+});
+
+test('a soft light crosses the pocket when the balance changes, not on opening and not with reduce motion', async () => {
+  const root = createRoot();
+  const show = (balance: number) => act(async () => { root.render(<WalletCard balance={balance} pots={null} />); });
+  mockTiming.mockClear();
+  await show(1000);
+  await show(1000);
+  expect(mockTiming).not.toHaveBeenCalled();
+  await show(1250);
+  expect(mockTiming).toHaveBeenCalledTimes(1);
+  mockReduce = true;
+  await show(900);
+  mockReduce = false;
+  expect(mockTiming).toHaveBeenCalledTimes(1);
 });
 
 test('Cash and Online tracking off: only the total', async () => {

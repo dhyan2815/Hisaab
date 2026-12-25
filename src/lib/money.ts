@@ -16,6 +16,9 @@ export function formatINR(rupees: number): string {
   return inr.format(Math.round(rupees));
 }
 
+/** A balance can go below zero: "−₹1,450", with the minus used everywhere else. */
+export const formatBalance = (rupees: number): string => (rupees < 0 ? '−' : '') + formatINR(Math.abs(rupees));
+
 export function formatSignedINR(rupees: number, type: 'expense' | 'income'): string {
   return (type === 'expense' ? '−' : '+') + formatINR(rupees);
 }

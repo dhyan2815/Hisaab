@@ -26,8 +26,8 @@ export const BudgetBar = memo(function BudgetBar({ label, spentRupees, limitRupe
   useEffect(() => {
     fill.value = withTiming(Math.min(ratio, 1), { duration: duration(MOTION.base), easing: EASE });
   }, [ratio, duration, fill]);
-  // ponytail: animates width (layout) on the UI thread; switch to scaleX if long budget lists jank.
-  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+  // A full-width fill slid in from the left: moving it costs no layout, unlike animating its width.
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: `${(fill.value - 1) * 100}%` }] }));
   const amounts = t('budgets.of', { spent: formatINR(spentRupees), limit: formatINR(limitRupees) });
   return (
     <View style={styles.wrap} accessible accessibilityLabel={`${label}: ${pct}%`}>
@@ -58,5 +58,5 @@ const styles = StyleSheet.create({
   num: { fontSize: 13, fontVariant: ['tabular-nums'] },
   badge: { fontSize: 11, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   track: { borderRadius: 999, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 999 },
+  fill: { width: '100%', height: '100%', borderRadius: 999 },
 });

@@ -1,5 +1,4 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Stack } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -15,6 +14,7 @@ import { useISTToday } from '../../../src/state/useISTToday';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
 import { avatarColors } from '../../../src/ui/avatar';
+import { useBarScroll, useTabBarSpace } from '../../../src/ui/barScroll';
 import { Field, Group } from '../../../src/ui/Group';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
@@ -92,6 +92,8 @@ export default function BudgetsScreen() {
   const monthEntries = useLiveEntries({ from: range.startDate, to: range.endDate, type: 'expense' });
   const budgets = useLiveBudgets();
   const cats = useLiveCategories().filter((c) => c.type === 'expense');
+  const barScroll = useBarScroll();
+  const space = useTabBarSpace();
   const byCat = new Map(budgets.map((b) => [b.categoryId, b]));
   const spentBy = useMemo(() => {
     const m = new Map<string | null, number>();
@@ -120,8 +122,7 @@ export default function BudgetsScreen() {
   const shown = [...cats].sort((a, b) => Number(byCat.has(b.id)) - Number(byCat.has(a.id)));
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: t('budgets.title') }} />
+    <ScrollView style={{ backgroundColor: colors.background }} {...barScroll} contentContainerStyle={{ paddingBottom: space }} keyboardShouldPersistTaps="handled">
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
         <Field
           label={t('budgets.overallLimit')}
@@ -161,7 +162,6 @@ export default function BudgetsScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingBottom: 32 },
   card: { marginHorizontal: 16, marginTop: 4, padding: 16, gap: 12, borderRadius: RADIUS.card, borderWidth: 1 },
   flex: { flex: 1, minWidth: 0 },
   catRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },

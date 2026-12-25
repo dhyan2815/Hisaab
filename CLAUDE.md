@@ -48,11 +48,12 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - **Language:** every user-visible string goes through `t()`. Languages are `en` (default) and `gu`. One exception: nudge messages come from `server/nudges.json`, already split by language (#41).
 - **Theme:** Midnight Ledger, a fixed palette in `src/theme/tokens.ts` mapped onto Paper MD3 in `src/theme/theme.ts` (no Material You). Light and dark follow the system, with a manual override. Fonts: Inter Tight (Latin, every amount), Mukta Vaani when the language is `gu`. Red means expense and green means income.
 - **UI library:** react-native-paper only. Custom pieces (keypad, chart wrappers, skeletons) are styled from the Paper theme. Do not add a second component kit.
-- **Motion:** use only tokens from `src/ui/motion.ts` (`fast 120`, `base 200`, `slow 300` ms, easing `EASE` = cubic-bezier(.2,0,0,1), spring `{damping: 53, stiffness: 700}`, critically damped). Animate on the UI thread with Reanimated, never core `Animated`. Respect reduce-motion with `useReducedMotion()`.
+- **Motion:** use only tokens from `src/ui/motion.ts` (`fast 120`, `base 200`, `slow 300` ms, easing `EASE` = cubic-bezier(.2,0,0,1), spring `{damping: 53, stiffness: 700, mass: 1}`, critically damped). Animate on the UI thread with Reanimated, never core `Animated`. Respect reduce-motion with `useReducedMotion()`.
+- **Back (Android):** every bottom sheet is a `SheetModal` (`src/ui/SheetModal.tsx`), every `<Modal>` sets `onRequestClose`, and anything else Back should step out of uses `useBackHandler` (#111).
 - **Haptics:** call `expo-haptics` only through `src/ui/haptics.ts`.
 - **Loading:** no spinners and no blank screens. Keep the splash up until fonts and migrations are ready. The only placeholder is the skeleton on the first sync after sign-in on an empty device.
 - **Lists:** use `FlashList` for any list that may exceed 30 rows. Wrap rows in `React.memo`. Keep heavy work out of render with `useMemo`.
-- **Notifications** (all local): 3 behavioral nudges a day at random times in 09:00–21:00 IST, one in each third (2 data-driven + 1 general; #41, `src/notify/behavior/`, no daily reminder), monthly summary on the 1st at 09:00 IST, budget alerts at 80% and 100%, each threshold once per budget per month. The summary and alerts are outside the nudge cap; an alert saved outside 09:00–21:00 IST is held until 09:00.
+- **Notifications** (all local): 3 behavioral nudges a day at random times in 09:00–21:00 IST, one in each third (2 data-driven + 1 general; #41, `src/notify/behavior/`, no daily reminder), monthly summary on the 1st at 09:00 IST (always on, no amounts, nothing for an empty month; #103), budget alerts at 80% and 100%, each threshold once per budget per month. The summary and alerts are outside the nudge cap; an alert saved outside 09:00–21:00 IST is held until 09:00.
 
 ## Out of scope for v1 (do not build)
 

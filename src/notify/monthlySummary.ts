@@ -1,39 +1,33 @@
 import { listEntries } from '../db/repo/entries';
-import { getSettings } from '../db/repo/settings';
-import { categories, paymentModes } from '../db/schema';
 import type { AppDb } from '../db/types';
 import { buildMonthlySummary, summaryTriggerFor } from '../domain/summary';
-import { computePotBalances, potOpenings } from '../domain/balance';
 import i18n from '../i18n';
-import { istMonthRange, prevMonth, toISTMonth } from '../lib/dates';
+import { isMonth, istMonthRange, prevMonth, toISTMonth } from '../lib/dates';
 import type { Scheduler } from './scheduler';
 
-export const summaryId = (month: string) => `monthly-summary:${month}`;
+const PREFIX = 'monthly-summary:';
+/** The id carries the month, so a tap knows which one to open. */
+export const summaryId = (month: string) => PREFIX + month;
+
+/** The month (YYYY-MM) a summary notification is about; null for any other notification. */
+export function summaryMonth(id: string): string | null {
+  const month = id.startsWith(PREFIX) ? id.slice(PREFIX.length) : '';
+  return isMonth(month) ? month : null;
+}
 
 /**
- * Local notifications have fixed text, so every entry write re-schedules the pending summaries with fresh totals.
- * Pending = this month's, plus last month's until it fires at 09:00 IST on the 1st. One id per month, so a write
- * in early December never cancels November's summary.
+ * Always on (#103): the synced `summaryEnabled` is ignored. Runs after every entry write and sync, because a month
+ * with no entries sends nothing. Pending = this month's, plus last month's until it fires at 09:00 IST on the 1st.
+ * One id per month, so a write in early December never cancels November's summary.
  */
-export async function rescheduleMonthlySummary(db: AppDb, userId: string, now: Date, scheduler: Scheduler): Promise<void> {
+export async function rescheduleMonthlySummary(db: AppDb, now: Date, scheduler: Scheduler): Promise<void> {
   const current = toISTMonth(now);
   const months = [prevMonth(current), current].filter((m) => summaryTriggerFor(m) > now);
-  const s = getSettings(db, userId);
-  const { summaryEnabled, potsEnabled } = s;
-  const open = potOpenings(s);
-  const t = i18n.t.bind(i18n);
-  const cats = summaryEnabled ? db.select().from(categories).all() : [];
-  // Cash vs Online (#19): deleted modes included so old entries keep their pot.
-  const pots = summaryEnabled && potsEnabled ? { modes: db.select().from(paymentModes).all() } : undefined;
   for (const month of months) {
     await scheduler.cancel(summaryId(month));
-    if (!summaryEnabled) continue;
     const { startDate, endDate } = istMonthRange(month);
-    // Pot balances at the month's end (#19), only once both pots are set up. Every entry up to then counts (#40).
-    const closing = pots && open
-      ? computePotBalances(open, pots.modes, listEntries(db, { to: endDate }))
-      : undefined;
-    const { title, body } = buildMonthlySummary(month, listEntries(db, { from: startDate, to: endDate }), cats, t, pots && { ...pots, closing });
+    if (!listEntries(db, { from: startDate, to: endDate }).length) continue;
+    const { title, body } = buildMonthlySummary(month, i18n.t.bind(i18n));
     await scheduler.schedule(summaryId(month), title, body, summaryTriggerFor(month));
   }
 }
