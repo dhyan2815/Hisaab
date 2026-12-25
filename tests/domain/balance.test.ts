@@ -1,5 +1,5 @@
 import {
-  balanceAt, balanceOn, balanceTrend, computeBalance, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow, carryOpening,
+  balanceAt, balanceOn, computeBalance, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow, carryOpening,
 } from '../../src/domain/balance';
 
 describe('balanceAt (Calendar, Reports, Day detail)', () => {
@@ -55,36 +55,6 @@ test('every entry counts, including ones dated before the start (#40)', () => {
 
 test('negative result allowed', () => {
   expect(computeBalance(1000, [e('expense', 5000, '2026-11-01')])).toBe(-4000);
-});
-
-describe('balanceTrend (Home, last 30 days)', () => {
-  const today = '2026-12-24';
-
-  test('30 days, oldest first, ending at the balance shown', () => {
-    const r = balanceTrend(1000, [e('expense', 200, today), e('income', 500, '2026-12-01')], today);
-    expect(r).toHaveLength(30);
-    expect(r[29]).toBe(1000);
-    expect(r[28]).toBe(1200); // before today's expense
-    expect(r[6]).toBe(1200); // 1 Dec, income in
-    expect(r[5]).toBe(700); // 30 Nov, before it
-    expect(r[0]).toBe(700);
-  });
-
-  test('a future-dated entry is already in the balance, so it only moves today (#40)', () => {
-    const r = balanceTrend(1000, [e('expense', 300, '2026-12-28')], today);
-    expect(r.slice(28)).toEqual([1300, 1000]);
-  });
-
-  test('entries on or before the first day do not bend the line', () => {
-    // 25 Nov is the first of the 30 days: its point is that day's closing balance.
-    expect(balanceTrend(1000, [e('expense', 300, '2026-11-25'), e('income', 900, '2026-10-01')], today)).toEqual(Array(30).fill(1000));
-    expect(balanceTrend(1000, [e('expense', 300, '2026-11-26')], today).slice(0, 2)).toEqual([1300, 1000]);
-  });
-
-  test('no entries: flat; an overdrawn balance stays negative', () => {
-    expect(balanceTrend(500, [], today)).toEqual(Array(30).fill(500));
-    expect(balanceTrend(-2300, [e('expense', 100, today)], today).slice(28)).toEqual([-2200, -2300]);
-  });
 });
 
 describe('computePotBalances (#19)', () => {

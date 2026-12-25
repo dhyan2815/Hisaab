@@ -113,7 +113,7 @@ export const entrySums = (db: AppDb, filter?: EntryFilter) =>
     occurredDate: sql<string>`max(${entries.occurredDate})`, count: sql<number>`count(*)`,
   }).from(entries).where(entryFilterWhere(filter)).groupBy(entries.type, entries.paymentModeId);
 
-/** Totals per IST day and type, for the balance trend and the nudge rules. */
+/** Totals per IST day and type, for the nudge rules. */
 export const entryDaySums = (db: AppDb, filter?: EntryFilter) =>
   db.select({ type: entries.type, occurredDate: entries.occurredDate, amountRupees: total })
     .from(entries).where(entryFilterWhere(filter)).groupBy(entries.occurredDate, entries.type);

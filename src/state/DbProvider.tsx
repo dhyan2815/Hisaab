@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { migrateDb, openDb } from '../db/client';
-import { entryDaySums, entryFilterWhere, entrySums, type EntryFilter } from '../db/repo/entries';
+import { entryFilterWhere, entrySums, type EntryFilter } from '../db/repo/entries';
 import { getSettings } from '../db/repo/settings';
 import { budgets, categories, entries, paymentModes, profile, settings, type Profile, type Settings } from '../db/schema';
 import { profileComplete } from '../db/repo/profile';
@@ -112,12 +112,6 @@ export function usePagedEntries(filter: EntryFilter, want: number | null) {
 export function useLiveSums(filter: EntryFilter) {
   const { db } = useDb();
   return useLive(() => entrySums(db, filter), `sums${filterKey(filter)}`);
-}
-
-/** Live totals per IST day and type of the entries matching filter. */
-export function useLiveDaySums(filter: EntryFilter) {
-  const { db } = useDb();
-  return useLive(() => entryDaySums(db, filter), `days${filterKey(filter)}`);
 }
 
 /** Live categories for pickers and lists. Entry rows use the WithDeleted variant so old entries keep names (#19). */

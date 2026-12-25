@@ -20,7 +20,9 @@ import { formatINR, formatINRWhole } from '../../src/lib/money';
 import { useById, useLiveCategoriesWithDeleted, useLivePaymentModesWithDeleted, useLiveSums, usePagedEntries } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
+import { useTabBarSpace } from '../../src/ui/barScroll';
 import { FitText } from '../../src/ui/FitText';
+import { useKeyboardInset } from '../../src/ui/keyboard';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 
 const DEBOUNCE_MS = 250;
@@ -40,6 +42,9 @@ export default function SearchRoute() {
 function SearchScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  // The totals sit above the tab bar, or above the keyboard while typing (no tab bar then).
+  const typing = useKeyboardInset() > 0;
+  const space = useTabBarSpace();
   const params = useLocalSearchParams();
   const { openAddSheet } = useAddSheet();
   const sheet = useRef<BottomSheetModal>(null);
@@ -153,7 +158,7 @@ function SearchScreen() {
           )
         }
       />
-      <View style={[styles.totalBar, { backgroundColor: colors.surface, borderTopColor: colors.hairline }]}>
+      <View style={[styles.totalBar, { backgroundColor: colors.surface, borderTopColor: colors.hairline, paddingBottom: typing ? 16 : space }]}>
         <Text style={[styles.flex, { color: colors.ink, fontFamily: font.semibold, fontSize: 15 }]}>{t('search.count', { count })}</Text>
         <FitText style={[styles.sum, { color: colors.income, fontFamily: font.num.bold }]}>{`+${formatINR(total.inRupees)}`}</FitText>
         <FitText style={[styles.sum, { color: colors.expense, fontFamily: font.num.bold }]}>{`−${formatINR(total.outRupees)}`}</FitText>
@@ -177,5 +182,5 @@ const styles = StyleSheet.create({
   listPad: { paddingBottom: 16 },
   flex: { flex: 1 },
   sum: { flexShrink: 1, fontSize: 15, fontVariant: ['tabular-nums'] },
-  totalBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26, borderTopWidth: 1 },
+  totalBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, borderTopWidth: 1 },
 });

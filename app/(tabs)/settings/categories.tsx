@@ -12,13 +12,15 @@ import type { EntryType } from '../../../src/db/schema';
 import { presetName } from '../../../src/i18n';
 import { useDb, useLiveCategories } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
-import { AddFab } from '../../../src/ui/AddFab';
+import { AddFab, FAB_SPACE } from '../../../src/ui/AddFab';
+import { useTabBarSpace } from '../../../src/ui/barScroll';
 import { Group, Row } from '../../../src/ui/Group';
 import { Segmented } from '../../../src/ui/Segmented';
 
 export default function CategoriesScreen() {
   const { t } = useTranslation();
   const { colors } = useT();
+  const space = useTabBarSpace();
   const { db } = useDb();
   const [type, setType] = useState<EntryType>('expense');
   const rows = useLiveCategories().filter((c) => c.type === type);
@@ -39,7 +41,7 @@ export default function CategoriesScreen() {
         items={rows}
         keyOf={(c) => c.id}
         groupStyle={styles.group}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={{ paddingBottom: space + FAB_SPACE }}
         onReorder={(from, to) => reorderCategories(db, type, from, to)}
         renderItem={(c, index, handle) => (
           <ManageRow
@@ -59,9 +61,9 @@ export default function CategoriesScreen() {
           </Group>
         }
       />
-      <AddFab label={t('manage.new')} bottom={28} onPress={editor.add} />
+      <AddFab label={t('manage.new')} onPress={editor.add} />
       {editor.dialogs}
-      <Snackbar visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
+      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
         {t('manage.restored', { count: restored ?? 0 })}
       </Snackbar>
     </View>
@@ -72,5 +74,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   seg: { marginHorizontal: 16, marginTop: 4, marginBottom: 8 },
   group: { marginTop: 4 },
-  list: { paddingBottom: 110 },
 });

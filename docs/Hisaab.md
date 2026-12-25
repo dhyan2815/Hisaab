@@ -162,6 +162,7 @@ Decisions made in the visual mockup session:
 | Home  Calendar  Add Reports Settings |
 +-------------------------------+
 ```
+The bar is a solid pill floating above the page, on every page (#102). Add is a round button in the center; on a day's page it fills in that date. Scrolling down shrinks the bar to its icons, without labels. Scrolling up, reaching the top or changing tab brings it back, and so does a page that becomes too short to scroll. On Search it stays full, because the totals sit right above it. Page titles stay flat.
 
 ### 4.2 Screens (14)
 

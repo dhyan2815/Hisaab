@@ -15,20 +15,22 @@ import { depth } from '../ui/depth';
 import { FitText } from '../ui/FitText';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
+import { CUT } from '../ui/pocketShape';
 import { usePressScale } from '../ui/usePressScale';
-import { TrendLine } from './charts/TrendLine';
+import { BalancePocket } from './BalancePocket';
 
 /** How far each layer tucks under the next one. */
 const OVERLAP = 20;
+/** The last card reaches this much further under the pocket, so it also fills the pocket's cut corners. */
+const TAIL = CUT;
 const ICON = { cash: 'cash', online: 'bank' } as const;
 
 /**
- * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total, on a line of its own like
- * theirs, with the last 30 days (`trend`, oldest first) drawn below it. Tapping a card slides
+ * Home's balance: Cash and Online as two cards tucked into the pocket that shows the total, on a line like theirs. Tapping a card slides
  * it up to show its all-time In and Out. Each card opens on its own and touches nothing else on the page: the
  * All / Cash / Online tabs are separate. `pots` null (tracking off) shows the pocket alone.
  */
-export const WalletCard = memo(function WalletCard({ balance, trend, pots }: { balance: number; trend: number[]; pots: PotBalances | null }) {
+export const WalletCard = memo(function WalletCard({ balance, pots }: { balance: number; pots: PotBalances | null }) {
   const { t } = useTranslation();
   const theme = useT();
   const { dark, font } = theme;
@@ -36,16 +38,14 @@ export const WalletCard = memo(function WalletCard({ balance, trend, pots }: { b
   const [open, setOpen] = useState<Record<Pot, boolean>>({ cash: false, online: false });
   // Stable, so opening one card doesn't re-render the other (PotCard is memoized).
   const toggle = useCallback((p: Pot) => { haptic('selection'); setOpen((o) => ({ ...o, [p]: !o[p] })); }, []);
-  const shadow = depth(dark);
   return (
     <View>
       {pots && (['online', 'cash'] as const).map((p, i) => (
-        <PotCard key={p} pot={p} tucked={i > 0} open={open[p]} onToggle={toggle} balance={pots[p]} inRupees={pots.in[p]} outRupees={pots.out[p]} />
+        <PotCard key={p} pot={p} tucked={i > 0} tail={i > 0 ? TAIL : 0} open={open[p]} onToggle={toggle} balance={pots[p]} inRupees={pots.in[p]} outRupees={pots.out[p]} />
       ))}
       <ThemeProvider theme={hero}>
-        <View style={[styles.pocket, pots && styles.tucked, { boxShadow: pots ? `${shadow.layer}, ${shadow.wallet}` : shadow.wallet }]}>
-          <View style={styles.pocketIn}>
-            <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, hero.colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={StyleSheet.absoluteFill} />
+        <View style={pots && styles.behind}>
+          <BalancePocket balance={balance} cut={!!pots} dark={dark} ground={hero.colors.ground}>
             <View style={styles.totalLine}>
               {/* Same size and gap as the cards' icons, so the three names line up. */}
               <MaterialCommunityIcons name="wallet" size={19} color={hero.colors.ink} />
@@ -55,16 +55,15 @@ export const WalletCard = memo(function WalletCard({ balance, trend, pots }: { b
                 <AnimatedAmount rupees={balance} prefix={balance < 0 ? '−' : ''} style={styles.total} />
               </View>
             </View>
-            <TrendLine values={trend} negative={balance < 0} />
-          </View>
+          </BalancePocket>
         </View>
       </ThemeProvider>
     </View>
   );
 });
 
-const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, inRupees, outRupees }: {
-  pot: Pot; tucked: boolean; open: boolean; onToggle: (p: Pot) => void; balance: number; inRupees: number; outRupees: number;
+const PotCard = memo(function PotCard({ pot, tucked, tail, open, onToggle, balance, inRupees, outRupees }: {
+  pot: Pot; tucked: boolean; tail: number; open: boolean; onToggle: (p: Pot) => void; balance: number; inRupees: number; outRupees: number;
 }) {
   const { t } = useTranslation();
   const { font, dark } = useT();
@@ -73,8 +72,8 @@ const PotCard = memo(function PotCard({ pot, tucked, open, onToggle, balance, in
   const press = usePressScale();
   // Heights follow the system font size, so a bigger font never pushes the strip under the next layer.
   const head = 14 + 32 * fontScale;
-  const rest = head + OVERLAP;
-  const up = 50 + 58 * fontScale;
+  const rest = head + OVERLAP + tail;
+  const up = 50 + 58 * fontScale + tail;
   const p = useSharedValue(open ? 1 : 0);
   useEffect(() => {
     p.value = reduce ? Number(open) : withTiming(Number(open), { duration: MOTION.slow, easing: EASE });
@@ -144,10 +143,8 @@ const styles = StyleSheet.create({
   halfName: { color: WALLET.ink, opacity: 0.78, fontSize: 13 },
   halfAmount: { flexShrink: 1, fontSize: 14, fontVariant: ['tabular-nums'] },
   rule: { width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(10,13,46,0.2)' },
-  pocket: { borderRadius: RADIUS.card },
-  pocketIn: { minHeight: 106, borderRadius: RADIUS.card, overflow: 'hidden' },
-  // 54 + the line's 52 = the card's 106 dp; a bigger system font grows this row and moves the line down.
-  totalLine: { minHeight: 54, paddingTop: 4, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  behind: { marginTop: -OVERLAP - TAIL },
+  totalLine: { flex: 1, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
   totalBox: { marginLeft: 8 },
   totalName: { flexShrink: 0, fontSize: 16 },
   total: { fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },

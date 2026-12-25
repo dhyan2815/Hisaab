@@ -19,7 +19,7 @@ import { presetName } from '../../src/i18n';
 import { RADIUS } from '../../src/theme/tokens';
 import { GroupRow, MemberRow, useExpanded } from '../../src/components/GroupRow';
 import type { Entry, EntryType } from '../../src/db/schema';
-import { balanceOn as isBalanceOn, balanceTrend, computeBalance, computePotBalances, potOpenings, TREND_DAYS } from '../../src/domain/balance';
+import { balanceOn as isBalanceOn, computeBalance, computePotBalances, potOpenings } from '../../src/domain/balance';
 import { applyPot } from '../../src/domain/pots';
 import type { PotChoice } from '../../src/components/PotFilter';
 import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
@@ -30,13 +30,13 @@ import { cardFilter, dayRows, groupRows, rowKey, type ListRow } from '../../src/
 import { dayLong, dayShort } from '../../src/i18n';
 import { addDays, istMonthRange } from '../../src/lib/dates';
 import {
-  NO_ENTRIES, useById, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveDaySums, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
+  NO_ENTRIES, useById, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
   useLiveSums, usePagedEntries,
 } from '../../src/state/DbProvider';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
-import { AddFab } from '../../src/ui/AddFab';
+import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
 import { HeaderTitle } from '../../src/ui/header';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
@@ -110,7 +110,6 @@ export default function HomeScreen() {
   const pots = useMemo(() => potOpenings(settings), [settings]);
   // Added up by SQLite; off → a filter that matches nothing.
   const sums = useLiveSums(balanceOn ? {} : NO_ENTRIES);
-  const daySums = useLiveDaySums(balanceOn ? { from: addDays(today, 1 - TREND_DAYS) } : NO_ENTRIES);
   const potBalances = useMemo(
     () => (pots ? computePotBalances(pots, allModes, sums) : null),
     [pots, allModes, sums],
@@ -119,7 +118,6 @@ export default function HomeScreen() {
     () => (potBalances ? potBalances.total : balanceOn ? computeBalance(settings.openingBalanceRupees, sums) : 0),
     [potBalances, balanceOn, settings.openingBalanceRupees, sums],
   );
-  const trend = useMemo(() => balanceTrend(balance, daySums, today), [balance, daySums, today]);
   const budgets = useLiveBudgets();
   const overall = budgets.find((b) => b.categoryId === null);
   const month = istMonthRange(today.slice(0, 7));
@@ -150,6 +148,8 @@ export default function HomeScreen() {
     settled.current = true;
   }, [pot, todayType, filter, rise]);
   const tabs = useFloatingTabs();
+  const barScroll = useBarScroll(tabs.onScroll);
+  const space = useTabBarSpace();
 
   const [expanded, toggle] = useExpanded();
   const rows = useMemo<Row[]>(() => groupRows(dayRows(recent), expanded), [recent, expanded]);
@@ -205,7 +205,7 @@ export default function HomeScreen() {
 
   const header = (
     <View style={styles.header}>
-      {balanceOn && <Rise><WalletCard balance={balance} trend={trend} pots={potBalances} /></Rise>}
+      {balanceOn && <Rise><WalletCard balance={balance} pots={potBalances} /></Rise>}
       {!!settings.potsEnabled && (
         <View onLayout={tabs.onLayout} style={balanceOn ? styles.tabsUnderWallet : undefined}>
           <PotTabs value={potChoice} onChange={setPotChoice} />
@@ -253,9 +253,8 @@ export default function HomeScreen() {
           getItemType={(r) => r.kind}
           // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
           maintainVisibleContentPosition={{ disabled: true }}
-          onScroll={tabs.onScroll}
-          scrollEventThrottle={16}
-          contentContainerStyle={styles.listPad}
+          {...barScroll}
+          contentContainerStyle={{ paddingBottom: space }}
           ListHeaderComponent={header}
           ListFooterComponent={recent.length >= PAGE ? (
             <View style={styles.footer}>
@@ -280,7 +279,6 @@ export default function HomeScreen() {
         />
       )}
       {!!settings.potsEnabled && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={setPotChoice} />}
-      <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
       <FilterSheet ref={filterSheet} filter={filter} onApply={applyFilter} categoriesOnly />
     </View>
   );
@@ -297,7 +295,6 @@ const styles = StyleSheet.create({
   chip: { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: RADIUS.chip, borderWidth: 1, justifyContent: 'center' },
   chipIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
-  listPad: { paddingBottom: 96 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
   toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   toTopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
