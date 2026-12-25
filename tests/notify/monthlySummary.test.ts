@@ -28,7 +28,7 @@ test('schedules this month for the 1st of the next at 09:00 IST, without amounts
   await rescheduleMonthlySummary(db, new Date('2026-11-28T08:00:00Z'), s);
   expect(s.cancel).toHaveBeenCalledWith('monthly-summary:2026-11');
   expect(s.schedule.mock.calls).toEqual([
-    ['monthly-summary:2026-11', 'November summary', "Your month's totals are ready.", new Date('2026-12-01T03:30:00.000Z')],
+    ['monthly-summary:2026-11', 'November summary', 'Your whole month, in one glance.', new Date('2026-12-01T03:30:00.000Z')],
   ]);
 });
 

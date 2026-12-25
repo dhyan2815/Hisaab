@@ -116,7 +116,7 @@ All for a selectable month (default: current month):
 ### 3.8 Notifications (all local, on-device)
 - **Nudges (#41):** 3 a day at random times, one in each third of 09:00–21:00 IST. The first two carry data-driven messages (low balance, overspending, milestones; "no expense logged" only fills a data slot nothing else took), the third is always general. Always on; there is no in-app switch. Budget alerts and the monthly summary are outside this cap, and an alert saved outside 09:00–21:00 IST is held until 09:00. They may show amounts, except the "you saved money last month" nudge on the 1st, which never does (#103). The API serves 30 lines per category in English and Gujarati; the phone caches them and schedules 7 days ahead. Details: `docs/superpowers/specs/2026-12-08-behavioral-nudges-design.md`.
 - **Budget alerts:** see 3.5.
-- **Monthly summary:** on the 1st at 9:00 AM IST: "November summary" / "Your month's totals are ready." No amounts and no category, because a locked phone can show the text to anyone (#103). Always on; there is no in-app switch. A month with no entries sends nothing. Tapping it opens Reports on that month. **(my call: time)**
+- **Monthly summary:** on the 1st at 9:00 AM IST: "November summary" / "Your whole month, in one glance." No amounts and no category, because a locked phone can show the text to anyone (#103). Always on; there is no in-app switch. A month with no entries sends nothing. Tapping it opens Reports on that month. **(my call: time)**
   - Implementation note: the phone checks again **every time an entry is saved/edited/deleted and after every sync**, so the notification is there only when the month has entries.
 
 ### 3.9 Android home-screen widget

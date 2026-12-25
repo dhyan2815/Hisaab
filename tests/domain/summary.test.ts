@@ -2,8 +2,8 @@ import { buildMonthlySummary, nextSummaryTrigger, summaryTriggerFor } from '../.
 import i18n from '../../src/i18n';
 
 test('summary text, exactly: no amounts and no category (#103)', () => {
-  expect(buildMonthlySummary('2026-12', i18n.getFixedT('en'))).toEqual({ title: 'December summary', body: "Your month's totals are ready." });
-  expect(buildMonthlySummary('2026-12', i18n.getFixedT('gu'))).toEqual({ title: 'ડિસેમ્બર સારાંશ', body: 'ખર્ચ અને આવકનો હિસાબ તૈયાર છે.' });
+  expect(buildMonthlySummary('2026-12', i18n.getFixedT('en'))).toEqual({ title: 'December summary', body: 'Your whole month, in one glance.' });
+  expect(buildMonthlySummary('2026-12', i18n.getFixedT('gu'))).toEqual({ title: 'ડિસેમ્બર સારાંશ', body: 'આખા મહિનાનો હિસાબ, એક નજરમાં.' });
 });
 
 test('nextSummaryTrigger = 1st of next IST month, 09:00 IST', () => {
