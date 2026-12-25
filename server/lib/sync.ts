@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export type Query = { sql: string; params?: unknown[] };
 /** Runs the queries in ONE transaction, returning each query's rows. */
@@ -145,6 +145,20 @@ export async function pullAll(tx: Tx, uid: string, since: { get(table: string): 
   const tables = Object.keys(COLUMNS);
   const results = await run(tx, uid, tables.map((t) => pullQuery(uid, t, since.get(t))));
   return Object.fromEntries(tables.map((t, i) => [t, page(results[i], since.get(t))]));
+}
+
+/**
+ * Cancels the caller's token: its hash becomes that of a random value nobody holds, until the next Google sign-in
+ * stores a new one. Matching the hash again keeps a late sign-out from ending a sign-in made since. Only for accounts
+ * linked to Google: nobody could get back into the others.
+ */
+export async function signOut(tx: Tx, uid: string, header: string | null): Promise<void> {
+  const id = parseBearer(header);
+  if (!id) return;
+  await run(tx, uid, [{
+    sql: 'update app_users set token_hash = $3 where id = $1 and token_hash = $2 and google_sub is not null',
+    params: [uid, sha256(id.token), sha256(randomBytes(32).toString('hex'))],
+  }]);
 }
 
 /** Deletes the caller; their rows go with it (on delete cascade). Only sha256(id) stays, so the id can't come back. */

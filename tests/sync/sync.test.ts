@@ -12,6 +12,7 @@ import { presetId } from '../../src/lib/ids';
 import {
   hasUnsyncedChanges, isFirstPull, makeRunner, PURGE_AFTER_MS, SYNCED_TABLES, syncOnce, type Remote, type SyncedTable,
 } from '../../src/sync/sync';
+import { httpRemote } from '../../src/sync/remote';
 import { createTestDb } from '../db/testDb';
 
 const U = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -267,6 +268,18 @@ describe('profile (#16)', () => {
     saveProfile(db, U, { name: 'Asha P' });
     await syncOnce(db, remote);
     expect(getProfile(db, U)!.dirty).toBe(1);
+  });
+
+  it('a rate-limited push (429) fails the sync, keeps the row unsynced and sends it next time (#101)', async () => {
+    const db = device();
+    const e = createEntry(db, U, input);
+    const limited = (async () => new Response('', { status: 429 })) as unknown as typeof fetch;
+    await expect(syncOnce(db, httpRemote('https://api', { userId: U, token: 'f'.repeat(64) }, limited))).rejects.toThrow('429');
+    expect(dirtyOf(db, e.id)).toBe(1);
+    const r = fakeRemote();
+    await syncOnce(db, r);
+    expect(r.tables.get('entries')!.has(e.id)).toBe(true);
+    expect(dirtyOf(db, e.id)).toBe(0);
   });
 
   it('a failed profile push leaves it dirty and fails the sync', async () => {

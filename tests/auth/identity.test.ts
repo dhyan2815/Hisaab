@@ -1,4 +1,4 @@
-import { authHeader, loadIdentity, resetIdentity, type KeyStore } from '../../src/auth/identity';
+import { authHeader, loadIdentity, resetIdentity, signOutIdentity, type KeyStore } from '../../src/auth/identity';
 
 const memStore = (): KeyStore & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -42,4 +42,15 @@ describe('identity', () => {
   it('formats the bearer header the server expects', () => {
     expect(authHeader({ userId: 'u', token: 't' })).toBe('Bearer u.t');
   });
+});
+
+test('signOutIdentity: a fresh identity that remembers why, until the next sign-in', async () => {
+  const store = memStore();
+  const before = await loadIdentity(store);
+  await signOutIdentity(store);
+  const after = await loadIdentity(store);
+  expect(after.userId).not.toBe(before.userId);
+  expect(after.token).not.toBe(before.token);
+  expect(after).toMatchObject({ signedOutElsewhere: true });
+  expect(after.linked).toBeUndefined();
 });

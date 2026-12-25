@@ -40,6 +40,7 @@ try {
   check((await patch(A, { phone: '12345' })).status === 400, 'bad phone → 400');
   const g = await fetch(base + '/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: 'x.y.z' }) });
   check(g.status === 401, 'forged Google ID token → 401 (needs GOOGLE_WEB_CLIENT_ID set, else 500)');
+  check((await call(B, '/api/signout', { method: 'POST' })).status === 200 && (await all(B)) === 0, 'sign out answers, and leaves an identity without Google alone');
   check((await call(A, '/api/account', { method: 'DELETE' })).status === 200, 'A deletes its account');
   check((await call(A, '/api/pull?table=entries')).status === 401, "A's account is gone and its id can't come back");
   check((await call(A, '/api/account', { method: 'DELETE' })).status === 200, 'deleting again still succeeds');

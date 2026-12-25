@@ -1,4 +1,4 @@
-import { deleteRemoteAccount, httpRemote, PULL_PAGE } from '../../src/sync/remote';
+import { cancelRemoteToken, deleteRemoteAccount, httpRemote, PULL_PAGE, SignedOut } from '../../src/sync/remote';
 import { SYNCED_TABLES, type SyncedTable } from '../../src/sync/sync';
 
 const id = { userId: 'u1', token: 'f'.repeat(64) };
@@ -49,12 +49,45 @@ test('deleteRemoteAccount sends an authorized DELETE and throws unless the serve
   await expect(deleteRemoteAccount('https://api', id, fail)).rejects.toThrow('500');
 });
 
+test('cancelRemoteToken sends an authorized POST and throws unless the server confirms', async () => {
+  const f = fakeFetch([]);
+  await cancelRemoteToken('https://api', id, f.fn);
+  expect(f.calls[0].url).toBe('https://api/api/signout');
+  expect(f.calls[0].init.method).toBe('POST');
+  expect((f.calls[0].init.headers as Record<string, string>).authorization).toBe(`Bearer u1.${id.token}`);
+  const old = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
+  await expect(cancelRemoteToken('https://api', id, old)).rejects.toThrow('404');
+});
+
 test('pushProfile PATCHes /api/profile with the bearer header', async () => {
   const f = fakeFetch([]);
   await httpRemote('https://api', id, f.fn).pushProfile!({ name: 'Asha', phone: null });
   expect(f.calls[0].url).toBe('https://api/api/profile');
   expect(f.calls[0].init.method).toBe('PATCH');
   expect(JSON.parse(f.calls[0].init.body as string)).toEqual({ name: 'Asha', phone: null });
+});
+
+describe('SignedOut', () => {
+  const answer = (status: number, body: string) => (async () => new Response(body, { status })) as unknown as typeof fetch;
+  const push = (f: typeof fetch) => httpRemote('https://api', id, f).push('entries', [{ id: 'x' }]);
+
+  test("our API's own 401 means this phone was signed out", async () => {
+    const f = answer(401, '{"error":"unauthorized"}');
+    await expect(push(f)).rejects.toBeInstanceOf(SignedOut);
+    await expect(deleteRemoteAccount('https://api', id, f)).rejects.toBeInstanceOf(SignedOut);
+  });
+
+  // The phone may wipe itself on SignedOut, so nothing else may look like it.
+  test.each([
+    ['a 401 from something in front of the API', 401, '<html>Authentication Required</html>'],
+    ['another JSON 401', 401, '{"error":"x"}'],
+    ['a rate limit', 429, '{"error":"unauthorized"}'],
+    ['a server error', 500, '{"error":"server error"}'],
+  ])('%s does not', async (_, status, body) => {
+    const e = await push(answer(status, body)).catch((x) => x);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).not.toBeInstanceOf(SignedOut);
+  });
 });
 
 describe('pullAll', () => {
