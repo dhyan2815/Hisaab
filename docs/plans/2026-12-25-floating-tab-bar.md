@@ -23,13 +23,13 @@
 5. Largest amount and large system font in the pocket: the amount is never cut.
 
 ### Task 1: when the bar is small
-**Files:** create `src/ui/tabBar.ts`, `tests/ui/tabBar.test.ts`.
+**Files:** create `src/ui/barScroll.ts`, `tests/ui/barScroll.test.ts`.
 **Produces:** `BAR`, `nextBar(bar, y, max)`, `barStore`, `useBarScroll(also?)`, `useTabBarSpace()`, `addDate(path)`.
 - [ ] Tests: 10 dp down shrinks, 10 dp up or the top restores, pages under 140 dp never shrink, first event after a reset only sets the baseline, a bounce past the end is ignored, `addDate`.
 - [ ] Implement, run, commit.
 
 ### Task 2: the bar
-**Files:** create `src/ui/TabBar.tsx`, `tests/ui/tabBarView.test.tsx`; modify `app/(tabs)/_layout.tsx`, `src/ui/TabPill.tsx`, `src/ui/AddFab.tsx`, every page in `app/(tabs)/`, `src/components/UndoSnackbar.tsx`, `src/components/DragList.tsx`.
+**Files:** create `src/ui/TabBar.tsx`, `tests/ui/tabBar.test.tsx`; modify `app/(tabs)/_layout.tsx`, `src/ui/TabPill.tsx`, `src/ui/AddFab.tsx`, every page in `app/(tabs)/`, `src/components/UndoSnackbar.tsx`, `src/components/DragList.tsx`.
 **Consumes:** Task 1.
 - [ ] Tests: four tabs and Add in order with their selected state; the owner tab on a sub-page; a press moves to the tab; Add passes the day's date; hidden with the keyboard open.
 - [ ] Implement: 66 / 52 dp, 264 dp wide when small, Add 52 / 42 dp, labels fade, icons move once.

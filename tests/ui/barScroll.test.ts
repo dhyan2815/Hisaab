@@ -1,4 +1,4 @@
-import { addDate, barStore, FULL, nextBar, type Bar } from '../../src/ui/tabBar';
+import { addDate, barStore, FULL, nextBar, type Bar } from '../../src/ui/barScroll';
 
 jest.mock('../../src/ui/useBottomInset', () => ({ useBottomInset: () => 0 }));
 

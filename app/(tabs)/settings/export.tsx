@@ -21,6 +21,7 @@ import { formatINR } from '../../../src/lib/money';
 import { useDb, useLiveEntries, useLiveSettings } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
+import { useBarScroll, useTabBarSpace } from '../../../src/ui/barScroll';
 import { FitText } from '../../../src/ui/FitText';
 import { IconTile } from '../../../src/ui/Group';
 import { Pill } from '../../../src/ui/Pill';
@@ -32,6 +33,8 @@ const label = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
 export default function ExportScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const onScroll = useBarScroll();
+  const space = useTabBarSpace();
   const { db } = useDb();
   const { language, potsEnabled } = useLiveSettings();
   // Running periods end today, not on their last calendar day.
@@ -113,7 +116,7 @@ export default function ExportScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[styles.body, { paddingBottom: space }]}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
           <View style={styles.chips}>
             {(['month', 'last', 'year', 'custom'] as const).map((q) => (
@@ -151,7 +154,7 @@ export default function ExportScreen() {
       </ScrollView>
       <ExportSheet ref={sheet} entries={inRange} categories={allCategories} actionLabel={t(`export.${format}`)} onExport={(s) => void run(s)} />
       <ExportReadyDialog file={ready} onDismiss={() => setReady(null)} />
-      <Snackbar visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
+      <Snackbar wrapperStyle={{ bottom: space }} visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
     </View>
   );
 }

@@ -20,6 +20,6 @@ export function TabPill({ on, color, children }: { on: boolean; color: string; c
 }
 
 const styles = StyleSheet.create({
-  box: { width: 58, height: 32, alignItems: 'center', justifyContent: 'center' },
-  pill: { borderRadius: 16 },
+  box: { width: 46, height: 28, alignItems: 'center', justifyContent: 'center' },
+  pill: { borderRadius: 14 },
 });

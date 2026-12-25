@@ -23,6 +23,7 @@ import { useBalanceAt } from '../../src/state/useBalanceAt';
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
+import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
 import { Section } from '../../src/ui/Section';
 import { Shift, useMove } from '../../src/ui/Shift';
@@ -55,6 +56,8 @@ export default function ReportsScreen() {
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
   const tabs = useFloatingTabs();
+  const onScroll = useBarScroll(tabs.onScroll);
+  const space = useTabBarSpace();
   const raised = { boxShadow: depth(dark).rest };
 
   const { spending, income, budgetRows, total } = useMemo(() => {
@@ -92,7 +95,7 @@ export default function ReportsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Tabs.Screen options={options} />
       {skeleton ? <Skeleton rows={5} /> : (
-        <ScrollView onScroll={tabs.onScroll} scrollEventThrottle={16} contentContainerStyle={styles.body}>
+        <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: space }}>
           <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
           {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
           <Rise>
@@ -131,7 +134,6 @@ export default function ReportsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingBottom: 24 },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
   gap18: { gap: 18 },
 });

@@ -36,7 +36,7 @@ import {
 import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton, useSync } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
-import { AddFab } from '../../src/ui/AddFab';
+import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
 import { HeaderTitle } from '../../src/ui/header';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
@@ -150,6 +150,8 @@ export default function HomeScreen() {
     settled.current = true;
   }, [pot, todayType, filter, rise]);
   const tabs = useFloatingTabs();
+  const onScroll = useBarScroll(tabs.onScroll);
+  const space = useTabBarSpace();
 
   const [expanded, toggle] = useExpanded();
   const rows = useMemo<Row[]>(() => groupRows(dayRows(recent), expanded), [recent, expanded]);
@@ -253,9 +255,9 @@ export default function HomeScreen() {
           getItemType={(r) => r.kind}
           // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
           maintainVisibleContentPosition={{ disabled: true }}
-          onScroll={tabs.onScroll}
+          onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={styles.listPad}
+          contentContainerStyle={{ paddingBottom: space }}
           ListHeaderComponent={header}
           ListFooterComponent={recent.length >= PAGE ? (
             <View style={styles.footer}>
@@ -280,7 +282,6 @@ export default function HomeScreen() {
         />
       )}
       {!!settings.potsEnabled && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={setPotChoice} />}
-      <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
       <FilterSheet ref={filterSheet} filter={filter} onApply={applyFilter} categoriesOnly />
     </View>
   );
@@ -297,7 +298,6 @@ const styles = StyleSheet.create({
   chip: { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: RADIUS.chip, borderWidth: 1, justifyContent: 'center' },
   chipIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   banner: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
-  listPad: { paddingBottom: 96 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
   toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   toTopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

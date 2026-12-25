@@ -11,15 +11,15 @@ import { GroupRow, MemberRow, useExpanded } from '../../../src/components/GroupR
 import { dayRows, groupRows, rowKey } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
-import { formatISTDate, istDateTime, toISTHourMinute, weekdayKey } from '../../../src/lib/dates';
+import { formatISTDate, istDateTime, weekdayKey } from '../../../src/lib/dates';
 import {
   useById, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
 } from '../../../src/state/DbProvider';
 import { useBalanceAt } from '../../../src/state/useBalanceAt';
 import { useT } from '../../../src/theme/theme';
 import { RADIUS } from '../../../src/theme/tokens';
-import { AddFab } from '../../../src/ui/AddFab';
 import { AnimatedAmount } from '../../../src/ui/AnimatedAmount';
+import { useBarScroll, useTabBarSpace } from '../../../src/ui/barScroll';
 import { MOTION, useMotion } from '../../../src/ui/motion';
 import { HeaderTitle } from '../../../src/ui/header';
 import { LedgerEmpty } from '../../../src/ui/LedgerEmpty';
@@ -34,6 +34,8 @@ export default function DayScreen() {
   const theme = useT();
   const { colors, font } = theme;
   const { openAddSheet } = useAddSheet();
+  const onScroll = useBarScroll();
+  const space = useTabBarSpace();
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
   // Including deleted: old entries keep their category's name and icon (#19).
   const cats = useById(useLiveCategoriesWithDeleted());
@@ -74,7 +76,9 @@ export default function DayScreen() {
         data={items}
         keyExtractor={rowKey}
         getItemType={(r) => r.kind}
-        contentContainerStyle={styles.listPad}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: space }}
         ListHeaderComponent={
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
             {/* No date tile: the date is already the header title. */}
@@ -106,15 +110,12 @@ export default function DayScreen() {
           <EntryRow entry={item.entry} category={cats.get(item.entry.categoryId)} mode={modes.get(item.entry.paymentModeId)} onPress={onPress} />
         ) : null)}
       />
-      {/* Pre-fills this date with the current IST time. */}
-      <AddFab label={t('tabs.add')} bottom={24} onPress={() => openAddSheet({ occurredAt: istDateTime(date, toISTHourMinute(new Date())) })} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  listPad: { paddingBottom: 104 },
   card: { marginHorizontal: 16, marginTop: 4, marginBottom: 10, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: RADIUS.card, borderWidth: 1 },
   total: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, gap: 6 },
   right: { alignItems: 'flex-end' },

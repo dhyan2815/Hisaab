@@ -29,7 +29,7 @@ import { useISTToday } from '../../src/state/useISTToday';
 import { useShowSkeleton } from '../../src/sync/useSync';
 import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
-import { AddFab } from '../../src/ui/AddFab';
+import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
 import { FitText } from '../../src/ui/FitText';
 import { haptic } from '../../src/ui/haptics';
@@ -90,6 +90,8 @@ export default function CalendarScreen() {
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
   const tabs = useFloatingTabs();
+  const onScroll = useBarScroll(tabs.onScroll);
+  const space = useTabBarSpace();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
     const prefix = date === today ? t('home.today') : date === addDays(today, -1) ? t('home.yesterday') : null;
@@ -158,9 +160,9 @@ export default function CalendarScreen() {
           getItemType={(r) => r.kind}
           // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
           maintainVisibleContentPosition={{ disabled: true }}
-          onScroll={tabs.onScroll}
+          onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={styles.body}
+          contentContainerStyle={{ paddingBottom: space }}
           ListHeaderComponent={<Rise>{header}</Rise>}
           ListFooterComponent={entries.length >= PAGE ? (
             <View style={styles.footer}>
@@ -185,7 +187,6 @@ export default function CalendarScreen() {
         />
       )}
       {potsOn && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={changePot} />}
-      <AddFab label={t('tabs.add')} onPress={() => openAddSheet()} />
     </View>
   );
 }
@@ -230,7 +231,6 @@ const DayCell = memo(function DayCell({ date, inRupees, outRupees, maxOut, isTod
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingBottom: 96 },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
   gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 14, borderRadius: RADIUS.card, borderWidth: 1 },
   week: { flexDirection: 'row' },

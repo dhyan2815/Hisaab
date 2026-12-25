@@ -25,6 +25,7 @@ import {
 import { askSignIn, syncNow, useSync } from '../../src/sync/useSync';
 import { useT, type ThemePref } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
+import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { Group, Row } from '../../src/ui/Group';
 import { Segmented } from '../../src/ui/Segmented';
 import { Rise } from '../../src/ui/Rise';
@@ -37,6 +38,8 @@ export default function SettingsScreen() {
   const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   const { db, userId } = useDb();
   const s = useLiveSettings();
+  const onScroll = useBarScroll();
+  const space = useTabBarSpace();
   const cats = useLiveCategories();
   const modes = useLivePaymentModes();
   const budgets = useLiveBudgets();
@@ -89,7 +92,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: space }}>
         <Rise>
           <Group title={t('settings.balance')}>
             <Row
@@ -191,7 +194,7 @@ export default function SettingsScreen() {
           </Dialog>
         </Portal>
       </ScrollView>
-      <Snackbar visible={!!saved} onDismiss={() => setSaved('')} duration={3000}>{saved}</Snackbar>
+      <Snackbar wrapperStyle={{ bottom: space }} visible={!!saved} onDismiss={() => setSaved('')} duration={3000}>{saved}</Snackbar>
     </View>
   );
 }
@@ -218,7 +221,6 @@ function BackupStatus() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingBottom: 32 },
   pad: { paddingHorizontal: 12, paddingVertical: 10 },
   version: { textAlign: 'center', fontSize: 12, marginTop: 24 },
   dialog: { borderRadius: RADIUS.card, borderWidth: 1 },
