@@ -27,6 +27,9 @@ export function formatISTTime(d: Date): string {
 /** IST wall-clock date + "HH:mm" → absolute instant. */
 export const istDateTime = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00+05:30`);
 
+/** A real YYYY-MM, for months that come from outside (a link, a notification). */
+export const isMonth = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+
 export function istMonthRange(month: string): { startDate: string; endDate: string } {
   const [y, m] = month.split('-').map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();

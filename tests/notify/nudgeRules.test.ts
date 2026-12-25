@@ -85,10 +85,10 @@ test('milestone: logging streak of 3', () => {
   expect(get('2026-12-09', 'milestone')).toEqual({ category: 'milestone', values: { days: 3 }, key: 'streak:3:2026-12-07' });
 });
 
-test('milestone: month closed with savings, on the 1st only', () => {
+test('milestone: month closed with savings, on the 1st only, without the amount (#103)', () => {
   add('2026-11-10', 5000, 'income');
   add('2026-11-11', 3800);
-  expect(get('2026-12-01', 'milestone')).toEqual({ category: 'milestone', values: { amount: '₹1,200' }, key: 'month:2026-11' });
+  expect(get('2026-12-01', 'milestone')).toEqual({ category: 'milestone', values: {}, key: 'month:2026-11' });
   expect(get('2026-12-02', 'milestone')).toBeUndefined();
 });
 

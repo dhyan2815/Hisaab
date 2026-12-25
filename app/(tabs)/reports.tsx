@@ -1,5 +1,5 @@
-import { router, Tabs } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router, Tabs, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
@@ -15,7 +15,7 @@ import { filterToParams } from '../../src/domain/filterParams';
 import { applyPot, modeIdsForPot } from '../../src/domain/pots';
 import { categoryBreakdown, filterTotal } from '../../src/domain/reports';
 import { presetName } from '../../src/i18n';
-import { istMonthRange } from '../../src/lib/dates';
+import { isMonth, istMonthRange } from '../../src/lib/dates';
 import {
   byId, useLiveBudgets, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
@@ -34,7 +34,11 @@ export default function ReportsScreen() {
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const today = useISTToday();
-  const [month, setMonth] = useState(() => today.slice(0, 7));
+  // The monthly summary notification opens its own month (#103); the tab bar passes none and keeps the current one.
+  const { month: param } = useLocalSearchParams<{ month?: string }>();
+  const asked = param && isMonth(param) ? param : null;
+  const [month, setMonth] = useState(() => asked ?? today.slice(0, 7));
+  useEffect(() => { if (asked) setMonth(asked); }, [asked]);
   const potsOn = !!useLiveSettings().potsEnabled;
   const [potChoice, setPotChoice] = useState<PotChoice>('all');
   const pot = potsOn ? potChoice : 'all';

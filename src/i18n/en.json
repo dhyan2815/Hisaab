@@ -229,11 +229,8 @@
     "trackBalance": "Track balance",
     "editBalance": "Starting amount",
     "balanceFrom": "{{amount}} · set on {{date}}",
-    "notifications": "Notifications",
-    "monthlySummary": "Monthly summary",
     "manage": "Manage",
     "trackBalanceHint": "Shown at the top of Home",
-    "monthlySummaryHint": "1st of every month, 9:00 AM IST",
     "catCount": "{{expense}} expense · {{income}} income",
     "modeCount": "{{count}} modes",
     "budgetOverallPlus": "Overall + {{count}} categories",
@@ -294,11 +291,7 @@
   },
   "summary": {
     "title": "{{month}} summary",
-    "bodySaved": "{{month}}: spent {{spent}}, earned {{earned}}, saved {{net}}.",
-    "bodyOverspent": "{{month}}: spent {{spent}}, earned {{earned}}, overspent {{net}}.",
-    "top": "Top: {{name}}",
-    "potSplit": "Cash {{cash}} · Online {{online}} spent",
-    "potClosing": "Closing: Cash {{cash}} · Online {{online}}"
+    "body": "Your month's totals are ready."
   },
   "sync": {
     "title": "Backup",

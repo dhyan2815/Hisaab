@@ -51,7 +51,8 @@ function findMilestone(db: AppDb, rows: DayRow[], dates: Set<string>, today: str
     const month = prevMonth(today.slice(0, 7));
     const { startDate, endDate } = istMonthRange(month);
     const saved = total(rows, 'income', startDate, endDate) - total(rows, 'expense', startDate, endDate);
-    if (saved > 0) return { values: { amount: formatINR(saved) }, key: `month:${month}` };
+    // No amount (#103): it would sit on the lock screen the same day as the amount-free monthly summary.
+    if (saved > 0) return { values: {}, key: `month:${month}` };
   }
   if (weekdayKey(today) === 'mon') {
     const monday = addDays(today, -7);

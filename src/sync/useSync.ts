@@ -25,9 +25,10 @@ const DEBOUNCE_MS = 2000;
 
 /**
  * Starts background sync: soon after launch, on foreground/background, on reconnect, and 2 s after writes.
- * Never blocks the UI; failures only change the status. Returns a stop function.
+ * Never blocks the UI; failures only change the status. `afterSync` runs after each attempt, also a failed one,
+ * which may have stored some rows. Returns a stop function.
  */
-export function startSync(db: AppDb, remote: Remote): () => void {
+export function startSync(db: AppDb, remote: Remote, afterSync?: () => Promise<void>): () => void {
   run = makeRunner(async () => {
     if ((await NetInfo.fetch()).isConnected === false) return set({ status: 'offline' });
     set({ status: 'syncing', firstPull: isFirstPull(db) });
@@ -38,6 +39,7 @@ export function startSync(db: AppDb, remote: Remote): () => void {
       console.warn('sync failed', e);
       set({ status: 'error', firstPull: false });
     }
+    await afterSync?.().catch((e) => console.warn('after-sync work failed', e));
   });
   // An empty device shows the skeleton until this lands; otherwise it can wait until the app has settled.
   if (isFirstPull(db)) void run();

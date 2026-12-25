@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, StyleSheet, ToastAndroid, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
+import { SummaryTap } from '../../src/components/SummaryTap';
 import { useNeedsOnboarding } from '../../src/state/DbProvider';
 import { useT } from '../../src/theme/theme';
 import { depth } from '../../src/ui/depth';
@@ -124,6 +125,7 @@ export default function TabLayout() {
   if (needsOnboarding) return <Redirect href="/onboarding" />;
 
   return (
+    <>
     <Tabs
       backBehavior="history"
       screenOptions={screenOptions}
@@ -141,6 +143,8 @@ export default function TabLayout() {
       <Tabs.Screen name="settings/export" options={options.export} />
       <Tabs.Screen name="settings/payment-modes" options={options.paymentModes} />
     </Tabs>
+    {Platform.OS !== 'web' && <SummaryTap />}
+    </>
   );
 }
 
