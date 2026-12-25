@@ -21,6 +21,8 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Smaller APK files: they hold the code for ARM phones only, not for x86 emulators.
 - Lighter backup: a sync fetches changes with one request instead of seven (`GET /api/changes`; deploy the server to turn it on, until then the app uses the old calls).
 - Saving an entry no longer schedules all 21 nudges again, only those whose text or time changed.
+- Monthly summary: a short notification with no amounts, so a locked phone doesn't show your money. Tapping it opens Reports on the finished month. It is always on now (the switch in Settings is gone), and a month with no entries sends nothing (#103).
+- The nudge about last month's savings, on the 1st, no longer shows the amount (#103).
 
 ### Fixed
 - Two phones: when you sign in with the same Google account on another phone, the first one now signs out by itself the next time it contacts the server. Changes it hadn't backed up are kept, and it asks you to sign in again to save them. Before, it looked signed in while every backup, Sign out and Delete all my data failed (#101).

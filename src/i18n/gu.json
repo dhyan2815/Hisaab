@@ -229,11 +229,8 @@
     "trackBalance": "બેલેન્સ ટ્રેક કરો",
     "editBalance": "શરૂઆતની રકમ",
     "balanceFrom": "{{amount}} · {{date}} એ સેટ કર્યું",
-    "notifications": "સૂચનાઓ",
-    "monthlySummary": "માસિક સારાંશ",
     "manage": "મેનેજ કરો",
     "trackBalanceHint": "હોમની ઉપર દેખાય છે",
-    "monthlySummaryHint": "દર મહિનાની 1 તારીખે, 9:00 AM IST",
     "catCount": "{{expense}} ખર્ચ · {{income}} આવક",
     "modeCount": "{{count}} રીતો",
     "budgetOverallPlus": "કુલ + {{count}} કેટેગરી",
@@ -294,11 +291,7 @@
   },
   "summary": {
     "title": "{{month}} સારાંશ",
-    "bodySaved": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, બચત {{net}}.",
-    "bodyOverspent": "{{month}}: ખર્ચ {{spent}}, આવક {{earned}}, વધારાનો ખર્ચ {{net}}.",
-    "top": "સૌથી વધુ: {{name}}",
-    "potSplit": "રોકડ {{cash}} · ઓનલાઇન {{online}} ખર્ચ",
-    "potClosing": "મહિનાના અંતે: રોકડ {{cash}} · ઓનલાઇન {{online}}"
+    "body": "આખા મહિનાનો હિસાબ, એક નજરમાં."
   },
   "sync": {
     "title": "બેકઅપ",

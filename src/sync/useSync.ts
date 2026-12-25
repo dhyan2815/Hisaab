@@ -29,9 +29,9 @@ const DEBOUNCE_MS = 2000;
 /**
  * Starts background sync: soon after launch, on foreground/background, on reconnect, and 2 s after writes.
  * Never blocks the UI; failures only change the status. `onSignedOut`: the server refused this phone's token.
- * Returns a stop function.
+ * `afterSync` runs after any other attempt, also a failed one, which may have stored some rows. Returns a stop function.
  */
-export function startSync(db: AppDb, remote: Remote, onSignedOut?: () => void): () => void {
+export function startSync(db: AppDb, remote: Remote, onSignedOut?: () => void, afterSync?: () => Promise<void>): () => void {
   let stopped = false;
   run = makeRunner(async () => {
     const { isConnected } = await NetInfo.fetch();
@@ -47,8 +47,9 @@ export function startSync(db: AppDb, remote: Remote, onSignedOut?: () => void): 
       if (stopped) return; // an old token's failure says nothing about the sign-in that replaced it
       const refused = !!onSignedOut && e instanceof SignedOut;
       set({ status: refused ? 'signedOut' : 'error', firstPull: false });
-      if (refused) onSignedOut();
+      if (refused) return onSignedOut(); // it may wipe this phone, so nothing else may touch the data or notifications
     }
+    await afterSync?.().catch((e) => console.warn('after-sync work failed', e));
   });
   // An empty device shows the skeleton until this lands; otherwise it can wait until the app has settled.
   if (isFirstPull(db)) void run();

@@ -22,6 +22,7 @@ import { UndoDeleteProvider } from '../src/components/UndoSnackbar';
 import { useKeyboardInset } from '../src/ui/keyboard';
 import { formatINR } from '../src/lib/money';
 import { toISTDate } from '../src/lib/dates';
+import { getSettings } from '../src/db/repo/settings';
 import { flushAfterWrite, registerAfterWrite } from '../src/events/afterEntryWrite';
 import { checkBudgetAlerts } from '../src/notify/budgetAlerts';
 import { ensurePermission, expoScheduler, notifyInWindow } from '../src/notify/channel';
@@ -150,7 +151,7 @@ const SETTLE_MS = 1500;
  */
 function BackgroundWork() {
   const { db, userId, identity, restart } = useDb();
-  const { language, summaryEnabled, onboarded } = useLiveSettings();
+  const { language, onboarded } = useLiveSettings();
   // The first moments after launch belong to the screen and the first tap.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
@@ -178,12 +179,16 @@ function BackgroundWork() {
         },
       }).catch((e) => console.warn('signing out after another phone failed', e));
     };
-    return startSync(db, httpRemote(api, identity), identity.linked ? onSignedOut : undefined);
-  }, [db, identity, restart]);
+    // Synced entries can fill a month that had none (#103). Before onboarding nothing is scheduled; the effect below does it after.
+    const refreshSummary = async () => {
+      if (getSettings(db, userId).onboarded) await rescheduleMonthlySummary(db, new Date(), expoScheduler);
+    };
+    return startSync(db, httpRemote(api, identity), identity.linked ? onSignedOut : undefined, refreshSummary);
+  }, [db, identity, restart, userId]);
   useEffect(() => {
     const offs = [
       registerAfterWrite((d) => checkBudgetAlerts(d, userId, new Date(), notifyInWindow)),
-      registerAfterWrite((d) => rescheduleMonthlySummary(d, userId, new Date(), expoScheduler)),
+      registerAfterWrite((d) => rescheduleMonthlySummary(d, new Date(), expoScheduler)),
       registerAfterWrite(updateWidget),
       registerAfterWrite((d) => runNudges(d, userId, new Date(), expoScheduler)),
     ];
@@ -199,16 +204,16 @@ function BackgroundWork() {
     if (!settled) return;
     updateWidget(db).catch((e) => console.warn('widget update failed', e));
   }, [db, language, istToday, settled]);
-  // On start and whenever the settings (or language, for the text) change. Not before onboarding,
+  // On start and whenever the language (for the text) changes. Not before onboarding,
   // so the permission prompt doesn't cover the onboarding screen.
   useEffect(() => {
     if (!onboarded || !settled) return;
     (async () => {
       await ensurePermission();
-      await rescheduleMonthlySummary(db, userId, new Date(), expoScheduler);
+      await rescheduleMonthlySummary(db, new Date(), expoScheduler);
     })().catch((e) => console.warn('scheduling notifications failed', e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboarded, summaryEnabled, language, db, userId, settled]);
+  }, [onboarded, language, db, settled]);
   useEffect(() => {
     if (!onboarded || !settled || Platform.OS === 'web') return;
     registerNudgeTask().catch((e) => console.warn('registering the nudge task failed', e));

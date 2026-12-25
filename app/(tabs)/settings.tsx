@@ -126,16 +126,6 @@ export default function SettingsScreen() {
           </Group>
         </Rise>
         <Rise step={1}>
-          <Group title={t('settings.notifications')}>
-            <Row
-              icon="calendar-month-outline"
-              title={t('settings.monthlySummary')}
-              subtitle={t('settings.monthlySummaryHint')}
-              right={<ThemedSwitch accessibilityLabel={t('settings.monthlySummary')} value={!!s.summaryEnabled} onValueChange={(on) => save({ summaryEnabled: on ? 1 : 0 })} />}
-            />
-          </Group>
-        </Rise>
-        <Rise step={2}>
           <Group title={t('settings.manage')}>
             {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
           </Group>
