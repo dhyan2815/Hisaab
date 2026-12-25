@@ -30,6 +30,8 @@ type Tab = (typeof TABS)[number];
 
 const LABEL = 18;
 const ADD = { full: 52, small: 42 } as const;
+/** The tappable box around Add never gets smaller than this: Android clips touches to the parent, so a hitSlop would not help. */
+const TOUCH = 48;
 
 /** Which tab a sub-page belongs to, so its tab stays highlighted there. */
 const ownerTab = (path: string) => (path.startsWith('/settings') ? 'settings' : path.startsWith('/day') ? 'calendar' : null);
@@ -60,7 +62,11 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
     width: full + (BAR.smallWidth - full) * p.value,
     height: BAR.full + (BAR.small - BAR.full) * p.value,
   }), [full]);
-  const add = useAnimatedStyle(() => {
+  const touch = useAnimatedStyle(() => {
+    const d = ADD.full + (TOUCH - ADD.full) * p.value;
+    return { width: d, height: d };
+  });
+  const circle = useAnimatedStyle(() => {
     const d = ADD.full + (ADD.small - ADD.full) * p.value;
     return { width: d, height: d };
   });
@@ -87,14 +93,16 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
   };
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: bottom + BAR.gap }]}>
-      {/* The phone's own buttons need a solid ground; the gesture line doesn't. */}
-      {bottom >= BUTTON_NAV_HEIGHT && <View pointerEvents="none" style={[styles.ground, { height: bottom, backgroundColor: colors.background }]} />}
+      {/* The phone's own buttons need a solid ground; the gesture line doesn't. Search's totals reach down to it. */}
+      {bottom >= BUTTON_NAV_HEIGHT && <View pointerEvents="none" style={[styles.ground, { height: bottom, backgroundColor: path.startsWith('/search') ? colors.surface : colors.background }]} />}
       <Animated.View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: colors.tabBar, borderColor: colors.hairline, boxShadow: depth(dark).float }, size]}>
         {TABS.slice(0, 2).map(tab)}
-        <Animated.View style={[styles.add, { backgroundColor: colors.fab }, add]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('tabs.add')} hitSlop={5} onPress={openAdd}
+        <Animated.View style={[styles.add, touch]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('tabs.add')} onPress={openAdd}
             style={({ pressed }) => [styles.fill, pressed && styles.pressed]}>
-            <MaterialCommunityIcons name="plus" size={26} color={colors.onFab} />
+            <Animated.View style={[styles.circle, { backgroundColor: colors.fab }, circle]}>
+              <MaterialCommunityIcons name="plus" size={26} color={colors.onFab} />
+            </Animated.View>
           </Pressable>
         </Animated.View>
         {TABS.slice(2).map(tab)}
@@ -151,7 +159,8 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: RADIUS.chip, borderWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11.5, lineHeight: 16, marginTop: 2, textAlign: 'center' },
-  add: { marginHorizontal: 4, borderRadius: RADIUS.fab },
+  add: { marginHorizontal: 4 },
+  circle: { borderRadius: RADIUS.fab, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.92 }] },
 });

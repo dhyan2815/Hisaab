@@ -1,4 +1,4 @@
-import { addDate, barStore, FULL, nextBar, type Bar } from '../../src/ui/barScroll';
+import { addDate, barStore, FULL, nextBar, resizedBar, type Bar } from '../../src/ui/barScroll';
 
 jest.mock('../../src/ui/useBottomInset', () => ({ useBottomInset: () => 0 }));
 
@@ -38,17 +38,34 @@ test('a jittering finger keeps the bar as it is', () => {
   expect(go([0, 100, 97, 101, 98, 102]).small).toBe(true);
 });
 
+test('content that gets too short to scroll brings the bar back; still long content does not', () => {
+  const small = go([0, 300]);
+  expect(resizedBar(small, 139).small).toBe(false);
+  expect(resizedBar(small, -200).small).toBe(false);
+  expect(resizedBar(small, 140)).toBe(small);
+});
+
+const SCREEN = 600;
 test('the store tells listeners only when the bar flips, and a reset makes it full', () => {
   const seen = jest.fn();
   const off = barStore.subscribe(seen);
-  barStore.scrolled(0, MAX);
-  barStore.scrolled(50, MAX);
-  barStore.scrolled(90, MAX);
+  const list = {};
+  for (const y of [0, 50, 90]) barStore.scrolled(list, y, MAX, SCREEN);
   expect(seen).toHaveBeenCalledTimes(1);
   barStore.reset();
   expect(seen).toHaveBeenCalledTimes(2);
   expect(barStore.small()).toBe(false);
   off();
+});
+
+test('only the list being scrolled can bring the bar back by getting shorter, not a hidden page', () => {
+  const list = {};
+  for (const y of [0, 300]) barStore.scrolled(list, y, MAX, SCREEN);
+  barStore.resized({}, 200);
+  expect(barStore.small()).toBe(true);
+  barStore.resized(list, 700);
+  expect(barStore.small()).toBe(false);
+  barStore.reset();
 });
 
 test('Add fills in the date on a day page only', () => {

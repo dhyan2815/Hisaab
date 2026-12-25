@@ -63,7 +63,7 @@ export default function CategoriesScreen() {
       />
       <AddFab label={t('manage.new')} onPress={editor.add} />
       {editor.dialogs}
-      <Snackbar wrapperStyle={{ bottom: space }} visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
+      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={restored !== null} onDismiss={() => setRestored(null)} duration={3000}>
         {t('manage.restored', { count: restored ?? 0 })}
       </Snackbar>
     </View>

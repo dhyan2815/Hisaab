@@ -10,6 +10,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { dragTarget, shiftFor } from '../domain/drag';
 import { useT } from '../theme/theme';
 import { Group } from '../ui/Group';
+import { useBarScroll } from '../ui/barScroll';
 import { haptic } from '../ui/haptics';
 import { MOTION, useMotion } from '../ui/motion';
 
@@ -41,6 +42,7 @@ export function DragList<T>({ items, keyOf, renderItem, onReorder, header, foote
   const { reduce } = useMotion();
   const ref = useAnimatedRef<Animated.ScrollView>();
   const scroll = useScrollOffset(ref);
+  const barScroll = useBarScroll();
   const active = useSharedValue(-1);
   const target = useSharedValue(-1);
   const dragY = useSharedValue(0);
@@ -65,7 +67,7 @@ export function DragList<T>({ items, keyOf, renderItem, onReorder, header, foote
   };
 
   return (
-    <Animated.ScrollView ref={ref} contentContainerStyle={contentContainerStyle}>
+    <Animated.ScrollView ref={ref} {...barScroll} contentContainerStyle={contentContainerStyle}>
       {header}
       <Group style={groupStyle}>
         {items.map((item, index) => (

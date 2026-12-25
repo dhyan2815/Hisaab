@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useBottomInset } from './useBottomInset';
 
@@ -27,9 +27,14 @@ export function nextBar(bar: Bar, rawY: number, max: number): Bar {
   return { y, run, small };
 }
 
+/** The bar after the page's content changed size: full once there is too little left to scroll, since no scroll event may ever come. */
+export const resizedBar = (bar: Bar, max: number): Bar => (bar.small && max < MIN_SCROLL ? { ...bar, run: 0, small: false } : bar);
+
 /** Outside React state, like useFloatingTabs: only the bar re-renders when it flips, never the page mid-scroll. */
 function makeBarStore() {
   let bar = FULL;
+  /** The list that scrolled last, and its height. Hidden pages change size too, and must not move the bar. */
+  let from: { list: object; height: number } | null = null;
   const subs = new Set<() => void>();
   const set = (next: Bar) => {
     const flipped = next.small !== bar.small;
@@ -39,9 +44,13 @@ function makeBarStore() {
   return {
     small: () => bar.small,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
-    scrolled: (y: number, max: number) => set(nextBar(bar, y, max)),
+    scrolled: (list: object, y: number, content: number, height: number) => {
+      from = { list, height };
+      set(nextBar(bar, y, content - height));
+    },
+    resized: (list: object, content: number) => { if (from?.list === list) set(resizedBar(bar, content - from.height)); },
     /** Another page: full again, with a fresh start for its scroll position. */
-    reset: () => set(FULL),
+    reset: () => { from = null; set(FULL); },
   };
 }
 export const barStore = makeBarStore();
@@ -49,12 +58,19 @@ export const useBarSmall = () => useSyncExternalStore(barStore.subscribe, barSto
 
 type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
 
-/** onScroll for a page's list, so the bar follows it. `also` gets the same events (FloatingPotTabs). */
+/** Spread on a page's list, so the bar follows it. `also` gets the same scroll events (FloatingPotTabs). */
 export function useBarScroll(also?: (e: ScrollEvent) => void) {
-  return useCallback((e: ScrollEvent) => {
-    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    barStore.scrolled(contentOffset.y, contentSize.height - layoutMeasurement.height);
-    also?.(e);
+  return useMemo(() => {
+    const list = {};
+    return {
+      scrollEventThrottle: 16,
+      onScroll: (e: ScrollEvent) => {
+        const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+        barStore.scrolled(list, contentOffset.y, contentSize.height, layoutMeasurement.height);
+        also?.(e);
+      },
+      onContentSizeChange: (_: number, height: number) => barStore.resized(list, height),
+    };
   }, [also]);
 }
 

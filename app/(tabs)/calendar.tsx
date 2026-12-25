@@ -90,7 +90,7 @@ export default function CalendarScreen() {
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
   const tabs = useFloatingTabs();
-  const onScroll = useBarScroll(tabs.onScroll);
+  const barScroll = useBarScroll(tabs.onScroll);
   const space = useTabBarSpace();
   const onPress = useCallback((e: Entry) => openAddSheet(editInitial(e)), [openAddSheet]);
   const dayLabel = useCallback((date: string) => {
@@ -160,8 +160,7 @@ export default function CalendarScreen() {
           getItemType={(r) => r.kind}
           // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
           maintainVisibleContentPosition={{ disabled: true }}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
+          {...barScroll}
           contentContainerStyle={{ paddingBottom: space }}
           ListHeaderComponent={<Rise>{header}</Rise>}
           ListFooterComponent={entries.length >= PAGE ? (

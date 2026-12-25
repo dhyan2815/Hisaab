@@ -38,7 +38,7 @@ export default function SettingsScreen() {
   const frame = useDialogFrame(); // lift above the keyboard and cap the height (edge-to-edge)
   const { db, userId } = useDb();
   const s = useLiveSettings();
-  const onScroll = useBarScroll();
+  const barScroll = useBarScroll();
   const space = useTabBarSpace();
   const cats = useLiveCategories();
   const modes = useLivePaymentModes();
@@ -92,7 +92,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: space }}>
+      <ScrollView {...barScroll} contentContainerStyle={{ paddingBottom: space }}>
         <Rise>
           <Group title={t('settings.balance')}>
             <Row
@@ -194,7 +194,7 @@ export default function SettingsScreen() {
           </Dialog>
         </Portal>
       </ScrollView>
-      <Snackbar wrapperStyle={{ bottom: space }} visible={!!saved} onDismiss={() => setSaved('')} duration={3000}>{saved}</Snackbar>
+      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={!!saved} onDismiss={() => setSaved('')} duration={3000}>{saved}</Snackbar>
     </View>
   );
 }

@@ -92,7 +92,7 @@ export default function BudgetsScreen() {
   const monthEntries = useLiveEntries({ from: range.startDate, to: range.endDate, type: 'expense' });
   const budgets = useLiveBudgets();
   const cats = useLiveCategories().filter((c) => c.type === 'expense');
-  const onScroll = useBarScroll();
+  const barScroll = useBarScroll();
   const space = useTabBarSpace();
   const byCat = new Map(budgets.map((b) => [b.categoryId, b]));
   const spentBy = useMemo(() => {
@@ -122,7 +122,7 @@ export default function BudgetsScreen() {
   const shown = [...cats].sort((a, b) => Number(byCat.has(b.id)) - Number(byCat.has(a.id)));
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: space }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.background }} {...barScroll} contentContainerStyle={{ paddingBottom: space }} keyboardShouldPersistTaps="handled">
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
         <Field
           label={t('budgets.overallLimit')}

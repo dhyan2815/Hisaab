@@ -34,7 +34,7 @@ export default function DayScreen() {
   const theme = useT();
   const { colors, font } = theme;
   const { openAddSheet } = useAddSheet();
-  const onScroll = useBarScroll();
+  const barScroll = useBarScroll();
   const space = useTabBarSpace();
   const entries = useLiveEntries(date ? { from: date, to: date } : NEVER);
   // Including deleted: old entries keep their category's name and icon (#19).
@@ -76,8 +76,7 @@ export default function DayScreen() {
         data={items}
         keyExtractor={rowKey}
         getItemType={(r) => r.kind}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+        {...barScroll}
         contentContainerStyle={{ paddingBottom: space }}
         ListHeaderComponent={
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>

@@ -148,7 +148,7 @@ export default function HomeScreen() {
     settled.current = true;
   }, [pot, todayType, filter, rise]);
   const tabs = useFloatingTabs();
-  const onScroll = useBarScroll(tabs.onScroll);
+  const barScroll = useBarScroll(tabs.onScroll);
   const space = useTabBarSpace();
 
   const [expanded, toggle] = useExpanded();
@@ -253,8 +253,7 @@ export default function HomeScreen() {
           getItemType={(r) => r.kind}
           // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
           maintainVisibleContentPosition={{ disabled: true }}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
+          {...barScroll}
           contentContainerStyle={{ paddingBottom: space }}
           ListHeaderComponent={header}
           ListFooterComponent={recent.length >= PAGE ? (

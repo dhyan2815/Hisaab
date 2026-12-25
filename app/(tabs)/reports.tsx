@@ -56,7 +56,7 @@ export default function ReportsScreen() {
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
   const tabs = useFloatingTabs();
-  const onScroll = useBarScroll(tabs.onScroll);
+  const barScroll = useBarScroll(tabs.onScroll);
   const space = useTabBarSpace();
   const raised = { boxShadow: depth(dark).rest };
 
@@ -95,7 +95,7 @@ export default function ReportsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Tabs.Screen options={options} />
       {skeleton ? <Skeleton rows={5} /> : (
-        <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: space }}>
+        <ScrollView {...barScroll} contentContainerStyle={{ paddingBottom: space }}>
           <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
           {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
           <Rise>

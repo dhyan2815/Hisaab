@@ -33,7 +33,7 @@ const label = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
 export default function ExportScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
-  const onScroll = useBarScroll();
+  const barScroll = useBarScroll();
   const space = useTabBarSpace();
   const { db } = useDb();
   const { language, potsEnabled } = useLiveSettings();
@@ -116,7 +116,7 @@ export default function ExportScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[styles.body, { paddingBottom: space }]}>
+      <ScrollView {...barScroll} contentContainerStyle={[styles.body, { paddingBottom: space }]}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
           <View style={styles.chips}>
             {(['month', 'last', 'year', 'custom'] as const).map((q) => (
@@ -154,7 +154,7 @@ export default function ExportScreen() {
       </ScrollView>
       <ExportSheet ref={sheet} entries={inRange} categories={allCategories} actionLabel={t(`export.${format}`)} onExport={(s) => void run(s)} />
       <ExportReadyDialog file={ready} onDismiss={() => setReady(null)} />
-      <Snackbar wrapperStyle={{ bottom: space }} visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
+      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={!!msg} onDismiss={() => setMsg('')} duration={3000}>{msg}</Snackbar>
     </View>
   );
 }

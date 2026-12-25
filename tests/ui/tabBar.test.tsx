@@ -7,6 +7,7 @@ import { TabBar } from '../../src/ui/TabBar';
 let mockPath = '/';
 let mockKeyboard = 0;
 let mockReduce = false;
+let mockBottom = 0;
 const mockOpen = jest.fn();
 const mockTiming = jest.fn();
 jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock({ reduce: () => mockReduce, onTiming: (to: number) => mockTiming(to) }));
@@ -16,10 +17,10 @@ jest.mock('expo-haptics', () => ({ selectionAsync: async () => {} }));
 jest.mock('react-native-paper', () => ({ Text: jest.requireActual('react-native').Text }));
 jest.mock('../../src/components/AddSheet', () => ({ useAddSheet: () => ({ openAddSheet: mockOpen }) }));
 jest.mock('../../src/ui/keyboard', () => ({ useKeyboardInset: () => mockKeyboard }));
-jest.mock('../../src/ui/useBottomInset', () => ({ useBottomInset: () => 0 }));
+jest.mock('../../src/ui/useBottomInset', () => ({ useBottomInset: () => mockBottom }));
 jest.mock('../../src/theme/theme', () => {
   const f = { regular: 'x', medium: 'x', semibold: 'x', bold: 'x' };
-  return { useT: () => ({ dark: true, font: { ...f, num: f }, colors: {} }) };
+  return { useT: () => ({ dark: true, font: { ...f, num: f }, colors: { background: 'bg', surface: 'surface' } }) };
 });
 
 type Node = { type: string; props: Record<string, any>; children: (Node | string)[] | null };
@@ -47,7 +48,7 @@ const open = async (focused: string, path: string) => {
     },
   };
 };
-beforeEach(() => { mockKeyboard = 0; mockReduce = false; jest.clearAllMocks(); barStore.reset(); });
+beforeEach(() => { mockKeyboard = 0; mockBottom = 0; mockReduce = false; jest.clearAllMocks(); barStore.reset(); });
 
 test('four tabs with Add in the center, and only the open tab selected', async () => {
   const bar = await open('index', '/');
@@ -85,7 +86,8 @@ test('gone while the keyboard is open', async () => {
   expect((await open('search', '/search')).nodes().filter((n) => n.props?.onClick)).toEqual([]);
 });
 
-const shrink = () => act(async () => { barStore.scrolled(0, 2000); barStore.scrolled(300, 2000); });
+const LIST = {};
+const shrink = () => act(async () => { barStore.scrolled(LIST, 0, 2000, 600); barStore.scrolled(LIST, 300, 2000, 600); });
 test('shrinks with the page', async () => {
   await open('index', '/');
   mockTiming.mockClear();
@@ -98,4 +100,21 @@ test('with reduce motion it stays full', async () => {
   mockTiming.mockClear();
   await shrink();
   expect(mockTiming).not.toHaveBeenCalled();
+});
+
+const flat = (n: Node) => Object.assign({}, ...[n.props.style].flat(3).filter(Boolean));
+test('Add keeps a 48 dp touch area when the bar is small', async () => {
+  const root = await open('index', '/');
+  await shrink();
+  // The mock's shared values are read on render, so render once more at the small size.
+  await act(async () => { barStore.reset(); });
+  const boxes = root.nodes().map(flat).filter((s) => s.width === s.height && s.width >= 40 && s.width < 60).map((s) => s.width);
+  expect(boxes.sort()).toEqual([42, 48]);
+});
+
+test('behind the 3 buttons: the page colour, and on Search the colour of its totals', async () => {
+  mockBottom = 48;
+  const ground = async (name: string, path: string) => (await open(name, path)).nodes().map(flat).find((s) => s.height === 48 && s.backgroundColor)!.backgroundColor;
+  expect(await ground('index', '/')).toBe('bg');
+  expect(await ground('search', '/search')).toBe('surface');
 });
