@@ -61,7 +61,8 @@ iOS needs the Apple Developer Program for a device build.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a dated `[X.Y.Z]` heading, add the compare
    link at the bottom, and update the status line in `README.md`.
 3. Open the release PR `DEV` → `main`. After it is merged, everything ships from that merge commit:
-   if `server/` changed, deploy it first (see Server deploys), then build the same hash in EAS.
+   do the migration check (below) on every release, then, if `server/` changed, deploy it (see Server
+   deploys), then build the same hash in EAS.
    Exception: a server change that removes something installed apps still use waits until those builds
    are gone (see Backend compatibility).
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
@@ -81,6 +82,21 @@ every sync failed with HTTP 400 (`unknown table transfers`) until the app was up
 - If the app must go second, make the server ignore the removed table (empty pull, no-op push)
   until old builds are gone.
 - After any server deploy, smoke-test with the previous production build: push and pull must return 200.
+
+## Migration check (every release, before the server deploy)
+
+Nothing records which migrations the live database has, so ask the database:
+
+1. In the Neon console, open the SQL editor on the production branch and run
+   `server/scripts/check-migrations.sql`. It only reads. Every row should say `applied = true`.
+2. For each `false` row, in number order, read the comment at the top of that migration. Run one that adds
+   something now. Leave one that drops something until the old builds are gone (see Backend compatibility).
+   From `server/`: `node --env-file=<pulled env> scripts/migrate.mjs migrations/NNN_name.sql`.
+3. Run the check again. Deploy the server only when every migration it needs says `true`. Without
+   `007_deleted_users`, for example, every sync fails with HTTP 500.
+4. Delete the pulled env file: it holds the database password.
+
+A new migration must add its own line to `check-migrations.sql`; a test fails until it does.
 
 ## Server deploys (Vercel)
 
@@ -113,9 +129,7 @@ server.
 
 - The live API changes at once, before any phone has the new app. The server change must work with
   the app version people already have (see above).
-- Migrations are not automatic. Run one that adds something before the deploy; run one that drops
-  something only after the old builds are gone. From `server/`:
-  `node --env-file=<pulled env> scripts/migrate.mjs migrations/NNN_name.sql`. Always pass the file:
+- Migrations are not automatic: do the Migration check above first. Always give `migrate.mjs` the file:
   without it the script applies `schema.sql`, which is for an empty database.
 - Only `server/public/` is served as files. Keep that folder, and never put anything private in it: without it, Vercel
   publishes everything in `server/` that isn't a function.
