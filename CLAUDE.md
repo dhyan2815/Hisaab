@@ -15,6 +15,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - `npx tsc --noEmit`: typecheck. It must report 0 errors.
 - `npx drizzle-kit generate`: generate SQL migrations into `drizzle/`.
 - `npx expo run:android`: build and run on an Android device or emulator. Use development builds, not Expo Go.
+- `gh workflow run agent-testers.yml --ref <branch> -f phones=3`: AI testers on Android emulators. When Dhyan asks to test on N phones, run this, wait for it, download the reports, check the screenshots and summarise the bugs (`docs/RELEASE.md`, "Agent testers").
 - A phase is done when `npx jest` passes, `npx tsc --noEmit` shows 0 errors, and the phase's manual checks pass.
 
 ## Git workflow (mandatory)
