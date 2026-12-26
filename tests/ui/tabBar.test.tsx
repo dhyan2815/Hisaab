@@ -120,6 +120,12 @@ test('the label keeps its own full-size box while the bar is small, so Android n
   // jest's window has fontScale 2 and is wider than the bar's 480 dp maximum: less its padding, border and Add, a quarter each.
   const width = (480 - 2 * 7 - 2 * StyleSheet.hairlineWidth - (52 + 2 * 4)) / 4;
   expect(boxes.map(flat).map((s) => [s.width, s.height])).toEqual([[width, labelBox(2)]]);
+  // Android caps the font but not the line height, and its shrink-to-fit then drops to 4 dp: the label scales itself.
+  const label = root.nodes().find((n) => n.type === 'Text' && n.children?.includes('Home'))!;
+  expect(label.props.allowFontScaling).toBe(false);
+  expect(label.props.adjustsFontSizeToFit).toBeUndefined();
+  expect(flat(label).fontSize).toBeCloseTo(11.5 * 1.15);
+  expect(flat(label).lineHeight).toBeCloseTo(16 * 1.15);
 });
 
 test('behind the 3 buttons: the page colour, and on Search the colour of its totals', async () => {

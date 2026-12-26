@@ -249,6 +249,7 @@
     "perCategory": "Category limits",
     "limit": "Monthly limit",
     "noLimit": "No limit",
+    "none": "None",
     "alertNear": "{{scope}} budget: 80% used",
     "alertOver": "{{scope}} budget exceeded",
     "alertBody": "Spent {{spent}} of {{limit}} this month.",

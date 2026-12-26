@@ -16,8 +16,8 @@ import { paymentModes } from '../../src/db/schema';
 import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
-import { presetName, type Language } from '../../src/i18n';
-import { formatISTDate, formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
+import { dateLabel, presetName, type Language } from '../../src/i18n';
+import { formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
 import { formatBalance } from '../../src/lib/money';
 import {
   NO_ENTRIES, useDb, useLiveBudgets, useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveSums,
@@ -106,7 +106,7 @@ export default function SettingsScreen() {
               <Row
                 icon="pencil-outline"
                 title={t('settings.editBalance')}
-                subtitle={t('settings.balanceFrom', { amount: formatBalance(s.openingBalanceRupees), date: formatISTDate(istDateTime(s.balanceStartDate, '12:00')) })}
+                subtitle={t('settings.balanceFrom', { amount: formatBalance(s.openingBalanceRupees), date: dateLabel(istDateTime(s.balanceStartDate, '12:00')) })}
                 onPress={() => setEditBalance(true)}
               />
             )}
@@ -204,7 +204,7 @@ function BackupStatus() {
   const { status, lastSyncedAt } = useSync();
   const when = lastSyncedAt && new Date(lastSyncedAt);
   const text = status === 'idle'
-    ? (when ? t('sync.idle', { when: `${formatISTDate(when)}, ${formatISTTime(when)}` }) : t('sync.never'))
+    ? (when ? t('sync.idle', { when: `${dateLabel(when)}, ${formatISTTime(when)}` }) : t('sync.never'))
     : t(`sync.${status}`);
   return (
     <Group title={t('sync.title')}>

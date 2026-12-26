@@ -16,8 +16,8 @@ import { Button, Dialog, IconButton, Portal, Text, TouchableRipple } from 'react
 import { createEntry, lastEntry, NOTE_MAX, updateEntry, type EntryInput } from '../db/repo/entries';
 import type { Category, Entry, EntryType, PaymentMode } from '../db/schema';
 import { queueAfterWrite } from '../events/afterEntryWrite';
-import { dayMonth, presetName } from '../i18n';
-import { addDays, formatISTDate, formatISTTime } from '../lib/dates';
+import { dateLabel, dayMonth, presetName } from '../i18n';
+import { addDays, formatISTTime } from '../lib/dates';
 import { latestAllowed } from '../domain/when';
 import { formatINR, groupInput, rupeesToInput, parseRupees } from '../lib/money';
 import { topCategories, usageCounts, RANK_DAYS } from '../domain/categoryRank';
@@ -235,7 +235,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const modeLabel = t(type === 'expense' ? 'add.paidWith' : 'add.receivedIn');
   const amountColor = type === 'expense' ? colors.expense : colors.income;
   const added = initial.createdAt ? new Date(initial.createdAt) : null;
-  const when = `${formatISTDate(occurredAt)}, ${formatISTTime(occurredAt)}`;
+  const when = `${dateLabel(occurredAt)}, ${formatISTTime(occurredAt)}`;
   const catAv = cat ? avatarColors(cat.color, dark) : null;
   const caps = [styles.caps, { color: colors.muted, fontFamily: font.semibold }];
   const card = { backgroundColor: colors.container, borderColor: colors.hairline };
@@ -309,7 +309,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           <Text style={[styles.editTitle, { color: colors.ink, fontFamily: font.semibold }]}>{t('add.editTitle')}</Text>
           {added && (
             <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>
-              {t('add.addedAt', { when: `${formatISTDate(added)}, ${formatISTTime(added)}` })}
+              {t('add.addedAt', { when: `${dateLabel(added)}, ${formatISTTime(added)}` })}
             </Text>
           )}
         </View>

@@ -47,7 +47,7 @@ export const CategoryDonut = memo(function CategoryDonut({ rows, onSelect, type 
             <View style={styles.rowInner}>
               <View style={[styles.dot, { backgroundColor: r.color }]} />
               <Text style={[styles.name, { color: colors.ink, fontFamily: font.medium }]} numberOfLines={1}>{r.name}</Text>
-              <Text style={[styles.pct, { color: colors.muted, fontFamily: font.num.semibold }]}>{`${Math.round(r.share * 100)}%`}</Text>
+              <Text numberOfLines={1} style={[styles.pct, { color: colors.muted, fontFamily: font.num.semibold }]}>{`${Math.round(r.share * 100)}%`}</Text>
               <Text style={[styles.amt, { color: colors.ink, fontFamily: font.num.semibold }]}>{formatINR(r.rupees)}</Text>
             </View>
           </TouchableRipple>
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   rowInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 4 },
   name: { flex: 1, fontSize: 15 },
-  pct: { width: 40, textAlign: 'right', fontSize: 13 },
+  pct: { minWidth: 40, textAlign: 'right', fontSize: 13 },
   amt: { minWidth: 96, textAlign: 'right', fontSize: 15, fontVariant: ['tabular-nums'] },
   empty: { textAlign: 'center', padding: 24 },
 });

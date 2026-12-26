@@ -249,6 +249,7 @@
     "perCategory": "કેટેગરી મર્યાદા",
     "limit": "માસિક મર્યાદા",
     "noLimit": "કોઈ મર્યાદા નથી",
+    "none": "નથી",
     "alertNear": "{{scope}} બજેટ: 80% વપરાયું",
     "alertOver": "{{scope}} બજેટ ઓળંગાયું",
     "alertBody": "આ મહિને {{limit}} માંથી {{spent}} ખર્ચ્યા.",

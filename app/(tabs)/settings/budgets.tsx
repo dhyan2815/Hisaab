@@ -19,6 +19,9 @@ import { Field, Group } from '../../../src/ui/Group';
 
 type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
+/** The category boxes have a fixed width: this keeps "₹1,00,000" whole at the largest system font size. */
+const LIMIT_SCALE = 1.2;
+
 /** Commit on blur/submit: empty removes the limit, a valid amount saves it, anything else shows an error. */
 function useLimit(budget: Budget | undefined, onCommit: (rupees: number | null) => void) {
   const [text, setText] = useState(budget ? groupInput(rupeesToInput(budget.limitRupees)) : '');
@@ -27,6 +30,7 @@ function useLimit(budget: Budget | undefined, onCommit: (rupees: number | null) 
   const bad = !!trimmed && (!rupees || rupees > MAX_RUPEES);
   const commit = () => {
     if (bad) return;
+    setText(rupees ? groupInput(rupeesToInput(rupees)) : '');
     if (rupees !== (budget?.limitRupees ?? null)) onCommit(rupees);
   };
   return { text, setText, bad, commit };
@@ -65,10 +69,11 @@ const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, bu
         {bad && <HelperText type="error" padding="none">{t('search.badAmount')}</HelperText>}
       </View>
       <View style={[styles.limit, { borderColor: bad ? colors.expense : colors.outline, backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 15 }}>₹</Text>
+        <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 15 }} maxFontSizeMultiplier={LIMIT_SCALE}>₹</Text>
         <TextInput
           accessibilityLabel={t('budgets.limitFor', { name })}
-          placeholder={t('budgets.noLimit')}
+          placeholder={t('budgets.none')}
+          maxFontSizeMultiplier={LIMIT_SCALE}
           placeholderTextColor={colors.muted}
           value={text}
           onChangeText={setText}

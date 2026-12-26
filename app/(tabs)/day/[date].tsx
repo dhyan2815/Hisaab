@@ -11,7 +11,8 @@ import { GroupRow, MemberRow, useExpanded } from '../../../src/components/GroupR
 import { dayRows, groupRows, rowKey } from '../../../src/domain/home';
 import type { Entry } from '../../../src/db/schema';
 import { dailyTotals } from '../../../src/domain/reports';
-import { formatISTDate, istDateTime, weekdayKey } from '../../../src/lib/dates';
+import { dateLabel } from '../../../src/i18n';
+import { istDateTime, weekdayKey } from '../../../src/lib/dates';
 import {
   useById, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted,
 } from '../../../src/state/DbProvider';
@@ -54,7 +55,7 @@ export default function DayScreen() {
   const options = useMemo(() => (date ? {
     headerTitle: () => (
       <HeaderTitle
-        title={formatISTDate(istDateTime(date, '12:00'))}
+        title={dateLabel(istDateTime(date, '12:00'))}
         subtitle={`${t(`weekdays.${weekdayKey(date)}`)} · ${t('search.count', { count })}`}
         theme={theme}
       />
