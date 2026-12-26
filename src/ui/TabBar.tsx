@@ -9,7 +9,7 @@ import { useAddSheet } from '../components/AddSheet';
 import { istDateTime, toISTHourMinute } from '../lib/dates';
 import { useT } from '../theme/theme';
 import { RADIUS } from '../theme/tokens';
-import { addDate, BAR, barStore, useBarSmall } from './barScroll';
+import { addDate, BAR, barStore, LABEL, labelBox, useBarSmall } from './barScroll';
 import { BUTTON_NAV_HEIGHT } from './bottomInset';
 import { depth } from './depth';
 import { haptic } from './haptics';
@@ -28,7 +28,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
-const LABEL = 18;
 const ADD = { full: 52, small: 42 } as const;
 /** The tappable box around Add never gets smaller than this: Android clips touches to the parent, so a hitSlop would not help. */
 const TOUCH = 48;
@@ -114,14 +113,18 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
 function TabButton({ tab, label, on, p, onPress }: { tab: Tab; label: string; on: boolean; p: SharedValue<number>; onPress: () => void }) {
   const { colors, font } = useT();
   const color = on ? colors.ink : colors.muted;
-  const text = useAnimatedStyle(() => ({ height: LABEL * (1 - p.value), opacity: 1 - p.value }));
+  const box = labelBox(useWindowDimensions().fontScale);
+  // Only the clip shrinks with the bar. The text's own box keeps its height, or Android would refit the text on every frame.
+  const clip = useAnimatedStyle(() => ({ height: box * (1 - p.value), opacity: 1 - p.value }), [box]);
   return (
     <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={styles.tab}>
       <TabPill on={on} color={colors.primaryContainer}>
         <TabIcon tab={tab} on={on} color={color} />
       </TabPill>
-      <Animated.View style={text}>
-        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={[styles.label, { color, fontFamily: on ? font.bold : font.medium }]}>{label}</Text>
+      <Animated.View style={[styles.clip, clip]}>
+        <View style={{ height: box }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={LABEL.maxScale} style={[styles.label, { color, fontFamily: on ? font.bold : font.medium }]}>{label}</Text>
+        </View>
       </Animated.View>
     </Pressable>
   );
@@ -158,7 +161,8 @@ const styles = StyleSheet.create({
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: RADIUS.chip, borderWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11.5, lineHeight: 16, marginTop: 2, textAlign: 'center' },
+  clip: { alignSelf: 'stretch', overflow: 'hidden' },
+  label: { fontSize: 11.5, lineHeight: LABEL.line, marginTop: LABEL.gap, textAlign: 'center' },
   add: { marginHorizontal: 4 },
   circle: { borderRadius: RADIUS.fab, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },

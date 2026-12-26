@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'test-renderer';
 import '../../src/i18n';
-import { barStore } from '../../src/ui/barScroll';
+import { barStore, labelBox } from '../../src/ui/barScroll';
 import { TabBar } from '../../src/ui/TabBar';
 
 let mockPath = '/';
@@ -110,6 +110,13 @@ test('Add keeps a 48 dp touch area when the bar is small', async () => {
   await act(async () => { barStore.reset(); });
   const boxes = root.nodes().map(flat).filter((s) => s.width === s.height && s.width >= 40 && s.width < 60).map((s) => s.width);
   expect(boxes.sort()).toEqual([42, 48]);
+});
+
+test('the label keeps its own full-height box while the bar is small, so Android never refits it (#114)', async () => {
+  const root = await open('index', '/');
+  await shrink();
+  const boxes = root.nodes().filter((n) => n.children?.some((c) => typeof c !== 'string' && c.type === 'Text' && c.children?.includes('Home')));
+  expect(boxes.map((n) => flat(n).height)).toEqual([labelBox(2)]); // jest's window has fontScale 2
 });
 
 test('behind the 3 buttons: the page colour, and on Search the colour of its totals', async () => {
