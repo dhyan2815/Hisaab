@@ -57,6 +57,7 @@ If the actions run out, skip from the end of the list and say in the report what
 - No decimals, and no currency other than the rupee.
 - "Today" follows India time, whatever the phone's clock says.
 - Calendar day cells shorten large amounts from 1 lakh (`₹1L+`).
+- In the date picker, the row of day buttons scrolls sideways, so the last one is cut at the edge.
 - Animations are off on this phone.
 
 ## Final report

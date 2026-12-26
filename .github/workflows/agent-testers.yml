@@ -76,7 +76,7 @@ jobs:
         id: apk
         with:
           path: app-release.apk
-          key: tester-apk-v1-${{ steps.source.outputs.hash }}
+          key: tester-apk-v2-${{ steps.source.outputs.hash }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.apk.outputs.cache-hit != 'true'
         with:
@@ -87,15 +87,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # When only our own code changed, Gradle and the C++ compiler reuse what they built last time.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cache/ccache
+          key: tester-native-v1-${{ hashFiles('package-lock.json', 'app.json', 'modules/**') }}
+          restore-keys: tester-native-v1-
       - run: npm ci --ignore-scripts
         if: steps.apk.outputs.cache-hit != 'true'
       - run: npx expo prebuild --platform android --no-install
         if: steps.apk.outputs.cache-hit != 'true'
         env:
           CI: '1'
-      - run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 && mv app/build/outputs/apk/release/app-release.apk ..
+      - name: Build the APK
         if: steps.apk.outputs.cache-hit != 'true'
         working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: /home/runner/.cache/ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          sudo apt-get install -y -qq ccache > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ccache > /dev/null; }
+          # Release lint is for shipping, not for testing on an emulator. EAS builds still run it.
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g"
+          mv app/build/outputs/apk/release/app-release.apk ..
+          ccache -s
+          ./gradlew --stop
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
