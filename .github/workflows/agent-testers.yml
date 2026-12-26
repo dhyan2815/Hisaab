@@ -5,8 +5,6 @@ name: Agent testers
 # The scripts come from github.com/pierridotite/mobile-agent-testers (MIT), at the commit in TOOL_REF.
 # The testers and their instructions are ours: .github/testers/.
 on:
-  push: # TEMPORARY: trial run before the workflow is on DEV
-    branches: [feat/agent-testers]
   workflow_dispatch:
     inputs:
       phones:
@@ -46,7 +44,7 @@ jobs:
         id: pick
         working-directory: .github/testers
         env:
-          PHONES: ${{ inputs.phones || '1' }}
+          PHONES: ${{ inputs.phones }}
           PLATFORM: android
         run: |
           case "$PHONES" in
@@ -68,7 +66,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      # A build takes about 15 minutes, so the APK is reused until a file that can change the app changes.
+      # A full build takes about 15 minutes, so the APK is reused until a file that can change the app changes.
       - name: Hash the app's files
         id: source
         run: echo "hash=$(git ls-files -s -- ':!.github' ':!docs' ':!tests' ':!*.md' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
