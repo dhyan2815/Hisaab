@@ -5,6 +5,9 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Fixed
+- Tab bar: on Android, the labels no longer shrink to a tiny size when the phone's font size is above the default (#114).
+
 ## [1.4.0] - 2026-12-25
 
 ### Added
