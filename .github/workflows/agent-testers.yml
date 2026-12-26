@@ -1,0 +1,197 @@
+name: Agent testers
+
+# AI testers use the app on Android emulators and report what breaks. Started by hand only, never blocks a PR.
+# How to run it and read the reports: docs/RELEASE.md, "Agent testers".
+# The scripts come from github.com/pierridotite/mobile-agent-testers (MIT), at the commit in TOOL_REF.
+# The testers and their instructions are ours: .github/testers/.
+on:
+  push: # TEMPORARY: trial run before the workflow is on DEV
+    branches: [feat/agent-testers]
+  workflow_dispatch:
+    inputs:
+      phones:
+        description: How many phones (1 to 10), or tester ids from .github/testers/personas.json separated by commas
+        default: '3'
+        required: true
+
+permissions:
+  contents: read
+
+# One run at a time: every phone uses the same Claude subscription.
+concurrency:
+  group: agent-testers
+
+env:
+  TOOL_REPO: pierridotite/mobile-agent-testers
+  TOOL_REF: 5d7ccc9c387569c8abca1cdcbdb1f2a7eb950a17 # main on 25 Dec 2026, after v0.3.1
+
+# Actions are pinned to exact commits: the test job holds a secret, and a tag can be moved to other code.
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      testers: ${{ steps.pick.outputs.android }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          path: tool
+          persist-credentials: false
+      - name: Pick the testers
+        id: pick
+        working-directory: .github/testers
+        env:
+          PHONES: ${{ inputs.phones || '1' }}
+          PLATFORM: android
+        run: |
+          case "$PHONES" in
+            *[!0-9]*) ids=$PHONES ;;
+            [1-9]|10) ids=$(jq -r --argjson n "$PHONES" '[.[:$n][].id] | join(",")' personas.json) ;;
+            *) echo "::error::phones must be 1 to 10, or tester ids from .github/testers/personas.json"; exit 1 ;;
+          esac
+          PERSONAS=$ids python3 "$GITHUB_WORKSPACE/tool/scripts/matrix.py" > "$RUNNER_TEMP/matrix"
+          cat "$RUNNER_TEMP/matrix" >> "$GITHUB_OUTPUT"
+          echo "Testers: $ids" >> "$GITHUB_STEP_SUMMARY"
+
+  # From source, x86_64 for the emulator. EXPO_PUBLIC_* stay unset on purpose: no Google sign-in, no cloud
+  # backup, so testers never reach the production database.
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --ignore-scripts
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: '1'
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+        working-directory: android
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  test:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.testers) }}
+    steps:
+      # The tool's scripts expect to run from the root of its own repo, so it goes there and Hisaab beside it.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: hisaab
+          sparse-checkout: .github/testers
+          persist-credentials: false
+      - run: cp hisaab/.github/testers/personas.json personas.json && cp hisaab/.github/testers/brief.md AGENT_BRIEF.md
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+      - run: mv app-release.apk app.apk
+      - run: pip install -q pillow && npm install -g --silent @anthropic-ai/claude-code@2.1.358
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator and tester
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODEL: sonnet
+          MAX_BUDGET_USD: '3'
+          FAIL_ON: agent # red only when a tester could not test the app, never for a bug it found
+          APP_ID: com.dhyan2815.hisaab
+          BRIEF: AGENT_BRIEF.md
+          BLOCK_HOSTS: ''
+          PERSONA: ${{ matrix.persona }}
+          DEVICE: ${{ matrix.device }}
+          FONT_SCALE: ${{ matrix.font_scale }}
+          THEME: ${{ matrix.theme }}
+          INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          COLOR_FILTER: ${{ matrix.color_filter }}
+          NETWORK: ${{ matrix.network }}
+          LOCALE: ${{ matrix.locale }}
+          GEO: ${{ matrix.geo }}
+          APP_SOURCE: ${{ github.repository }}
+          APP_REF: ${{ github.ref_name }}
+          APP_COMMIT: ${{ github.sha }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android/run_agent.sh
+      # Reports are public, so one that holds the token is dropped instead of uploaded.
+      - name: Check the report holds no secret
+        if: always()
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::The CLAUDE_CODE_OAUTH_TOKEN secret is missing"; exit 1; }
+          if grep -rqF -- "$TOKEN" results; then rm -rf results; echo "::error::The report held the Claude token and was dropped"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-${{ matrix.persona }}
+          path: results/
+          retention-days: 14
+
+  summary:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-*
+          path: reports
+      - name: Merge the reports
+        env:
+          SUMMARY_CREDIT: '0'
+        run: |
+          shopt -s nullglob
+          # summarize.py reads <run>/<tester>/results/<tester>/findings.json
+          for dir in reports/report-*; do mkdir -p "run/${dir#reports/report-}" && mv "$dir" "run/${dir#reports/report-}/results"; done
+          python3 scripts/summarize.py run > SUMMARY.md
+          cat SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: summary
+          path: SUMMARY.md
+          retention-days: 14
