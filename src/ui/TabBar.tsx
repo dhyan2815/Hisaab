@@ -28,7 +28,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
-const ADD = { full: 52, small: 42 } as const;
+const ADD = { full: 52, small: 42, margin: 4 } as const;
+const PAD = 7;
 /** The tappable box around Add never gets smaller than this: Android clips touches to the parent, so a hitSlop would not help. */
 const TOUCH = 48;
 
@@ -57,6 +58,8 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
   useEffect(() => barStore.reset(), [path]);
 
   const full = Math.min(screen - BAR.side * 2, BAR.maxWidth);
+  /** One tab's width in the full bar. */
+  const tabWidth = (full - 2 * (PAD + StyleSheet.hairlineWidth) - ADD.full - 2 * ADD.margin) / TABS.length;
   const size = useAnimatedStyle(() => ({
     width: full + (BAR.smallWidth - full) * p.value,
     height: BAR.full + (BAR.small - BAR.full) * p.value,
@@ -77,7 +80,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
     const route = state.routes.find((r) => r.name === x.name);
     if (!route) return null;
     return (
-      <TabButton key={x.name} tab={x} label={t(x.label)} on={focused.name === x.name || owner === x.name} p={p}
+      <TabButton key={x.name} tab={x} label={t(x.label)} on={focused.name === x.name || owner === x.name} p={p} width={tabWidth}
         onPress={() => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (focused.key !== route.key && !e.defaultPrevented) navigateToTab(route.key);
@@ -110,11 +113,11 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
   );
 }
 
-function TabButton({ tab, label, on, p, onPress }: { tab: Tab; label: string; on: boolean; p: SharedValue<number>; onPress: () => void }) {
+function TabButton({ tab, label, on, p, width, onPress }: { tab: Tab; label: string; on: boolean; p: SharedValue<number>; width: number; onPress: () => void }) {
   const { colors, font } = useT();
   const color = on ? colors.ink : colors.muted;
   const box = labelBox(useWindowDimensions().fontScale);
-  // Only the clip shrinks with the bar. The text's own box keeps its height, or Android would refit the text on every frame.
+  // Only the clip shrinks with the bar. The text's own box keeps its full-bar size, or Android would refit the text on every frame.
   const clip = useAnimatedStyle(() => ({ height: box * (1 - p.value), opacity: 1 - p.value }), [box]);
   return (
     <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={styles.tab}>
@@ -122,7 +125,7 @@ function TabButton({ tab, label, on, p, onPress }: { tab: Tab; label: string; on
         <TabIcon tab={tab} on={on} color={color} />
       </TabPill>
       <Animated.View style={[styles.clip, clip]}>
-        <View style={{ height: box }}>
+        <View style={{ width, height: box }}>
           <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={LABEL.maxScale} style={[styles.label, { color, fontFamily: on ? font.bold : font.medium }]}>{label}</Text>
         </View>
       </Animated.View>
@@ -159,11 +162,11 @@ function TabIcon({ tab, on, color }: { tab: Tab; on: boolean; color: string }) {
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: RADIUS.chip, borderWidth: StyleSheet.hairlineWidth },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, borderRadius: RADIUS.chip, borderWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  clip: { alignSelf: 'stretch', overflow: 'hidden' },
+  clip: { alignSelf: 'stretch', alignItems: 'center', overflow: 'hidden' },
   label: { fontSize: 11.5, lineHeight: LABEL.line, marginTop: LABEL.gap, textAlign: 'center' },
-  add: { marginHorizontal: 4 },
+  add: { marginHorizontal: ADD.margin },
   circle: { borderRadius: RADIUS.fab, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.92 }] },

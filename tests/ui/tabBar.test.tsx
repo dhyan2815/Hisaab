@@ -1,4 +1,5 @@
 import { act } from 'react';
+import { StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
 import '../../src/i18n';
 import { barStore, labelBox } from '../../src/ui/barScroll';
@@ -112,11 +113,13 @@ test('Add keeps a 48 dp touch area when the bar is small', async () => {
   expect(boxes.sort()).toEqual([42, 48]);
 });
 
-test('the label keeps its own full-height box while the bar is small, so Android never refits it (#114)', async () => {
+test('the label keeps its own full-size box while the bar is small, so Android never refits it (#114)', async () => {
   const root = await open('index', '/');
   await shrink();
   const boxes = root.nodes().filter((n) => n.children?.some((c) => typeof c !== 'string' && c.type === 'Text' && c.children?.includes('Home')));
-  expect(boxes.map((n) => flat(n).height)).toEqual([labelBox(2)]); // jest's window has fontScale 2
+  // jest's window has fontScale 2 and is wider than the bar's 480 dp maximum: less its padding, border and Add, a quarter each.
+  const width = (480 - 2 * 7 - 2 * StyleSheet.hairlineWidth - (52 + 2 * 4)) / 4;
+  expect(boxes.map(flat).map((s) => [s.width, s.height])).toEqual([[width, labelBox(2)]]);
 });
 
 test('behind the 3 buttons: the page colour, and on Search the colour of its totals', async () => {
