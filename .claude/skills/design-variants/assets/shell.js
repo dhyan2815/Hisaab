@@ -79,7 +79,7 @@
     if (sh) {
       const { sh: kind, v } = sh.dataset;
       if (kind === 'view') view = v;
-      else if (kind === 'pick') { picked = v; window.brainstorm?.choice(v, { name: M.variants.find((x) => x.id === v).name }); }
+      else if (kind === 'pick') { picked = v; window.brainstorm?.send({ type: 'choice', choice: v, name: M.variants.find((x) => x.id === v).name }); } // only events with `choice` are saved
       else M.toggles.find((t) => `t:${t.key}` === kind).set(v);
       return draw();
     }
