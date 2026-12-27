@@ -110,6 +110,9 @@ export function potOpenings(s: PotSettings): PotOpenings | null {
   return { cashOpeningRupees: 0, cashStartDate: s.balanceStartDate, onlineOpeningRupees: s.openingBalanceRupees, onlineStartDate: s.balanceStartDate };
 }
 
+/** What Home shows for the balance: nothing, one total, or Cash and Online with their total. */
+export const balanceMode = (s: PotSettings): 'off' | 'one' | 'split' => (potOpenings(s) ? 'split' : balanceOn(s) ? 'one' : 'off');
+
 /** Whether a balance is shown at all: tracking on and a starting amount saved (single or per pot). */
 export const balanceOn = (s: PotSettings): boolean => !!potOpenings(s) || (!!s.balanceEnabled && !!s.balanceStartDate);
 
