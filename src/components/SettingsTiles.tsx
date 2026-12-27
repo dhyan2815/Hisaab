@@ -40,10 +40,11 @@ function BudgetRing({ spent, limit }: { spent: number; limit: number }) {
   );
 }
 
-function Tile({ art, title, sub, danger = false, href }: { art: ReactNode; title: string; sub: string; danger?: boolean; href: Href }) {
+/** `said`: what the picture shows, for screen readers, when it says more than the text. */
+function Tile({ art, said, title, sub, danger = false, href }: { art: ReactNode; said?: string; title: string; sub: string; danger?: boolean; href: Href }) {
   const { colors, font } = useT();
   return (
-    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} onPress={() => router.push(href)}
+    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={[title, said, sub].filter(Boolean).join(', ')} onPress={() => router.push(href)}
       style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.hairline }]}>
       <View>
         <View style={styles.art}>{art}</View>
@@ -73,6 +74,7 @@ export const SettingsTiles = memo(function SettingsTiles() {
           href="/settings/budgets"
           title={t('budgets.title')}
           art={overall ? <BudgetRing spent={spent} limit={overall.limitRupees} /> : <IconTile icon="target" />}
+          said={overall && `${percentUsed(spent, overall.limitRupees)}%`}
           danger={left < 0}
           sub={overall ? t(left < 0 ? 'budgets.overBy' : 'budgets.left', { amount: formatINR(Math.abs(left)) })
             : budgets.length ? t('settings.budgetCount', { count: budgets.length }) : t('budgets.noLimit')}

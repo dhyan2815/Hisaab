@@ -74,16 +74,16 @@ describe('tiles', () => {
   test('the budget tile shows the share used and what is left of this month', async () => {
     mockBudgets = [overall(50000), { id: 'x', categoryId: 'a', limitRupees: 100 }];
     const r = await render(<SettingsTiles />);
-    expect(r.labels()).toEqual(['Budgets, ₹7,502 left', 'Categories, 2 expense · 1 income', 'Payment modes, 1 mode', 'Export, Excel · PDF']);
+    expect(r.labels()).toEqual(['Budgets, 84%, ₹7,502 left', 'Categories, 2 expense · 1 income', 'Payment modes, 1 mode', 'Export, Excel · PDF']);
     expect(r.nodes().some((n) => n.type === 'Text' && textOf(n) === '84%')).toBe(true); // rounded down, like the Budgets page
     expect(mockFilter).toEqual({ from: '2026-12-01', to: '2026-12-31', type: 'expense' });
   });
 
   test('over the limit says by how much; exactly on it is ₹0 left', async () => {
     mockBudgets = [overall(40000)];
-    expect((await render(<SettingsTiles />)).labels()[0]).toBe('Budgets, Over by ₹2,498');
+    expect((await render(<SettingsTiles />)).labels()[0]).toBe('Budgets, 106%, Over by ₹2,498');
     mockBudgets = [overall(42498)];
-    expect((await render(<SettingsTiles />)).labels()[0]).toBe('Budgets, ₹0 left');
+    expect((await render(<SettingsTiles />)).labels()[0]).toBe('Budgets, 100%, ₹0 left');
   });
 
   test('without an overall limit: the category limits, or none', async () => {
@@ -131,7 +131,7 @@ describe('passbook card', () => {
 });
 
 describe('look', () => {
-  const chosen = (nodes: Node[]) => nodes.filter((n) => n.props.accessibilityState?.selected).map((n) => n.props.accessibilityLabel);
+  const chosen = (nodes: Node[]) => nodes.filter((n) => n.props.accessibilityState?.checked).map((n) => n.props.accessibilityLabel);
   test('theme cards mark the current one and report only a change', async () => {
     const onChange = jest.fn();
     const r = await render(<ThemeCards value="system" onChange={onChange} />);

@@ -14,7 +14,7 @@ function Choice({ on, label, onPress, children }: { on: boolean; label: string; 
     <TouchableRipple
       borderless
       accessibilityRole="radio"
-      accessibilityState={{ selected: on }}
+      accessibilityState={{ checked: on }}
       accessibilityLabel={label}
       onPress={() => {
         if (on) return;

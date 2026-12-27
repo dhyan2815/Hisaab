@@ -63,9 +63,10 @@ export default function SettingsScreen() {
   const potBalances = useMemo(() => (pots ? computePotBalances(pots, allModes, sums) : null), [pots, allModes, sums]);
   const modeNames = (p: Pot) => modes.filter((m) => potOf(m) === p).map((m) => presetName('paymentMode', m));
   // Turning on the second of Track balance / Cash & online always asks for both amounts; cancel leaves it off (#19).
-  // The questions take the whole screen, so the sheet they were asked from goes first.
+  // The questions take the whole screen, so the sheet they were asked from goes first, and comes back once they are answered or cancelled.
   const askPots = () => { balanceSheet.current?.dismiss(); setEditPots(true); };
   const askBalance = () => { balanceSheet.current?.dismiss(); setEditBalance(true); };
+  const backToSheet = () => { setEditPots(false); setEditBalance(false); balanceSheet.current?.present(); };
   const togglePots = (on: boolean) => {
     if (on && s.balanceEnabled) askPots();
     else if (!on && pots) {
@@ -151,36 +152,39 @@ export default function SettingsScreen() {
           current={now}
           onHome={!!pots}
           modes={{ online: modeNames('online'), cash: modeNames('cash') }}
-          onDismiss={() => setEditPots(false)}
+          onDismiss={backToSheet}
           onSave={(typed) => {
             // Read again rather than use what is on screen: a sync may have just added entries.
             const every = db.select().from(paymentModes).all();
             const all = listEntries(db);
             const o = potsFromNow(typed, s, every, all, today);
             save(potSetupPatch(o));
-            setEditPots(false);
+            backToSheet();
             setSaved(t('pots.saved', { amount: formatBalance(computePotBalances(o, every, all).total) }));
           }}
         />
         <Portal>
-          <Dialog visible={editBalance} onDismiss={() => setEditBalance(false)} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
+          <Dialog visible={editBalance} onDismiss={backToSheet} style={[styles.dialog, frame, { borderColor: colors.hairline }]}>
             <Dialog.Title>{t('settings.editBalance')}</Dialog.Title>
             <DialogBody>
               <BalanceForm
                 initialRupees={s.openingBalanceRupees}
                 initialDate={s.balanceStartDate ?? today}
                 saveLabel={t('common.save')}
-                onCancel={() => setEditBalance(false)}
+                onCancel={backToSheet}
                 onSave={(rupees, date) => {
                   save({ balanceEnabled: 1, openingBalanceRupees: rupees, balanceStartDate: date });
-                  setEditBalance(false);
+                  backToSheet();
                 }}
               />
             </DialogBody>
           </Dialog>
         </Portal>
       </ScrollView>
-      <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={!!saved} onDismiss={() => setSaved('')} duration={3000}>{saved}</Snackbar>
+      {/* In a portal, so it shows above the balance sheet that has just come back. */}
+      <Portal>
+        <Snackbar wrapperStyle={{ bottom: space, paddingBottom: 0 }} visible={!!saved} onDismiss={() => setSaved('')} duration={3000}>{saved}</Snackbar>
+      </Portal>
     </View>
   );
 }

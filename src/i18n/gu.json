@@ -238,8 +238,6 @@
     "catCount": "{{expense}} ખર્ચ · {{income}} આવક",
     "modeCount_one": "{{count}} રીત",
     "modeCount_other": "{{count}} રીતો",
-    "budgetOverallPlus_one": "કુલ + {{count}} કેટેગરી",
-    "budgetOverallPlus_other": "કુલ + {{count}} કેટેગરી",
     "budgetCount_one": "{{count}} કેટેગરી",
     "budgetCount_other": "{{count}} કેટેગરી",
     "backupNow": "હમણાં બેકઅપ લેવા દબાવો",

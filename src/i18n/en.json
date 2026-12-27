@@ -238,8 +238,6 @@
     "catCount": "{{expense}} expense · {{income}} income",
     "modeCount_one": "{{count}} mode",
     "modeCount_other": "{{count}} modes",
-    "budgetOverallPlus_one": "Overall + {{count}} category",
-    "budgetOverallPlus_other": "Overall + {{count}} categories",
     "budgetCount_one": "{{count}} category",
     "budgetCount_other": "{{count}} categories",
     "backupNow": "Tap to back up now",
