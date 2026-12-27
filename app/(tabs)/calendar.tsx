@@ -38,17 +38,15 @@ import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
 import { FitText } from '../../src/ui/FitText';
 import { haptic } from '../../src/ui/haptics';
-import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
+import { HEAT, heatFill, heatText } from '../../src/ui/heat';
 import { Rise } from '../../src/ui/Rise';
 import { Shift, useMove } from '../../src/ui/Shift';
 import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-/** Heat steps: expense blended into the surface by spend relative to the month's top day. */
-const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
 const CELL_RADIUS = 16;
 const PAGE = 15;
 
@@ -163,7 +161,7 @@ export default function CalendarScreen() {
           <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
             {HEAT.map((h) => (
-              <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
+              <View key={h} style={[styles.swatch, { backgroundColor: heatFill(colors, h), borderColor: colors.hairline }]} />
             ))}
             <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
           </View>
@@ -235,14 +233,14 @@ const DayCell = memo(function DayCell({ date, inRupees, outRupees, maxOut, isTod
         accessibilityLabel={isToday ? t('calendar.todayLabel', { date }) : date}
         style={[
           styles.dayCell,
-          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1, boxShadow: isToday ? `0 3px 10px ${colors.primary}4D` : undefined },
+          { backgroundColor: shade ? heatFill(colors, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1, boxShadow: isToday ? `0 3px 10px ${colors.primary}4D` : undefined },
           isFuture && styles.future,
         ]}
       >
         <View style={styles.dayInner}>
-          <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
+          <Text style={{ color: isToday ? heatText(colors, colors.primary, shade) : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
           {has && (
-            <FitText style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
+            <FitText style={{ color: heatText(colors, net < 0 ? colors.expense : colors.income, shade), fontFamily: font.num.semibold, fontSize: 10.5 }}>
               {shown}
             </FitText>
           )}

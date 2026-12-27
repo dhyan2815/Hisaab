@@ -61,15 +61,16 @@ const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, bu
         <MaterialCommunityIcons name={icon as Icon} size={18} color={av.fg} />
       </View>
       <View style={styles.flex}>
-        <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 15 }}>{name}</Text>
+        <Text style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 15 }}>{name}</Text>
         {budget && <View style={styles.mini}><Bar ratio={ratio} height={6} /></View>}
         <Text style={[styles.spent, { color: tone, fontFamily: font.num.medium }]}>
           {budget ? t('budgets.spentPct', { amount: formatINR(spent), pct: percentUsed(spent, budget.limitRupees) }) : t('budgets.spentMonth', { amount: formatINR(spent) })}
         </Text>
         {bad && <HelperText type="error" padding="none">{t('search.badAmount')}</HelperText>}
       </View>
-      <View style={[styles.limit, { borderColor: bad ? colors.expense : colors.outline, backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 15 }} maxFontSizeMultiplier={LIMIT_SCALE}>₹</Text>
+      {/* The input is the whole box, with ₹ drawn over it, so a tap anywhere in the box starts typing. */}
+      <View style={styles.limit}>
+        <Text style={[styles.rupee, { color: colors.muted, fontFamily: font.semibold }]} maxFontSizeMultiplier={LIMIT_SCALE}>₹</Text>
         <TextInput
           accessibilityLabel={t('budgets.limitFor', { name })}
           placeholder={t('budgets.none')}
@@ -80,7 +81,7 @@ const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, bu
           onEndEditing={commit}
           onSubmitEditing={commit}
           keyboardType="number-pad"
-          style={[styles.limitInput, { color: colors.ink, fontFamily: font.num.semibold }]}
+          style={[styles.limitInput, { color: colors.ink, fontFamily: font.num.semibold, borderColor: bad ? colors.expense : colors.outline, backgroundColor: colors.background }]}
         />
       </View>
     </View>
@@ -173,7 +174,8 @@ const styles = StyleSheet.create({
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   mini: { marginTop: 8 },
   spent: { fontSize: 12, marginTop: 6, fontVariant: ['tabular-nums'] },
-  limit: { flexDirection: 'row', alignItems: 'center', gap: 4, width: 118, height: 44, paddingHorizontal: 12, borderRadius: RADIUS.button, borderWidth: 1.5 },
-  limitInput: { flex: 1, fontSize: 15, padding: 0 },
+  limit: { width: 118, height: 48, justifyContent: 'center' },
+  rupee: { position: 'absolute', left: 13.5, zIndex: 1, fontSize: 15, pointerEvents: 'none' },
+  limitInput: { height: 48, fontSize: 15, paddingVertical: 0, paddingLeft: 27, paddingRight: 12, borderRadius: RADIUS.button, borderWidth: 1.5 },
   hint: { fontSize: 13, lineHeight: 19, marginHorizontal: 20, marginTop: 16 },
 });
