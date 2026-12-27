@@ -6,3 +6,5 @@ export const isEmail = (s: string) => s.trim().length <= 254 && /^[^\s@]+@[^\s@]
 export const toPhone = (digits: string) => (/^\d{10}$/.test(digits) ? `+91${digits}` : null);
 /** E.164 → the 10 digits shown after +91. */
 export const phoneDigits = (phone: string | null) => (phone?.startsWith('+91') ? phone.slice(3) : '');
+/** "Aarav Shah" → "AS": the first letter of the first two words, whatever the script. */
+export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? '').join('').toUpperCase();

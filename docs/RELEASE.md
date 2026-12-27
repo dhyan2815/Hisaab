@@ -28,7 +28,7 @@ Mark each line ✅/❌ and note the device + Android version.
 1. Fresh install → splash → onboarding (language, balance) → Home. No spinner anywhere.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
-3. Airplane mode off → Settings → Backup shows "Backed up …" within a few seconds; rows are in
+3. Airplane mode off → the card at the top of Settings shows "Backed up …" within a few seconds; rows are in
    Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/changes`
    and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
 4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
@@ -44,7 +44,7 @@ Mark each line ✅/❌ and note the device + Android version.
 10. Settings → Theme → Dark, then System: colours follow; red = expense, green = income.
 11. Smoothness: seed ~500 entries (dev build), scroll Search and Calendar → Day detail. Perf
     Monitor (dev menu) shows JS and UI ≥ 55 fps, no visible stutter.
-12. Settings → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
+12. Settings → the card at the top → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
     for the old id.
 13. Two phones, same Google account: sign in on B → A's entries appear. Open A → it is signed out, and the sign-in screen
     says why. Sign in on A, turn on airplane mode, add an entry, sign in on B, reconnect A → A keeps the entry and asks to

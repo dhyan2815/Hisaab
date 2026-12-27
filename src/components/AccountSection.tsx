@@ -22,7 +22,7 @@ import { Field, Group, Row } from '../ui/Group';
 
 type Edit = 'name' | 'email' | 'phone';
 
-/** Settings → Account (#16): name, email, phone (each editable) and Sign out. Only when signed in. */
+/** Settings → Account (#16): name, email, phone (each editable) and Sign out. Only when signed in. The page's own title names it. */
 export function AccountSection() {
   const { t } = useTranslation();
   const { colors, font } = useT();
@@ -77,7 +77,7 @@ export function AccountSection() {
   const label = { name: t('profile.nameLabel'), email: t('profile.emailLabel'), phone: t('profile.phoneLabel') };
   const invalid = { name: t('profile.invalidName'), email: t('profile.invalidEmail'), phone: t('profile.invalidPhone') };
   return (
-    <Group title={t('profile.title')}>
+    <Group>
       <Row icon="account-outline" title={label.name} subtitle={p?.name ?? undefined} onPress={() => open('name')} />
       <Row icon="email-outline" title={label.email} subtitle={p?.email ?? undefined} onPress={() => open('email')} />
       <Row icon="phone-outline" title={label.phone} subtitle={p?.phone ? `+91 ${phoneDigits(p.phone)}` : t('profile.add')} onPress={() => open('phone')} />

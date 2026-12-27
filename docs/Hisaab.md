@@ -177,11 +177,11 @@ The bar is a solid pill floating above the page, on every page (#102). Add is a 
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; spending and income donuts, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
-| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle |
+| 9 | **Settings** (tab) | — | Passbook card (you + backup), tiles to 10–12 and 14 that show how things stand, then Balance on Home, theme and language, each in a bottom sheet |
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
-| 14 | **Export & Account** | Settings | Export, sign out, delete account |
+| 14 | **Export** and **Account** | Settings | Export: Excel and PDF. Account, from the passbook card: name, email, phone, backup, sign out, delete all data |
 
 ### 4.3 Add sheet (most-used screen)
 ```

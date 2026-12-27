@@ -5,6 +5,11 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Changed
+- Settings: a new page that fits on one screen on most phones. A passbook card on top shows who you are and whether your entries are backed up. Four tiles open Budgets, Categories, Payment modes and Export, and already show how things stand, such as how much of this month's budget is left.
+- Settings: "Balance on Home", Theme and Language show what they are set to, and open in a sheet from the bottom. The balance sheet shows Home's wallet, so you see what each switch does.
+- Settings: name, email, phone, backup, sign out and "Delete all my data" moved to an Account page, behind the card.
+
 ### Fixed
 - Tab bar: on Android, the labels no longer shrink to a tiny size when the phone's font size is above the default (#114).
 - Budgets: a category without a limit says "None" in full instead of a cut "No limit", and a limit you type is shown with commas (1,00,000).

@@ -1,37 +1,41 @@
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import Constants from 'expo-constants';
-import { router, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useDialogFrame } from '../../src/ui/keyboard';
 import { DialogBody } from '../../src/ui/DialogBody';
 import { Dialog, Portal, Snackbar, Text } from 'react-native-paper';
-import { AccountSection } from '../../src/components/AccountSection';
 import { BalanceForm } from '../../src/components/BalanceForm';
+import { LanguageCards, ThemeCards } from '../../src/components/LookCards';
+import { PassbookCard } from '../../src/components/PassbookCard';
 import { PotSetup } from '../../src/components/PotSetup';
-import { carryOpening, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow } from '../../src/domain/balance';
+import { SettingsTiles } from '../../src/components/SettingsTiles';
+import { WalletCard } from '../../src/components/WalletCard';
+import { balanceMode, carryOpening, computeBalance, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow } from '../../src/domain/balance';
 import { listEntries } from '../../src/db/repo/entries';
 import { potOf, type Pot } from '../../src/domain/pots';
 import { paymentModes } from '../../src/db/schema';
-import { DeleteDataSection } from '../../src/components/DeleteDataSection';
 import { ThemedSwitch } from '../../src/components/ThemedSwitch';
 import { updateSettings, type SettingsPatch } from '../../src/db/repo/settings';
-import { dateLabel, presetName, type Language } from '../../src/i18n';
-import { formatISTTime, istDateTime, toISTDate } from '../../src/lib/dates';
+import { dateLabel, presetName } from '../../src/i18n';
+import { istDateTime, toISTDate } from '../../src/lib/dates';
 import { formatBalance } from '../../src/lib/money';
 import {
-  NO_ENTRIES, useDb, useLiveBudgets, useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveSums,
+  NO_ENTRIES, useDb, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings, useLiveSums,
 } from '../../src/state/DbProvider';
-import { askSignIn, syncNow, useSync } from '../../src/sync/useSync';
-import { useT, type ThemePref } from '../../src/theme/theme';
+import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { Group, Row } from '../../src/ui/Group';
-import { Segmented } from '../../src/ui/Segmented';
 import { Rise } from '../../src/ui/Rise';
+import { TitledSheet } from '../../src/ui/TitledSheet';
 
-const SYNC_ICON = { idle: 'cloud-check-outline', syncing: 'cloud-sync-outline', offline: 'cloud-off-outline', error: 'cloud-alert-outline', signedOut: 'cloud-alert-outline' } as const;
+const THEME_NAME = { system: 'settings.themeSystem', light: 'settings.themeLight', dark: 'settings.themeDark' } as const;
+const BALANCE_NAME = { off: 'settings.balanceOff', one: 'settings.balanceOne', split: 'settings.balanceSplit' } as const;
 
+/** You and your backup, then the four pages as tiles that show how things stand, then what Home, the theme and the language are set to. */
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { colors, font } = useT();
@@ -40,24 +44,30 @@ export default function SettingsScreen() {
   const s = useLiveSettings();
   const barScroll = useBarScroll();
   const space = useTabBarSpace();
-  const cats = useLiveCategories();
   const modes = useLivePaymentModes();
-  const budgets = useLiveBudgets();
+  const balanceSheet = useRef<BottomSheetModal>(null);
+  const themeSheet = useRef<BottomSheetModal>(null);
+  const languageSheet = useRef<BottomSheetModal>(null);
   const [editBalance, setEditBalance] = useState(false);
   const [editPots, setEditPots] = useState(false);
   const [saved, setSaved] = useState('');
   const save = (patch: SettingsPatch) => { updateSettings(db, userId, patch); };
   const today = toISTDate(new Date());
 
-  const pots = potOpenings(s);
+  const pots = useMemo(() => potOpenings(s), [s]);
   // What Cash and Online hold now, for the row and the screen it opens. Not needed → a filter that matches nothing.
   const allModes = useLivePaymentModesWithDeleted();
-  const sums = useLiveSums(pots || editPots ? {} : NO_ENTRIES);
+  const mode = balanceMode(s);
+  const sums = useLiveSums(mode !== 'off' || editPots ? {} : NO_ENTRIES);
   const now = useMemo(() => potNow(s, allModes, sums), [s, allModes, sums]);
+  const potBalances = useMemo(() => (pots ? computePotBalances(pots, allModes, sums) : null), [pots, allModes, sums]);
   const modeNames = (p: Pot) => modes.filter((m) => potOf(m) === p).map((m) => presetName('paymentMode', m));
   // Turning on the second of Track balance / Cash & online always asks for both amounts; cancel leaves it off (#19).
+  // The questions take the whole screen, so the sheet they were asked from goes first.
+  const askPots = () => { balanceSheet.current?.dismiss(); setEditPots(true); };
+  const askBalance = () => { balanceSheet.current?.dismiss(); setEditBalance(true); };
   const togglePots = (on: boolean) => {
-    if (on && s.balanceEnabled) setEditPots(true);
+    if (on && s.balanceEnabled) askPots();
     else if (!on && pots) {
       // Back to one balance: carry today's Cash + Online total so Home's number doesn't jump.
       const all = listEntries(db);
@@ -67,34 +77,36 @@ export default function SettingsScreen() {
   };
 
   const toggleBalance = (on: boolean) => {
-    if (on && s.potsEnabled) setEditPots(true);
-    else if (on && !s.balanceStartDate) setEditBalance(true); // first time: ask for opening balance
+    if (on && s.potsEnabled) askPots();
+    else if (on && !s.balanceStartDate) askBalance(); // first time: ask for opening balance
     else save({ balanceEnabled: on ? 1 : 0 });
   };
 
-  const catBudgets = budgets.filter((b) => b.categoryId !== null).length;
-  const hasOverall = budgets.some((b) => b.categoryId === null);
-  const links: { title: string; icon: string; href: Href; sub: string }[] = [
-    {
-      title: 'manage.categories', icon: 'shape-outline', href: '/settings/categories',
-      sub: t('settings.catCount', { expense: cats.filter((c) => c.type === 'expense').length, income: cats.filter((c) => c.type === 'income').length }),
-    },
-    {
-      title: 'manage.paymentModes', icon: 'wallet-outline', href: '/settings/payment-modes',
-      sub: t('settings.modeCount', { count: modes.length }),
-    },
-    {
-      title: 'budgets.title', icon: 'target', href: '/settings/budgets',
-      sub: !budgets.length ? t('budgets.noLimit') : hasOverall ? t('settings.budgetOverallPlus', { count: catBudgets }) : t('settings.budgetCount', { count: catBudgets }),
-    },
-    { title: 'export.title', icon: 'tray-arrow-up', href: '/settings/export', sub: 'Excel · PDF' },
-  ];
+  const openAccount = useCallback(() => router.push('/settings/account'), []);
+  /** What the setting is now, before its chevron. */
+  const value = (text: string) => <Text style={[styles.value, { color: colors.muted, fontFamily: font.semibold }]}>{text}</Text>;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView {...barScroll} contentContainerStyle={{ paddingBottom: space }}>
-        <Rise>
-          <Group title={t('settings.balance')}>
+        <Rise><PassbookCard onOpen={openAccount} /></Rise>
+        <Rise step={1}><SettingsTiles /></Rise>
+        <Rise step={2}>
+          <Group style={styles.now}>
+            <Row icon="scale-balance" title={t('settings.homeBalance')} right={value(t(BALANCE_NAME[mode]))} onPress={() => balanceSheet.current?.present()} />
+            <Row icon="theme-light-dark" title={t('settings.theme')} right={value(t(THEME_NAME[s.theme as keyof typeof THEME_NAME]))} onPress={() => themeSheet.current?.present()} />
+            <Row icon="translate" title={t('settings.language')} right={value(s.language === 'gu' ? 'ગુજરાતી' : 'English')} onPress={() => languageSheet.current?.present()} />
+          </Group>
+        </Rise>
+        <Text style={[styles.version, { color: colors.muted, fontFamily: font.medium }]}>{`Hisaab ${Constants.expoConfig?.version ?? ''}`}</Text>
+
+        <TitledSheet ref={balanceSheet} title={t('settings.homeBalance')}>
+          {mode === 'off' ? (
+            <View style={[styles.hidden, { borderColor: colors.outline }]}>
+              <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('settings.balanceHidden')}</Text>
+            </View>
+          ) : <WalletCard balance={potBalances ? potBalances.total : computeBalance(s.openingBalanceRupees, sums)} pots={potBalances} />}
+          <Group style={styles.inSheet}>
             <Row
               icon="scale-balance"
               title={t('settings.trackBalance')}
@@ -107,7 +119,7 @@ export default function SettingsScreen() {
                 icon="pencil-outline"
                 title={t('settings.editBalance')}
                 subtitle={t('settings.balanceFrom', { amount: formatBalance(s.openingBalanceRupees), date: dateLabel(istDateTime(s.balanceStartDate, '12:00')) })}
-                onPress={() => setEditBalance(true)}
+                onPress={askBalance}
               />
             )}
             <Row
@@ -123,43 +135,17 @@ export default function SettingsScreen() {
                 subtitle={pots && now
                   ? t('settings.potBalancesSub', { cash: formatBalance(now.cash), online: formatBalance(now.online) })
                   : t('settings.potBalancesNotSet')}
-                onPress={() => setEditPots(true)}
+                onPress={askPots}
               />
             )}
           </Group>
-        </Rise>
-        <Rise step={1}>
-          <Group title={t('settings.manage')}>
-            {links.map((l) => <Row key={l.title} icon={l.icon} title={t(l.title)} subtitle={l.sub} onPress={() => router.push(l.href)} />)}
-          </Group>
-        </Rise>
-        <AccountSection />
-        <BackupStatus />
-        <Group title={t('settings.theme')}>
-          <View style={styles.pad}>
-            <Segmented
-              value={s.theme}
-              onValueChange={(v) => save({ theme: v as ThemePref })}
-              buttons={[
-                { value: 'system', label: t('settings.themeSystem'), icon: 'check' },
-                { value: 'light', label: t('settings.themeLight'), icon: 'check' },
-                { value: 'dark', label: t('settings.themeDark'), icon: 'check' },
-              ]}
-            />
-          </View>
-        </Group>
-        <Group title={t('settings.language')}>
-          <View style={styles.pad}>
-            <Segmented
-              value={s.language}
-              onValueChange={(v) => save({ language: v as Language })}
-              buttons={[{ value: 'en', label: 'English', icon: 'check' }, { value: 'gu', label: 'ગુજરાતી', icon: 'check' }]}
-            />
-          </View>
-        </Group>
-        <DeleteDataSection />
-        <Text style={[styles.version, { color: colors.muted, fontFamily: font.medium }]}>{`Hisaab ${Constants.expoConfig?.version ?? ''}`}</Text>
-
+        </TitledSheet>
+        <TitledSheet ref={themeSheet} title={t('settings.theme')}>
+          <ThemeCards value={s.theme} onChange={(theme) => save({ theme })} />
+        </TitledSheet>
+        <TitledSheet ref={languageSheet} title={t('settings.language')}>
+          <LanguageCards value={s.language} onChange={(language) => save({ language })} />
+        </TitledSheet>
         <PotSetup
           visible={editPots}
           current={now}
@@ -199,29 +185,11 @@ export default function SettingsScreen() {
   );
 }
 
-function BackupStatus() {
-  const { t } = useTranslation();
-  const { status, lastSyncedAt } = useSync();
-  const when = lastSyncedAt && new Date(lastSyncedAt);
-  const text = status === 'idle'
-    ? (when ? t('sync.idle', { when: `${dateLabel(when)}, ${formatISTTime(when)}` }) : t('sync.never'))
-    : t(`sync.${status}`);
-  return (
-    <Group title={t('sync.title')}>
-      <Row
-        icon={SYNC_ICON[status]}
-        tone={status === 'error' || status === 'signedOut' ? 'expense' : status === 'idle' && when ? 'income' : 'primary'}
-        title={text}
-        subtitle={t(status === 'signedOut' ? 'sync.signInAgain' : 'settings.backupNow')}
-        chevron={false}
-        onPress={() => (status === 'signedOut' ? askSignIn(true) : void syncNow())}
-      />
-    </Group>
-  );
-}
-
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 12, paddingVertical: 10 },
+  now: { marginTop: 14 },
+  value: { flexShrink: 1, fontSize: 14, textAlign: 'right' },
+  inSheet: { paddingHorizontal: 0, marginTop: 0 },
+  hidden: { alignItems: 'center', justifyContent: 'center', minHeight: 64, borderRadius: RADIUS.card, borderWidth: 1.5, borderStyle: 'dashed' },
   version: { textAlign: 'center', fontSize: 12, marginTop: 24 },
   dialog: { borderRadius: RADIUS.card, borderWidth: 1 },
 });
