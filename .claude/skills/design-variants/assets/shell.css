@@ -12,7 +12,7 @@ body.sh-dark{--sh-bg:#1d1f25;--sh-card:#2a2d35;--sh-ink:#eceef3;--sh-mut:#a4a9b8
 .sh-top button:focus-visible,.sh-pick:focus-visible{outline:2px solid #5a6cf5;outline-offset:2px}
 .sh-stage{display:flex;gap:28px;padding:20px;width:max-content;min-width:100%;justify-content:center;align-items:flex-start}
 .sh-col{display:flex;flex-direction:column;gap:12px}
-.sh-cap{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start;min-height:84px}
+.sh-cap{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start;align-content:start;min-height:108px}
 .sh-cap h2{font-size:16px;margin:0}
 .sh-cap p{margin:0;color:var(--sh-mut);font-size:13px;grid-column:1}
 .sh-refs{display:block;margin-top:3px}.sh-refs a{color:inherit}

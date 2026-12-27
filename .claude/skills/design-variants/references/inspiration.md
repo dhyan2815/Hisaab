@@ -46,5 +46,6 @@ Go to the category page, not the home page. Home pages are mostly marketing.
 
 ## Known problems
 
+- Shows visitors three examples per category, plus a written guide: saasframe.io.
 - Blurred or locked for visitors: mobileappdesign.io, emptystat.es. Refuse automated visits: nicelydone.club, coolors.co, land-book.com, lapa.ninja, behance.net, uiverse.io, theappfuel.com.
 - Sites change. When one is blocked, blurred or gone, use its neighbour in the table, or search the web for `<thing> design examples gallery`.
