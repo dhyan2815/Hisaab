@@ -15,6 +15,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 - `npx tsc --noEmit`: typecheck. It must report 0 errors.
 - `npx drizzle-kit generate`: generate SQL migrations into `drizzle/`.
 - `npx expo run:android`: build and run on an Android device or emulator. Use development builds, not Expo Go.
+- `gh workflow run agent-testers.yml --ref <branch> -f phones=3`: AI testers on Android emulators. When Dhyan asks to test on N phones, run this, wait for it, download the reports, check the screenshots and summarise the bugs (`docs/RELEASE.md`, "Agent testers").
 - A phase is done when `npx jest` passes, `npx tsc --noEmit` shows 0 errors, and the phase's manual checks pass.
 
 ## Git workflow (mandatory)
@@ -39,7 +40,7 @@ Hisaab is a local-first personal income and expense tracker. It is built with Ex
 ## Global constraints
 
 - **Money:** INR only, whole rupees, no decimals anywhere. Store amounts as integer rupees in `*_rupees` columns (always > 0). The sign comes from `type` (`expense` or `income`). Never use float math on money. Parse input with the regex `^\d+$`. Display with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits: 0})` via `formatINR`. Max amount ₹99,99,99,999. Amounts are never cut with "…": use `FitText`. Calendar day cells alone shorten from ₹1 lakh (`₹1L+`, `₹99Cr+`).
-- **Dates:** every date, "today", and "month" uses `Asia/Kolkata`, whatever the device timezone. Month = 1st to last day. Display dates as `28 Nov 2026` and times as `1:40 PM`.
+- **Dates:** every date, "today", and "month" uses `Asia/Kolkata`, whatever the device timezone. Month = 1st to last day. Display dates as `28 Nov 2026` and times as `1:40 PM`. On Gujarati screens the month is Gujarati (`28 નવે 2026`): use `dateLabel` from `src/i18n`. Exports keep `28 Nov 2026`.
 - **IDs:** all IDs are client-generated UUIDs. Preset rows and the settings row use deterministic UUIDv5 (`uuidv5(`${userId}:${presetKey}`, HISAAB_NS)`), so seeding is idempotent.
 - **Data flow:** the UI reads and writes only local SQLite and never awaits the network to render. Every write sets `dirty=1` and `updatedAt`. Conflicts use last-write-wins on client `updated_at`. Deletes are soft deletes.
 - **Backend:** the app calls only the `/api` routes; database credentials stay on the server. Row Level Security is required on every synced table (role `hisaab_app` + `app.user_id`).

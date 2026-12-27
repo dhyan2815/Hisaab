@@ -5,14 +5,14 @@ import { useBottomInset } from './useBottomInset';
 /** The floating tab bar, in dp: heights, gap to the system bar and to the content above, side margins, widths. */
 export const BAR = { full: 66, small: 52, gap: 12, side: 16, smallWidth: 264, maxWidth: 480 } as const;
 
-/** A tab label, in dp: space above, line height, and how far the system font size may scale it. */
-export const LABEL = { gap: 2, line: 16, maxScale: 1.15 } as const;
+/** A tab label, in dp: space above, font size, line height, and how far the system font size may scale it. */
+export const LABEL = { gap: 2, font: 11.5, line: 16, maxScale: 1.15 } as const;
 
-/**
- * Height of a tab label's box: its top margin, its line, and 1 dp for rounding. Android's shrink-to-fit scales the font but
- * never `lineHeight`, so in a box shorter than the scaled line the text drops to its minimum size (#114).
- */
-export const labelBox = (fontScale: number) => LABEL.gap + Math.ceil(LABEL.line * Math.min(Math.max(fontScale, 1), LABEL.maxScale)) + 1;
+/** The font scale a tab label uses. The label turns system scaling off and applies this itself: Android's `maxFontSizeMultiplier` caps the font but not `lineHeight` (#114). */
+export const labelScale = (fontScale: number) => Math.min(fontScale, LABEL.maxScale);
+
+/** Height of a tab label's box: its top margin, its line, and 1 dp for rounding. */
+export const labelBox = (fontScale: number) => LABEL.gap + Math.ceil(LABEL.line * Math.max(labelScale(fontScale), 1)) + 1;
 
 /** How far to scroll one way before the bar changes. */
 const TURN = 10;

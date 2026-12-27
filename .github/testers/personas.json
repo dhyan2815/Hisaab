@@ -1,0 +1,92 @@
+[
+  {
+    "id": "gujarati-large-text",
+    "platform": "android",
+    "profile": "Cloth shop owner in Rajkot, 52, reads Gujarati and little English, wears glasses and uses large text.",
+    "goal": "Use Hisaab fully in Gujarati: record today's shop income and three expenses, then find this month's total.",
+    "locale": "gu-IN",
+    "geo": [22.3039, 70.8022],
+    "device": {"name": "Pixel 6, Android 13, 130% font", "profile": "pixel_6", "android_api": 33, "font_scale": 1.3, "theme": "light"}
+  },
+  {
+    "id": "english-200-text",
+    "platform": "android",
+    "profile": "Retired bank clerk, 71, weak eyesight, uses the largest text and high contrast, reads every label.",
+    "goal": "Add a salary and two expenses, correct a wrong amount, and set a monthly budget.",
+    "locale": "en-IN",
+    "geo": [23.0225, 72.5714],
+    "device": {"name": "Pixel 7, Android 14, 200% font", "profile": "pixel_7", "android_api": 34, "font_scale": 2.0, "theme": "light", "increase_contrast": true}
+  },
+  {
+    "id": "small-phone-dark",
+    "platform": "android",
+    "profile": "College student, 20, cheap small phone, dark mode everywhere, taps fast and skips every text.",
+    "goal": "Add five small expenses as fast as possible, then see where the money went.",
+    "locale": "en-IN",
+    "geo": [19.076, 72.8777],
+    "device": {"name": "Small phone, Android 11", "profile": "Nexus 5", "android_api": 30, "font_scale": 1.0, "theme": "dark"}
+  },
+  {
+    "id": "gujarati-dark",
+    "platform": "android",
+    "profile": "Schoolteacher in Surat, 34, reads Gujarati first, checks spelling and mixed-language screens.",
+    "goal": "Go through every screen in Gujarati, in dark mode, and look for English text, cut text and broken letters.",
+    "locale": "gu-IN",
+    "geo": [21.1702, 72.8311],
+    "device": {"name": "Pixel 5, Android 12", "profile": "pixel_5", "android_api": 31, "font_scale": 1.0, "theme": "dark"}
+  },
+  {
+    "id": "big-amounts",
+    "platform": "android",
+    "profile": "Property dealer, 45, enters very large amounts in lakhs and crores, and makes typing mistakes.",
+    "goal": "Record amounts from 1 rupee up to 99,99,99,999 and check they are never cut on Home, Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [28.6139, 77.209],
+    "device": {"name": "Pixel 4, Android 11, 115% font", "profile": "pixel_4", "android_api": 30, "font_scale": 1.15, "theme": "light"}
+  },
+  {
+    "id": "careful-budgeter",
+    "platform": "android",
+    "profile": "Accountant, 38, checks every total by hand and trusts nothing that does not add up.",
+    "goal": "Set an overall budget and one category budget, cross 80% and then 100%, and check every total.",
+    "locale": "en-IN",
+    "geo": [12.9716, 77.5946],
+    "device": {"name": "Pixel 7, Android 14, dark", "profile": "pixel_7", "android_api": 34, "font_scale": 1.0, "theme": "dark"}
+  },
+  {
+    "id": "tablet",
+    "platform": "android",
+    "profile": "Homemaker, 41, shares the family tablet and plans the month on the big screen.",
+    "goal": "Add the week's household expenses on different dates, then review them in Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [18.5204, 73.8567],
+    "device": {"name": "Pixel Tablet, Android 14", "profile": "pixel_tablet", "android_api": 34, "font_scale": 1.0, "theme": "light"}
+  },
+  {
+    "id": "old-android",
+    "platform": "android",
+    "profile": "Auto-rickshaw driver, 48, old phone, records cash and UPI money between rides.",
+    "goal": "Turn on the balance, keep cash and online money apart, and add entries for both.",
+    "locale": "en-IN",
+    "geo": [26.9124, 75.7873],
+    "device": {"name": "Pixel 3a, Android 10", "profile": "pixel_3a", "android_api": 29, "font_scale": 1.15, "theme": "light"}
+  },
+  {
+    "id": "color-blind",
+    "platform": "android",
+    "profile": "Delivery rider, 27, red-green color blind, needs signs or words and not only color to tell income from expense.",
+    "goal": "Add income and expenses, then tell them apart on Home, Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [13.0827, 80.2707],
+    "device": {"name": "Pixel 6, Android 13", "profile": "pixel_6", "android_api": 33, "font_scale": 1.0, "theme": "light", "color_filter": "deuteranopia"}
+  },
+  {
+    "id": "correcting-mistakes",
+    "platform": "android",
+    "profile": "Freelancer, 30, changes their mind often, uses Back all the time and undoes things.",
+    "goal": "Edit, delete and undo entries, search and filter them, and leave half-filled screens with Back.",
+    "locale": "en-IN",
+    "geo": [17.385, 78.4867],
+    "device": {"name": "Pixel 5, Android 12", "profile": "pixel_5", "android_api": 31, "font_scale": 1.0, "theme": "light"}
+  }
+]

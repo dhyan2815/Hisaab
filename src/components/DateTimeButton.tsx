@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { TouchableRipple } from 'react-native-paper';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { formatISTDate, formatISTTime } from '../lib/dates';
+import { dateLabel } from '../i18n';
+import { formatISTTime } from '../lib/dates';
 import { useT } from '../theme/theme';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { WhenPicker, type WhenMode } from './WhenPicker';
@@ -43,7 +44,7 @@ export function DateTimeButton({ mode, value, onChange, max, title, icon, varian
   const [open, setOpen] = useState(false);
   const [flash, setFlash] = useState(0);
   const label =
-    mode === 'date' ? formatISTDate(value) : mode === 'time' ? formatISTTime(value) : `${formatISTDate(value)}, ${formatISTTime(value)}`;
+    mode === 'date' ? dateLabel(value) : mode === 'time' ? formatISTTime(value) : `${dateLabel(value)}, ${formatISTTime(value)}`;
   const text = display ?? (prefix ? `${prefix} ${label}` : label);
   const ic = (icon ?? (mode === 'time' ? 'clock-outline' : 'calendar-blank-outline')) as Icon;
   const fg = variant === 'link' ? colors.primary : colors.ink;

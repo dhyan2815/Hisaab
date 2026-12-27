@@ -7,6 +7,13 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ### Fixed
 - Tab bar: on Android, the labels no longer shrink to a tiny size when the phone's font size is above the default (#114).
+- Budgets: a category without a limit says "None" in full instead of a cut "No limit", and a limit you type is shown with commas (1,00,000).
+- Reports: "100%" stays on one line with large text.
+- Gujarati: dates on screen use Gujarati month names everywhere.
+- One of something now reads right: "1 category" and "1 mode" in Settings, "1 entry" in the PDF.
+- Budgets: a long category name wraps instead of being cut, and a tap anywhere in a limit box starts typing.
+- The ✕ on note and date chips is easier to tap: on Android only the small icon itself responded.
+- Calendar: day amounts and today's date stay readable on the darker spending shades.
 
 ## [1.4.0] - 2026-12-25
 

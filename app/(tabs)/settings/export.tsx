@@ -16,7 +16,8 @@ import { toPdfHtml } from '../../../src/export/pdf';
 import { buildExportRows, summarize } from '../../../src/export/rows';
 import { exportFileName, makePdf, makeXlsx, type ExportFile } from '../../../src/export/share';
 import { filterTotal } from '../../../src/domain/reports';
-import { formatISTDate, istDateTime, istMonthRange, prevMonth, toISTDate, toISTMonth } from '../../../src/lib/dates';
+import { dateLabel } from '../../../src/i18n';
+import { istDateTime, istMonthRange, prevMonth, toISTDate, toISTMonth } from '../../../src/lib/dates';
 import { formatINR } from '../../../src/lib/money';
 import { useDb, useLiveEntries, useLiveSettings } from '../../../src/state/DbProvider';
 import { useT } from '../../../src/theme/theme';
@@ -28,7 +29,7 @@ import { Pill } from '../../../src/ui/Pill';
 
 type Format = 'xlsx' | 'pdf';
 type Quick = 'month' | 'last' | 'year' | 'custom';
-const label = (ymd: string) => formatISTDate(istDateTime(ymd, '12:00'));
+const label = (ymd: string) => dateLabel(istDateTime(ymd, '12:00'));
 
 export default function ExportScreen() {
   const { t } = useTranslation();
