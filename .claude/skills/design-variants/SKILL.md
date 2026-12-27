@@ -42,7 +42,7 @@ Never put real personal data, amounts or keys in a mockup.
 Do this every time, before choosing ideas. Without it, variants come out as rearrangements of the current screen.
 
 1. **Name what is being designed**, at every level that is open: the page, its sections, single components, wording, type, colour, behaviour. A redesign of a settings page needs settings screens, but also switches, pickers and list rows. If the project fixes something, such as its palette or fonts, skip that level.
-2. **Pick sources** in `references/inspiration.md`, which lists galleries by need. Take 4 to 8 pages from at least three sites, and mix real apps with bolder concepts. Add one or two web searches for the app's own field ("expense tracker settings screen"), since the best references are often close relatives. Describe the thing in general words: never put the project's name, private details or unreleased plans in a search or URL.
+2. **Pick sources** in `references/inspiration.md`, which lists galleries by need and starts with the user's own picks. Take 4 to 8 pages from at least three sites, at least one of them a pick of the user's, and mix real apps with bolder concepts. Add one or two web searches for the app's own field ("expense tracker settings screen"), since the best references are often close relatives. Describe the thing in general words: never put the project's name, private details or unreleased plans in a search or URL.
 3. **See them.** Galleries are pictures, so page text tells you little:
 
    ```bash

@@ -4,6 +4,20 @@ Public galleries, sorted by what is being designed. All opened without a login i
 
 Go to the category page, not the home page. Home pages are mostly marketing.
 
+## The user's own picks: start here
+
+Sites the user collected. Open at least one that fits, then go on to the tables below. Most are for the web: in a mobile app, take the idea and rebuild it with the app's own tools.
+
+| Need | Look at |
+|---|---|
+| Mixed fresh work: interfaces, objects, icons, motion, type | `recent.design` |
+| Whole websites | `www.siteinspire.com`, `www.darkmodedesign.com` (dark only), `www.landing.love` (refuses automated visits) |
+| Animated components, backgrounds and text effects | `reactbits.dev/components/{x}`: animated-list, stack, folder, magic-bento, scroll-stack; `componentry.dev` |
+| Surfaces: glass, moving gradients, 3D backgrounds | `glass3d.dev`, `shadergradient.co`, `www.vantajs.com` |
+| Scroll and motion on real sites | `gsap.com/showcase/`, `lenis.dev/showcase` |
+| Design languages of known brands, as text | `getdesign.md` |
+| What makes a design look generic, and how to avoid it (text) | `impeccable.style`, `github.com/Leonxlnx/taste-skill` |
+
 ## Screens and pages
 
 | Need | Look at |
