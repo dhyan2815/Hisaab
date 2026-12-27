@@ -6,6 +6,7 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 ## [Unreleased]
 
 ### Changed
+- PDF export: a new design on A4. An indigo header like Home's wallet shows the month, the net amount and how much of the income was spent. Below it, entries sit under their category with its icon and total, income on the left and expense on the right, and one line at the end sums it up. Every page has a page number.
 - Settings: a new page that fits on one screen on most phones. A passbook card on top shows who you are and whether your entries are backed up. Four tiles open Budgets, Categories, Payment modes and Export, and already show how things stand, such as how much of this month's budget is left.
 - Settings: "Balance on Home", Theme and Language show what they are set to, and open in a sheet from the bottom. The balance sheet shows Home's wallet, so you see what each switch does.
 - Settings: name, email, phone, backup, sign out and "Delete all my data" moved to an Account page, behind the card.
@@ -15,6 +16,7 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Budgets: a category without a limit says "None" in full instead of a cut "No limit", and a limit you type is shown with commas (1,00,000).
 - Reports: "100%" stays on one line with large text.
 - Gujarati: dates on screen use Gujarati month names everywhere.
+- PDF export: joined Gujarati letters no longer fall apart, as in ખર્ચ.
 - One of something now reads right: "1 category" and "1 mode" in Settings, "1 entry" in the PDF.
 - Budgets: a long category name wraps instead of being cut, and a tap anywhere in a limit box starts typing.
 - The ✕ on note and date chips is easier to tap: on Android only the small icon itself responded.

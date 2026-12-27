@@ -8,6 +8,7 @@ export type ExportRow = {
   date: string;
   income: boolean; // which side of the export it goes on (#54)
   category: string;
+  icon: string; // the category's icon name (PDF)
   paymentMode: string;
   amount: string; // "320", no ₹
   note: string;
@@ -27,7 +28,7 @@ export function buildExportRows(
   entries: Entry[], categories: Category[], modes: PaymentMode[], L: ExportLabels = EN_LABELS,
   opts: { pots?: boolean } = {},
 ): ExportRow[] {
-  const catName = new Map(categories.map((c) => [c.id, presetName('category', c)]));
+  const catOf = new Map(categories.map((c) => [c.id, { name: presetName('category', c), icon: c.icon }]));
   const modeName = new Map(modes.map((m) => [m.id, presetName('paymentMode', m)]));
   const modePot = new Map(modes.map((m) => [m.id, potOf(m) === 'cash' ? L.cash : L.online]));
   return [...entries]
@@ -37,7 +38,8 @@ export function buildExportRows(
       return {
         date: formatISTDate(at),
         income: e.type === 'income',
-        category: catName.get(e.categoryId) ?? '',
+        category: catOf.get(e.categoryId)?.name ?? '',
+        icon: catOf.get(e.categoryId)?.icon ?? '',
         paymentMode: modeName.get(e.paymentModeId) ?? '',
         amount: plainAmount(e.amountRupees),
         note: e.note ?? '',
@@ -61,12 +63,19 @@ export const sides = (rows: ExportRow[]) => ({ income: rows.filter((r) => r.inco
 
 export const sumRows = (rows: ExportRow[]) => rows.reduce((s, r) => s + Number(r.amount), 0);
 
-/** [category, total] pairs, largest first. */
-export function byCategory(rows: ExportRow[]): [string, number][] {
-  const m = new Map<string, number>();
-  for (const r of rows) m.set(r.category, (m.get(r.category) ?? 0) + Number(r.amount));
-  return [...m].sort((a, b) => b[1] - a[1]);
+/** The rows of each category, in their given order; the category with the largest total first. */
+export function groupByCategory(rows: ExportRow[]): ExportRow[][] {
+  const m = new Map<string, ExportRow[]>();
+  for (const r of rows) {
+    const g = m.get(r.category);
+    if (g) g.push(r);
+    else m.set(r.category, [r]);
+  }
+  return [...m.values()].sort((a, b) => sumRows(b) - sumRows(a));
 }
+
+/** [category, total] pairs, largest first. */
+export const byCategory = (rows: ExportRow[]): [string, number][] => groupByCategory(rows).map((g) => [g[0].category, sumRows(g)]);
 
 export type Cell = string | number;
 
