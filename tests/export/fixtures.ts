@@ -15,6 +15,6 @@ export const entry = (id: string, occurredAt: string, extra: Partial<Entry> = {}
 });
 
 export const row: ExportRow = {
-  date: '28 Nov 2026', income: false, category: 'Food', paymentMode: 'UPI', amount: '320', note: '',
+  date: '28 Nov 2026', income: false, category: 'Food', icon: 'silverware-fork-knife', paymentMode: 'UPI', amount: '320', note: '',
 };
-export const salary: ExportRow = { ...row, income: true, category: 'Salary', amount: '1000' };
+export const salary: ExportRow = { ...row, income: true, category: 'Salary', icon: 'briefcase', amount: '1000' };

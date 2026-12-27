@@ -10,13 +10,13 @@ import { DateTimeButton } from '../../../src/components/DateTimeButton';
 import { listEntries } from '../../../src/db/repo/entries';
 import { categories, paymentModes } from '../../../src/db/schema';
 import { filterByCategories, filterNote } from '../../../src/export/filter';
-import { pdfFontCss } from '../../../src/export/fonts';
+import { iconChar, pdfFontCss } from '../../../src/export/fonts';
 import { exportLabels } from '../../../src/export/labels';
 import { toPdfHtml } from '../../../src/export/pdf';
 import { buildExportRows, summarize } from '../../../src/export/rows';
 import { exportFileName, makePdf, makeXlsx, type ExportFile } from '../../../src/export/share';
 import { filterTotal } from '../../../src/domain/reports';
-import { dateLabel } from '../../../src/i18n';
+import { dateLabel, periodLabel } from '../../../src/i18n';
 import { istDateTime, istMonthRange, prevMonth, toISTDate, toISTMonth } from '../../../src/lib/dates';
 import { formatINR } from '../../../src/lib/money';
 import { useDb, useLiveEntries, useLiveSettings } from '../../../src/state/DbProvider';
@@ -103,11 +103,15 @@ export default function ExportScreen() {
     const range = `${label(from)} – ${label(to)}`;
     setBusy(format);
     try {
+      const pdf = async () => {
+        const fontCss = await pdfFontCss(language);
+        return makePdf(name, toPdfHtml(rows, sum, { range, period: periodLabel(from, to), labels: L, fontCss, note, icon: fontCss ? iconChar : undefined }));
+      };
       // require, not import: the spreadsheet library is big, so it loads when a file is made, not when this page opens.
       const { toXlsxBase64 } = require('../../../src/export/xlsx') as typeof import('../../../src/export/xlsx');
       setReady(format === 'xlsx'
         ? makeXlsx(name, toXlsxBase64(rows, sum, range, L, note))
-        : await makePdf(name, toPdfHtml(rows, sum, range, L, await pdfFontCss(language), note)));
+        : await pdf());
     } catch {
       setMsg(t('export.failed'));
     } finally {

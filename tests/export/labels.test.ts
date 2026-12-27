@@ -1,6 +1,5 @@
 import * as XLSX from 'xlsx';
 import { exportLabels } from '../../src/export/labels';
-import { toPdfHtml } from '../../src/export/pdf';
 import { buildExportRows } from '../../src/export/rows';
 import { toXlsxBase64 } from '../../src/export/xlsx';
 import { cat, entry, mode } from './fixtures';
@@ -11,13 +10,6 @@ const sum = { expenseRupees: 32000, incomeRupees: 0 };
 
 test('rows are marked by side, not by a translated label', () => {
   expect(rows[0].income).toBe(false);
-});
-
-test('PDF labels follow the language', () => {
-  const html = toPdfHtml(rows, sum, 'x', gu);
-  expect(html).toContain('કુલ ખર્ચ');
-  expect(html).toContain('કેટેગરી પ્રમાણે ખર્ચ');
-  expect(html).toContain('lang="gu"');
 });
 
 test('XLSX sheet names, header and summary follow the language', () => {

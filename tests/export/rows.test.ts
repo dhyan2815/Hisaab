@@ -17,7 +17,7 @@ test('rows are oldest first with IST date, plain amount and side', () => {
     entry('a', '2026-11-01T03:30:00.000Z'),
   ], cats, modes);
   expect(r.map((x) => x.amount)).toEqual(['320', '13']);
-  expect(r[1]).toEqual({ date: '28 Nov 2026', income: true, category: 'Salary', paymentMode: 'Cash', amount: '13', note: 'hi' });
+  expect(r[1]).toEqual({ date: '28 Nov 2026', income: true, category: 'Salary', icon: 'x', paymentMode: 'Cash', amount: '13', note: 'hi' });
 });
 
 test('summarize totals expense and income in rupees', () => {

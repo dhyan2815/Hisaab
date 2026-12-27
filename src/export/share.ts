@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { A4 } from './pdf';
 import { formatISTDate, istDateTime, istMonthRange, toISTDate } from '../lib/dates';
 
 function cacheFile(name: string): File {
@@ -23,9 +24,9 @@ export function makeXlsx(name: string, data: string): ExportFile {
   return { uri: f.uri, name, mime: XLSX };
 }
 
-/** Renders HTML to a PDF named `name`. */
+/** Renders HTML to an A4 PDF named `name`. The phone's font size must not change it: its page breaks are fixed. */
 export async function makePdf(name: string, html: string): Promise<ExportFile> {
-  const { uri } = await Print.printToFileAsync({ html });
+  const { uri } = await Print.printToFileAsync({ html, ...A4, textZoom: 100 });
   const f = cacheFile(name);
   new File(uri).move(f);
   return { uri: f.uri, name, mime: PDF };
