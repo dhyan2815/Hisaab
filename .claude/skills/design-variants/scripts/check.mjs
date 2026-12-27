@@ -58,7 +58,7 @@ function scan() {
   for (const phone of document.querySelectorAll('.phone')) {
     const box = phone.getBoundingClientRect();
     for (const el of phone.querySelectorAll('*')) {
-      if (el.closest('[data-clip],svg')) continue;
+      if (el.closest('[data-clip],svg') || !el.checkVisibility({ visibilityProperty: true })) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       const label = `${phone.dataset.variant} <${el.tagName.toLowerCase()} class="${el.className}"> "${el.textContent.trim().slice(0, 40)}"`;
