@@ -4,7 +4,8 @@
  *   Mock.toggles   [{ key, label, options: [[value, label]], get(), set(v) }]   e.g. theme, language
  *   Mock.dark()    is the mockup dark now? (colours the page around it)
  *   Mock.style()   CSS variables for every phone, e.g. "--ink:#fff;--ground:#000"
- *   Mock.variants  [{ id, name, idea, baseline?, render(ui) → HTML string }]. baseline: own tab, left out of Compare.
+ *   Mock.variants  [{ id, name, idea, refs?, baseline?, render(ui) → HTML string }]. baseline: own tab, left out of Compare.
+ *                  refs: [[label, url]], shown as "Inspired by" links
  *   Mock.act       { name(data, ui, el) }  runs on a click on [data-act=name]; `data` is the element's dataset
  *   Mock.input     { name(value, data, ui) }  runs on typing in [data-input=name]
  *   Mock.draw()    redraw after a change outside act/input (timers, drags)
@@ -45,7 +46,7 @@
       ${M.toggles.map((t) => `<div class="sh-tog">${esc(t.label)}${seg(`t:${t.key}`, t.get(), t.options)}</div>`).join('')}
       ${seg('view', view, [['all', 'Compare'], ...M.variants.map((v) => [v.id, v.baseline ? v.name : v.id])])}</header>
       <main class="sh-stage">${shown.map((v) => `<section class="sh-col${picked === v.id ? ' sh-picked' : ''}" data-key="col-${v.id}" style="width:${FRAME * scale}px">
-        <div class="sh-cap"><h2>${v.baseline ? '' : `${esc(v.id)}. `}${esc(v.name)}</h2><p>${esc(v.idea)}</p>
+        <div class="sh-cap"><h2>${v.baseline ? '' : `${esc(v.id)}. `}${esc(v.name)}</h2><p>${esc(v.idea)}${v.refs?.length ? `<span class="sh-refs">Inspired by ${v.refs.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noreferrer">${esc(l)}</a>`).join(', ')}</span>` : ''}</p>
         ${v.baseline ? '' : `<button class="sh-pick" data-sh="pick" data-v="${v.id}">${picked === v.id ? 'Picked' : 'Pick this'}</button>`}</div>
         <div class="sh-frame" style="zoom:${scale}"><div class="phone" data-variant="${v.id}" style="${esc(M.style(v))}">${v.render(ui(v.id))}</div></div></section>`).join('')}</main>
       ${picked ? `<div class="sh-note" role="status">Picked ${esc(picked)}. Now tell Claude in the chat.</div>` : ''}`;

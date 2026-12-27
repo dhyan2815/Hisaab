@@ -5,49 +5,27 @@
 // --eval runs a script in the page afterwards: an async function body. Throw when something is wrong, return a value to
 // print it, and call `await shot("name")` to save a picture of a deeper state (open sheet, sub-page) and scan it too.
 // Exit code 1 when something is wrong. Chrome is found in the usual places, or set CHROME_PATH.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { openTab } from './chrome.mjs';
 
 const [page, shots, flag, evalFile] = process.argv.slice(2);
 if (!page || !shots) { console.error('usage: check.mjs <page.html> <shots-dir> [--eval test.js]'); process.exit(2); }
 mkdirSync(shots, { recursive: true });
-const profile = mkdtempSync(join(tmpdir(), 'variants-'));
-const chrome = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const problems = [];
+const { cdp, run, picture, close } = await openTab({ width: 1320, height: 1000, onEvent: (method, p) => {
+  if (method === 'Runtime.bindingCalled') look(p.payload).then(() => run('window.shotDone()'));
+  if (method === 'Runtime.exceptionThrown') problems.push(`page error: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`);
+  if (method === 'Runtime.consoleAPICalled' && p.type === 'error') problems.push(`console.error: ${p.args.map((a) => a.value ?? a.description).join(' ')}`);
+} });
+/** Scan the page as it is now, and save a picture. */
+const look = async (name) => {
+  await run('await document.fonts.ready; await new Promise(r=>setTimeout(r,450))');
+  for (const p of await run(`return (${scan})()`)) problems.push(`${name}: ${p}`);
+  writeFileSync(join(shots, `${name}.png`), await picture({ captureBeyondViewport: true }));
+};
 try {
-  const ws = new WebSocket(await browserUrl());
-  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  let id = 0;
-  const waiting = new Map();
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (m.id) { const w = waiting.get(m.id); waiting.delete(m.id); return m.error ? w.no(new Error(m.error.message)) : w.ok(m.result); }
-    if (m.method === 'Runtime.bindingCalled') return void look(m.params.payload).then(() => run('window.shotDone()'));
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`page error: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
-    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') problems.push(`console.error: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
-  };
-  const send = (method, params = {}, sessionId) => new Promise((ok, no) => { waiting.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
-  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-  const cdp = (m, p) => send(m, p, sessionId);
-  const run = async (expression) => {
-    const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${expression}})()`, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
-    return r.result.value;
-  };
-  /** Scan the page as it is now, and save a picture. */
-  const look = async (name) => {
-    await run('await document.fonts.ready; await new Promise(r=>setTimeout(r,450))');
-    for (const p of await run(`return (${scan})()`)) problems.push(`${name}: ${p}`);
-    const { data } = await cdp('Page.captureScreenshot', { captureBeyondViewport: true });
-    writeFileSync(join(shots, `${name}.png`), Buffer.from(data, 'base64'));
-  };
-  await cdp('Runtime.enable');
-  await cdp('Page.enable');
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 1320, height: 1000, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: /^https?:/.test(page) ? page : pathToFileURL(resolve(page)).href });
   for (let i = 0; i < 100 && !(await run(`return document.readyState==='complete' && !!document.querySelector('.phone')`)); i++) await new Promise((r) => setTimeout(r, 100));
   await run('await document.fonts.ready');
@@ -68,11 +46,7 @@ try {
     try { console.log('eval:', JSON.stringify(await run(readFileSync(evalFile, 'utf8')))); }
     catch (e) { problems.push(`eval failed: ${e.message}`); }
   }
-  await send('Browser.close').catch(() => {});
-} finally {
-  chrome.kill();
-  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* Chrome may still hold it */ }
-}
+} finally { await close(); }
 const unique = [...new Set(problems)];
 console.log(unique.length ? unique.join('\n') : 'no problems found');
 console.log(`screenshots: ${resolve(shots)}`);
@@ -96,28 +70,4 @@ function scan() {
     }
   }
   return out;
-}
-
-function browserUrl() {
-  return new Promise((ok, no) => {
-    let err = '';
-    chrome.stderr.on('data', (d) => { err += d; const m = err.match(/ws:\/\/\S+/); if (m) ok(m[0]); });
-    chrome.on('error', no);
-    chrome.on('exit', () => no(new Error(`Chrome stopped: ${err.slice(-400)}`)));
-    setTimeout(() => no(new Error('Chrome did not start within 20 s')), 20000).unref();
-  });
-}
-
-function findChrome() {
-  const ls = (d) => { try { return readdirSync(d).map((n) => join(d, n)); } catch { return []; } };
-  const pw = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(homedir(), '.cache/ms-playwright'), '/opt/pw-browsers'].filter(Boolean)
-    .flatMap(ls).flatMap((d) => [join(d, 'chrome-linux/chrome'), join(d, 'chrome-linux64/chrome')]);
-  const found = [
-    process.env.CHROME_PATH,
-    'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', ...pw,
-  ].find((p) => p && existsSync(p));
-  if (!found) { console.error('No Chrome or Chromium found. Set CHROME_PATH.'); process.exit(2); }
-  return found;
 }
