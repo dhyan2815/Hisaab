@@ -63,6 +63,8 @@ screenshots. Use them before a release, or after a change to a screen.
   `gh workflow run agent-testers.yml --ref <branch> -f phones=3`. Add `-f platform=ios` for iPhones and
   iPads: a run tests one platform. `phones` is a number from 1 to 10
   (the first ones in the list), or ids such as `gujarati-dark,tablet`.
+- iOS runs can wait long for a Mac. When GitHub has none, the run is dropped after 15 minutes and starts the next
+  one by itself, up to 8 times. Cancel the newest run to stop it.
 - Read: the summary is on the run's page. `gh run download <run id>` gets `summary` and one
   `report-<tester>` per phone, kept for 14 days. Any signed-in GitHub user can open them.
 - Each tester exports a PDF. The files from the phones are in the reports, under `pdf/`.

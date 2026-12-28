@@ -16,6 +16,9 @@ on:
         type: choice
         options: [android, ios]
         default: android
+      attempt:
+        description: Leave at 1. An iOS run that gets no Mac starts the next one by itself, up to 8
+        default: '1'
 
 permissions:
   contents: read
@@ -258,6 +261,7 @@ jobs:
           retention-days: 3
 
   test-ios:
+    name: test-ios ${{ matrix.persona }}
     needs: [plan, build-ios]
     runs-on: macos-15
     timeout-minutes: 90
@@ -346,6 +350,31 @@ jobs:
           name: report-${{ matrix.persona }}
           path: report/
           retention-days: 14
+
+  # GitHub is often short of Macs: a job that gets none in 15 minutes is dropped before its first step. Then this starts
+  # a new run for the testers that missed out. A job that did run and failed is a real failure and is left alone.
+  retry-ios:
+    needs: [build-ios, test-ios]
+    if: ${{ !cancelled() && inputs.platform == 'ios' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PHONES: ${{ inputs.phones }}
+      ATTEMPT: ${{ inputs.attempt }}
+    steps:
+      - run: |
+          dropped=$(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .name')
+          if grep -qx build-ios <<< "$dropped"; then ids=$PHONES
+          else ids=$(sed -n 's/^test-ios //p' <<< "$dropped" | paste -sd, -); fi
+          [ -n "$ids" ] || { echo "Every job got a Mac"; exit 0; }
+          [[ "$ATTEMPT" =~ ^[1-7]$ ]] || { echo "::error::No Mac after $ATTEMPT attempts. Try again later"; exit 1; }
+          gh workflow run agent-testers.yml --ref "$GITHUB_REF_NAME" -f platform=ios -f phones="$ids" -f attempt=$((ATTEMPT + 1))
+          echo "No Mac for: $ids. Started attempt $((ATTEMPT + 1)) of 8" | tee -a "$GITHUB_STEP_SUMMARY"
 
   summary:
     needs: [test, test-ios]
