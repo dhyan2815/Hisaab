@@ -1,5 +1,5 @@
 import { exportLabels } from '../../src/export/labels';
-import { toPdfHtml, type PdfOptions } from '../../src/export/pdf';
+import { PAGE, toPdfHtml, type PdfOptions } from '../../src/export/pdf';
 import { groupByCategory, type ExportRow } from '../../src/export/rows';
 import { row, salary } from './fixtures';
 
@@ -17,6 +17,11 @@ test('notes, names and labels are HTML-escaped', () => {
   expect(h).not.toMatch(/<b>[rpf]<\/b>/);
   expect(h).toContain('&lt;script&gt;x&lt;/script&gt;');
   expect(h).toContain('A&amp;B &quot;q&quot;');
+});
+
+test("a page fits Android's A4 (840.96 pt), so no blank page follows it", () => {
+  expect(PAGE).toBeLessThan(Math.floor((840.96 * 96) / 72));
+  expect(html([row])).toContain(`height:${PAGE}px`);
 });
 
 test('header: entries, period, net and the share of income spent', () => {

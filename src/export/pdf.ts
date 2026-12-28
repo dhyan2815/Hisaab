@@ -12,7 +12,8 @@ const TINT = '#F1F3FF';
 
 /** A4 in points, for expo-print. In CSS px it is 793 × 1122. */
 export const A4 = { width: 595, height: 842 } as const;
-const PAGE = 1122;
+/** Android's A4 comes out at 840.96 pt = 1121.28 px. A page any taller spills over and adds a blank one. */
+export const PAGE = 1120;
 /** Kept free at the bottom of every page: the footer and some air. */
 const FOOT = 48;
 const HEADER = 221;
