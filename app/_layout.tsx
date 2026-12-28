@@ -5,6 +5,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
@@ -138,6 +139,7 @@ function ThemedApp() {
       <BackgroundWork />
       {/* Icon colour follows the app theme, which can differ from the device's. */}
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      <NavigationBar style={theme.dark ? 'light' : 'dark'} />
     </View>
   );
 }

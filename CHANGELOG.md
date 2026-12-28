@@ -21,6 +21,11 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Budgets: a long category name wraps instead of being cut, and a tap anywhere in a limit box starts typing.
 - The ✕ on note and date chips is easier to tap: on Android only the small icon itself responded.
 - Calendar: day amounts and today's date stay readable on the darker spending shades.
+- Add entry: Save no longer hides behind the navigation bar on small phones. When space is short, the part above the number pad scrolls.
+- PDF export: no more blank page after each page on some Android phones.
+- Budgets: a large category limit, up to ₹99,99,99,999, shows in full.
+- Android: the navigation buttons are dark in the light theme, so they can be seen.
+- Large text: notes get their own line in the entry list, and category, date and time are no longer cut off when adding or editing an entry.
 
 ## [1.4.0] - 2026-12-25
 

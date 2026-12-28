@@ -54,6 +54,8 @@ const SHEET_SHARE = 0.76;
 const QUICK_CHIPS = 6;
 /** 4 rows of 44 + 3 gaps of 8: the keypad never gets squeezed below this. */
 const KEYPAD_MIN = 4 * 44 + 3 * 8;
+/** Height of the sheet's drag handle, above the form. */
+const HANDLE = 24;
 const NOTE_LIST = 4;
 
 export type AddSheetInitial = Partial<EntryInput> & { id?: string; createdAt?: string };
@@ -135,6 +137,7 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
   const { t } = useTranslation();
   const { colors, font, dark } = useT();
   const bottom = useBottomInset();
+  const { top } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { db, userId } = useDb();
   // With deleted rows, so editing an old entry keeps its (deleted) category and mode selected (#19).
@@ -252,8 +255,11 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
         <View style={[styles.avatar, { backgroundColor: avatar.bg }]}>
           <MaterialCommunityIcons name={icon} size={18} color={avatar.fg} />
         </View>
-        <Text style={[styles.rowLabel, { color: colors.muted, fontFamily: font.medium }]}>{label}</Text>
-        <FlashText flash={flash} numberOfLines={1} color={colors.ink} style={[styles.rowValue, { fontFamily: font.semibold }]}>{value}</FlashText>
+        {/* A value that doesn't fit beside its label goes under it, so large text never cuts it. */}
+        <View style={styles.rowText}>
+          <Text style={[styles.rowLabel, { color: colors.muted, fontFamily: font.medium }]}>{label}</Text>
+          <FlashText flash={flash} color={colors.ink} style={[styles.rowValue, { fontFamily: font.semibold }]}>{value}</FlashText>
+        </View>
         <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
       </View>
     </TouchableRipple>
@@ -292,7 +298,14 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
-    <BottomSheetView style={[styles.body, writing ? { paddingBottom: 12 } : { minHeight: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }]}>
+    // Two styles at most: BottomSheetView drops the rest of the list without a word.
+    <BottomSheetView style={[styles.body, {
+      maxHeight: height - top - HANDLE,
+      ...(writing ? { paddingBottom: 12 } : { minHeight: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }),
+    }]}>
+      {/* On a short screen or with large text only this part gives way and scrolls: the pad and Save stay whole. */}
+      <GHScrollView style={styles.form} contentContainerStyle={styles.formIn} keyboardShouldPersistTaps="handled"
+        alwaysBounceVertical={false} nestedScrollEnabled persistentScrollbar>
       {writing && (
         <View style={[styles.summary, card]}>
           <Text numberOfLines={1} style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 14 }]}>
@@ -399,9 +412,10 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
           ))}
         </View>
       )}
+      </GHScrollView>
 
       {!writing && (
-        <View style={[styles.flex, { minHeight: KEYPAD_MIN }]}>
+        <View style={styles.pad}>
           <Keypad onKey={onKey} fill />
         </View>
       )}
@@ -448,8 +462,11 @@ function HideNoteDialog({ note, onConfirm, onDismiss }: { note: string | null; o
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 4, gap: 10 },
+  form: { flexGrow: 0 },
+  formIn: { gap: 10 },
+  pad: { flexGrow: 1, flexShrink: 0, flexBasis: KEYPAD_MIN },
   flex: { flex: 1 },
-  editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  editHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   editTitle: { fontSize: 20 },
   caps: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
   head: { flexDirection: 'row', borderRadius: RADIUS.card, borderWidth: 1, paddingVertical: 8 },
@@ -465,7 +482,8 @@ const styles = StyleSheet.create({
   rowIn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14 },
-  rowValue: { flex: 1, fontSize: 15, textAlign: 'right' },
+  rowText: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+  rowValue: { flexGrow: 1, flexShrink: 1, fontSize: 15, textAlign: 'right' },
   noteBlock: { gap: 6 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: RADIUS.button, borderWidth: 1 },
   noteInput: { flex: 1, fontSize: 15, padding: 0, maxHeight: 96 },

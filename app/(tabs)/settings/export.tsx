@@ -76,7 +76,7 @@ export default function ExportScreen() {
             <Text style={{ color: colors.muted, fontFamily: font.semibold, fontSize: 12 }}>{lbl}</Text>
             <View style={styles.dateRow}>
               <MaterialCommunityIcons name="calendar-blank-outline" size={18} color={colors.ink} />
-              <Text style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 15 }}>{text}</Text>
+              <Text style={{ flexShrink: 1, color: colors.ink, fontFamily: font.semibold, fontSize: 15 }}>{text}</Text>
             </View>
           </View>
         </TouchableRipple>
