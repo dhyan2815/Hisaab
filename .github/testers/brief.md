@@ -68,6 +68,9 @@ If the actions run out, skip from the end of the list and say in the report what
 - "Delete all my data" needs the cloud, so it does not work in this build.
 - No decimals, and no currency other than the rupee.
 - "Today" follows India time, whatever the phone's clock says.
+- Net totals and balances (Today, day headers, Calendar, Reports) show no minus sign: red means below zero, green
+  above, and screen readers say "minus". Only Home's wallet, entry rows and the PDF print a sign.
+- The app is portrait only, so a tablet on its side shows a narrow column with black bars.
 - Calendar day cells shorten large amounts from 1 lakh (`₹1L+`).
 - In the date picker, the row of day buttons scrolls sideways, so the last one is cut at the edge.
 - Animations are off on the Android phones.
