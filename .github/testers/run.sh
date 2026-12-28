@@ -7,7 +7,7 @@ code=$?
 out="results/$PERSONA/pdf"
 mkdir -p "$out"
 if [ "$1" = android ]; then
-  adb logcat -b crash -d > "results/$PERSONA/crash.log" 2>&1 # names the process and the stack
+  adb logcat -b main,system,crash -d -t 8000 > "results/$PERSONA/logcat.txt" 2>&1 # test data only; names what crashed or hung
   adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
   adb exec-out "cd /data/data/$APP_ID/cache && tar cf - *.pdf" 2> /dev/null | tar xf - -C "$out" 2> /dev/null
 else
