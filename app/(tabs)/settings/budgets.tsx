@@ -21,7 +21,8 @@ type Icon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 /** The category boxes have two widths: this keeps "₹99,99,999" (short) and "₹99,99,99,999" (long) whole at the largest system font size. */
 const LIMIT_SCALE = 1.2;
-const LONG_LIMIT = 9;
+/** More digits than this need the long box, with or without commas. */
+const SHORT_DIGITS = 7;
 
 /** Commit on blur/submit: empty removes the limit, a valid amount saves it, anything else shows an error. */
 function useLimit(budget: Budget | undefined, onCommit: (rupees: number | null) => void) {
@@ -70,7 +71,7 @@ const CategoryLimit = memo(function CategoryLimit({ name, icon, color, spent, bu
         {bad && <HelperText type="error" padding="none">{t('search.badAmount')}</HelperText>}
       </View>
       {/* The input is the whole box, with ₹ drawn over it, so a tap anywhere in the box starts typing. */}
-      <View style={[styles.limit, text.length > LONG_LIMIT && styles.limitLong]}>
+      <View style={[styles.limit, text.replace(/,/g, '').length > SHORT_DIGITS && styles.limitLong]}>
         <Text style={[styles.rupee, { color: colors.muted, fontFamily: font.semibold }]} maxFontSizeMultiplier={LIMIT_SCALE}>₹</Text>
         <TextInput
           accessibilityLabel={t('budgets.limitFor', { name })}
