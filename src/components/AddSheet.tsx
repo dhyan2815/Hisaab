@@ -298,10 +298,14 @@ function AddForm({ initial, onDone }: { initial: AddSheetInitial; onDone: () => 
 
   // One tree for both modes, so the note box (and its keyboard focus) survives the switch.
   return (
-    <BottomSheetView style={[styles.body, { maxHeight: height - top - HANDLE }, writing ? { paddingBottom: 12 } : { minHeight: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }]}>
+    // Two styles at most: BottomSheetView drops the rest of the list without a word.
+    <BottomSheetView style={[styles.body, {
+      maxHeight: height - top - HANDLE,
+      ...(writing ? { paddingBottom: 12 } : { minHeight: Math.round(height * SHEET_SHARE), paddingBottom: 12 + bottom }),
+    }]}>
       {/* On a short screen or with large text only this part gives way and scrolls: the pad and Save stay whole. */}
       <GHScrollView style={styles.form} contentContainerStyle={styles.formIn} keyboardShouldPersistTaps="handled"
-        alwaysBounceVertical={false} nestedScrollEnabled>
+        alwaysBounceVertical={false} nestedScrollEnabled persistentScrollbar>
       {writing && (
         <View style={[styles.summary, card]}>
           <Text numberOfLines={1} style={[styles.flex, { color: colors.ink, fontFamily: font.medium, fontSize: 14 }]}>
