@@ -5,6 +5,9 @@ import { dailyTotals, type Money } from './reports';
 export type Tier = 0 | 1 | 2 | 3 | 4;
 export type CalendarDay = Money & { date: string; tier: Tier; incomes: number; expenses: number };
 
+/** Rounding for an amount, by its size: 50 for hundreds, 500 for thousands, 5,000 for ten thousands. */
+const stepOf = (n: number) => Math.max(1, 10 ** (String(n).length - 1) / 2);
+
 /**
  * The spending a day must pass to reach shades 2, 3 and 4: the month's own quarter marks, so one rent day doesn't make
  * every other day look the same. Rounded, with a gap between them, so days that cost nearly the same share a shade.
@@ -15,11 +18,10 @@ export function shadeMarks(spent: number[]): [number, number, number] {
   if (v.length < 4) return [500, 1000, 2000];
   const [a, b, c] = [0.25, 0.5, 0.75].map((p) => {
     const n = v[Math.floor(p * (v.length - 1))];
-    const step = n >= 10_000 ? 5000 : n >= 1000 ? 500 : 100;
-    return Math.max(step, Math.round(n / step) * step);
+    return Math.round(n / stepOf(n)) * stepOf(n);
   });
-  const mid = Math.max(b, a + 100);
-  return [a, mid, Math.max(c, mid + 500)];
+  const mid = Math.max(b, a + stepOf(a));
+  return [a, mid, Math.max(c, mid + stepOf(mid))];
 }
 
 /** Every day of `month` (YYYY-MM) for the Calendar grid: totals, shade, and how many entries of each type. */

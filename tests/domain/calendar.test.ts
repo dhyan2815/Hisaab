@@ -39,3 +39,13 @@ test('shade marks always rise, and are fixed while there are too few days to com
     expect(a < b && b < c).toBe(true);
   }
 });
+
+test.each([
+  ['a small-spend month', [100, 150, 200, 250, 300, 350, 400, 450], [1, 1, 2, 2, 3, 3, 4, 4]],
+  ['four spending days', [100, 200, 300, 600], [1, 2, 3, 4]],
+  ['days under ₹100', [20, 30, 40, 50, 60, 70, 80, 90], [1, 1, 2, 2, 3, 3, 4, 4]],
+  ['very large amounts', [1_00_000, 20_00_000, 3_00_00_000, 99_99_99_999], [1, 2, 3, 4]],
+])('%s uses all four shades, the costliest day the darkest', (_name, spent, tiers) => {
+  const es = spent.map((n, i) => e(`2026-12-0${i + 1}`, 'expense', n));
+  expect(calendarDays(es, '2026-12').slice(0, spent.length).map((d) => d.tier)).toEqual(tiers);
+});

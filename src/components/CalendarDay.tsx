@@ -48,7 +48,8 @@ export const CalendarDay = memo(function CalendarDay({ date, inRupees, outRupees
   ].filter(Boolean).join(', ');
   return (
     <View style={styles.cell}>
-      <View style={[styles.tileBox, isFuture && styles.future]}>
+      {/* Hidden from screen readers: the touchable's label already says all of it. */}
+      <View style={[styles.tileBox, isFuture && styles.future]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {expenses > 1 && <View style={[styles.edge, { backgroundColor: colors.surface, borderColor: mixHex(colors.expense, colors.surface, 0.45) }]} />}
         <View style={[
           styles.tile,
@@ -56,9 +57,9 @@ export const CalendarDay = memo(function CalendarDay({ date, inRupees, outRupees
           // Income only: no shade, so a thin outline holds the badge. Days without entries are only a number.
           isToday ? { borderWidth: 2, borderColor: colors.primary } : count > 0 && !tier && { borderWidth: 1, borderColor: colors.hairline },
         ]}>
-          <Text maxFontSizeMultiplier={1.5} style={{
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{
             color: isToday ? heatText(colors, colors.primary, shade) : count ? colors.ink : colors.muted,
-            fontFamily: isToday || tier === 4 ? font.num.bold : count ? font.num.medium : font.num.semibold,
+            fontFamily: isToday ? font.num.bold : count && tier < 4 ? font.num.medium : font.num.semibold,
             fontSize: 15,
           }}>{Number(date.slice(-2))}</Text>
         </View>
@@ -77,10 +78,11 @@ export const CalendarDay = memo(function CalendarDay({ date, inRupees, outRupees
   );
 });
 
-/** What the signs mean. The shades mean spending, so `spending` is off while only income shows. */
+/** What the signs mean. The shades mean spending, so `spending` is off while only income shows, and the stacked edge is then green. */
 export function CalendarLegend({ spending }: { spending: boolean }) {
   const { t } = useTranslation();
   const { colors, font } = useT();
+  const pileEdge = mixHex(spending ? colors.expense : colors.income, colors.surface, 0.6);
   const item = (sign: ReactNode, text: string) => (
     <View style={styles.legendItem}>
       {sign}
@@ -96,8 +98,8 @@ export function CalendarLegend({ spending }: { spending: boolean }) {
       {item(<EarnedBadge />, t('reports.earned'))}
       {item(
         <View style={styles.pile}>
-          <View style={[styles.pileCard, styles.pileBack, { borderColor: mixHex(colors.expense, colors.surface, 0.6) }]} />
-          <View style={[styles.pileCard, { backgroundColor: colors.surface, borderColor: mixHex(colors.expense, colors.surface, 0.6) }]} />
+          <View style={[styles.pileCard, styles.pileBack, { borderColor: pileEdge }]} />
+          <View style={[styles.pileCard, { backgroundColor: colors.surface, borderColor: pileEdge }]} />
         </View>,
         t('calendar.several'),
       )}
