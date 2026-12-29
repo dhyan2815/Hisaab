@@ -10,6 +10,8 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - Settings: a new page that fits on one screen on most phones. A passbook card on top shows who you are and whether your entries are backed up. Four tiles open Budgets, Categories, Payment modes and Export, and already show how things stand, such as how much of this month's budget is left.
 - Settings: "Balance on Home", Theme and Language show what they are set to, and open in a sheet from the bottom. The balance sheet shows Home's wallet, so you see what each switch does.
 - Settings: name, email, phone, backup, sign out and "Delete all my data" moved to an Account page, behind the card.
+- Calendar: a calmer month grid. Dates no longer show amounts: a darker shade means more spent, a green + means you earned that day, and a stacked edge means more than one. Tap a date for its amounts. One big day, like rent, no longer makes all other days look the same.
+- Calendar: while you look at another month, a Today icon beside the filter takes you back.
 
 ### Fixed
 - Tab bar: on Android, the labels no longer shrink to a tiny size when the phone's font size is above the default (#114).
@@ -20,7 +22,7 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 - One of something now reads right: "1 category" and "1 mode" in Settings, "1 entry" in the PDF.
 - Budgets: a long category name wraps instead of being cut, and a tap anywhere in a limit box starts typing.
 - The ✕ on note and date chips is easier to tap: on Android only the small icon itself responded.
-- Calendar: day amounts and today's date stay readable on the darker spending shades.
+- Calendar: today's date stays readable on the darker spending shades.
 - Add entry: Save no longer hides behind the navigation bar on small phones. When space is short, the part above the number pad scrolls.
 - PDF export: no more blank page after each page on some Android phones.
 - Budgets: a large category limit, up to ₹99,99,99,999, shows in full.

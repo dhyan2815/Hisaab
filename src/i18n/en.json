@@ -102,8 +102,6 @@
     "nextMonth": "Next month",
     "pickMonth": "{{month}}, choose month",
     "prevYear": "Previous year",
-    "lakh": "{{amount}}L",
-    "crore": "{{amount}}Cr",
     "nextYear": "Next year",
     "weekday": {
       "mon": "Mon",
@@ -114,8 +112,8 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "less": "Less",
-    "more": "More",
+    "moreSpent": "More spent",
+    "several": "Several entries",
     "todayLabel": "{{date}}, today",
     "empty": "No entries this month."
   },
