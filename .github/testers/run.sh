@@ -2,6 +2,11 @@
 # Runs one tester (android or ios), then copies the PDFs the app made on that phone into the report:
 # most emulators have no PDF viewer, so the tester can't look inside them.
 set -uo pipefail
+# The emulator has no Samsung, Xiaomi or Motorola profiles, so copy that phone's screen size and density instead.
+if [ "$1" = android ]; then
+  read -r screen density < <(jq -r --arg id "$PERSONA" '.[] | select(.id == $id).device | "\(.screen) \(.density)"' personas.json)
+  adb shell wm size "$screen" && adb shell wm density "$density" || exit 1
+fi
 bash "scripts/$1/run_agent.sh"
 code=$?
 out="results/$PERSONA/pdf"
