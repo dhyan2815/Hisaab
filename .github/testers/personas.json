@@ -33,7 +33,7 @@
     "goal": "Go through every screen in Gujarati, in dark mode, and look for English text, cut text and broken letters.",
     "locale": "gu-IN",
     "geo": [21.1702, 72.8311],
-    "device": {"name": "Pixel 5, Android 12", "profile": "pixel_5", "android_api": 31, "font_scale": 1.0, "theme": "dark"}
+    "device": {"name": "Pixel 9, Android 15", "profile": "pixel_9", "android_api": 35, "font_scale": 1.0, "theme": "dark"}
   },
   {
     "id": "big-amounts",
@@ -42,7 +42,7 @@
     "goal": "Record amounts from 1 rupee up to 99,99,99,999 and check they are never cut on Home, Calendar and Reports.",
     "locale": "en-IN",
     "geo": [28.6139, 77.209],
-    "device": {"name": "Pixel 4, Android 11, 115% font", "profile": "pixel_4", "android_api": 30, "font_scale": 1.15, "theme": "light"}
+    "device": {"name": "Pixel 9 Pro, Android 15, 115% font", "profile": "pixel_9_pro", "android_api": 35, "font_scale": 1.15, "theme": "light"}
   },
   {
     "id": "careful-budgeter",
@@ -51,7 +51,7 @@
     "goal": "Set an overall budget and one category budget, cross 80% and then 100%, and check every total.",
     "locale": "en-IN",
     "geo": [12.9716, 77.5946],
-    "device": {"name": "Pixel 7, Android 14, dark", "profile": "pixel_7", "android_api": 34, "font_scale": 1.0, "theme": "dark"}
+    "device": {"name": "Pixel 9 Pro XL, Android 16, dark", "profile": "pixel_9_pro_xl", "android_api": 36, "font_scale": 1.0, "theme": "dark"}
   },
   {
     "id": "tablet",
@@ -78,7 +78,7 @@
     "goal": "Add income and expenses, then tell them apart on Home, Calendar and Reports.",
     "locale": "en-IN",
     "geo": [13.0827, 80.2707],
-    "device": {"name": "Pixel 6, Android 13", "profile": "pixel_6", "android_api": 33, "font_scale": 1.0, "theme": "light", "color_filter": "deuteranopia"}
+    "device": {"name": "Pixel 9 Pro XL, Android 15", "profile": "pixel_9_pro_xl", "android_api": 35, "font_scale": 1.0, "theme": "light", "color_filter": "deuteranopia"}
   },
   {
     "id": "correcting-mistakes",
@@ -87,7 +87,7 @@
     "goal": "Edit, delete and undo entries, search and filter them, and leave half-filled screens with Back.",
     "locale": "en-IN",
     "geo": [17.385, 78.4867],
-    "device": {"name": "Pixel 5, Android 12", "profile": "pixel_5", "android_api": 31, "font_scale": 1.0, "theme": "light"}
+    "device": {"name": "Pixel 9 Pro, Android 16", "profile": "pixel_9_pro", "android_api": 36, "font_scale": 1.0, "theme": "light"}
   },
   {
     "id": "ios-gujarati-large-text",
