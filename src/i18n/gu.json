@@ -102,8 +102,6 @@
     "nextMonth": "આગલો મહિનો",
     "pickMonth": "{{month}}, મહિનો પસંદ કરો",
     "prevYear": "પાછલું વર્ષ",
-    "lakh": "{{amount}}લાખ",
-    "crore": "{{amount}}કરોડ",
     "nextYear": "આગલું વર્ષ",
     "weekday": {
       "mon": "સોમ",
@@ -114,8 +112,8 @@
       "sat": "શનિ",
       "sun": "રવિ"
     },
-    "less": "ઓછો",
-    "more": "વધુ",
+    "moreSpent": "વધુ ખર્ચ",
+    "several": "એકથી વધુ એન્ટ્રી",
     "todayLabel": "{{date}}, આજે",
     "empty": "આ મહિને કોઈ એન્ટ્રી નથી."
   },

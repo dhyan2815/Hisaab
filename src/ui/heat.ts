@@ -1,7 +1,7 @@
 import type { AppTheme } from '../theme/theme';
 import { mixHex } from './avatar';
 
-/** Calendar heat steps: expense blended into the surface by spend relative to the month's top day. */
+/** Calendar heat steps: expense blended into the surface, one step per `Tier` (src/domain/calendar.ts). */
 export const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
 
 type Colors = Pick<AppTheme['colors'], 'expense' | 'surface' | 'ink'>;
