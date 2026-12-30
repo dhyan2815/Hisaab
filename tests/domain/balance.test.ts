@@ -1,5 +1,5 @@
 import {
-  balanceAt, balanceOn, computeBalance, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow, carryOpening,
+  balanceAt, balanceMode, balanceOn, computeBalance, computePotBalances, potNow, potOpenings, potSetupPatch, potsFromNow, carryOpening,
 } from '../../src/domain/balance';
 
 describe('balanceAt (Calendar, Reports, Day detail)', () => {
@@ -40,6 +40,14 @@ describe('balanceAt (Calendar, Reports, Day detail)', () => {
     expect(balanceAt(pots, modes, entries, 'cash', '2026-11-05')).toBe(300); // before cash's date: still shown
     expect(balanceAt(pots, modes, entries, 'all', '2026-11-05')).toBe(300 + 700 - 999 - 250);
     expect(balanceOn(pots)).toBe(true);
+  });
+
+  test('what Home shows: nothing, one total, or the split', () => {
+    expect(balanceMode(off)).toBe('off');
+    expect(balanceMode({ ...single, balanceStartDate: null })).toBe('off'); // switched on, but no amount saved yet
+    expect(balanceMode(single)).toBe('one');
+    expect(balanceMode(pots)).toBe('split');
+    expect(balanceMode({ ...pots, balanceEnabled: 0 })).toBe('off'); // tabs stay, the balance doesn't
   });
 });
 

@@ -2,12 +2,13 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text, TouchableRipple } from 'react-native-paper';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { editInitial, useAddSheet } from '../../src/components/AddSheet';
+import { CalendarDay, CalendarLegend } from '../../src/components/CalendarDay';
 import { DayHeader } from '../../src/components/DayHeader';
 import { EntryRow } from '../../src/components/EntryRow';
 import { FilterButton } from '../../src/components/FilterButton';
@@ -20,12 +21,12 @@ import type { PotChoice } from '../../src/components/PotFilter';
 import { FloatingPotTabs, PotTabs } from '../../src/components/PotTabs';
 import type { EntryFilter } from '../../src/db/repo/entries';
 import type { Entry } from '../../src/db/schema';
+import { calendarDays } from '../../src/domain/calendar';
 import { cardFilter, categoryFilter, dayRows, filterCount, groupRows, incomeOnly, pageCut, rowKey, type ListRow } from '../../src/domain/home';
 import { applyPot } from '../../src/domain/pots';
-import { dailyTotals, filterTotal } from '../../src/domain/reports';
+import { filterTotal } from '../../src/domain/reports';
 import { dayShort } from '../../src/i18n';
 import { addDays, istMonthRange, mondayOffset, weekRows } from '../../src/lib/dates';
-import { formatINRWhole, shortRupees } from '../../src/lib/money';
 import {
   useById, useLiveCategoriesWithDeleted, useLiveEntries, useLivePaymentModesWithDeleted, useLiveSettings,
 } from '../../src/state/DbProvider';
@@ -36,9 +37,7 @@ import { useT } from '../../src/theme/theme';
 import { RADIUS } from '../../src/theme/tokens';
 import { useBarScroll, useTabBarSpace } from '../../src/ui/barScroll';
 import { depth } from '../../src/ui/depth';
-import { FitText } from '../../src/ui/FitText';
 import { haptic } from '../../src/ui/haptics';
-import { mixHex } from '../../src/ui/avatar';
 import { LedgerEmpty } from '../../src/ui/LedgerEmpty';
 import { MOTION, useMotion } from '../../src/ui/motion';
 import { Skeleton } from '../../src/ui/Skeleton';
@@ -47,9 +46,6 @@ import { Shift, useMove } from '../../src/ui/Shift';
 import { useFloatingTabs } from '../../src/ui/useFloatingTabs';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-/** Heat steps: expense blended into the surface by spend relative to the month's top day. */
-const HEAT = [0, 0.12, 0.24, 0.36, 0.46];
-const CELL_RADIUS = 16;
 const PAGE = 15;
 
 export default function CalendarScreen() {
@@ -78,11 +74,7 @@ export default function CalendarScreen() {
   const skeleton = useShowSkeleton();
 
   const total = useMemo(() => filterTotal(inCategories), [inCategories]);
-  const { days, maxOut } = useMemo(() => {
-    const totals = dailyTotals(entries, month);
-    return { days: Object.entries(totals), maxOut: Math.max(0, ...Object.values(totals).map((m) => m.outRupees)) };
-  }, [entries, month]);
-
+  const days = useMemo(() => calendarDays(entries, month), [entries, month]);
   const weeks = weekRows([...Array<null>(mondayOffset(month)).fill(null), ...days]);
 
   // The month's entries under the grid, listed like Home.
@@ -103,6 +95,9 @@ export default function CalendarScreen() {
   // The month slides the way it was turned; a new tab or filter lets the content rise.
   const { move, turn, rise } = useMove();
   const changeMonth = (m: string) => { turn(m > month ? 1 : -1); setMonth(m); };
+  // Which way the current month lies; 0 while it's on screen.
+  const away = Math.sign(Number(today.slice(0, 7).replace('-', '')) - Number(month.replace('-', '')));
+  const goToday = useCallback(() => { haptic('selection'); turn(away > 0 ? 1 : -1); setMonth(today.slice(0, 7)); }, [turn, away, today]);
   const changePot = (p: PotChoice) => { rise(); setPotChoice(p); };
   const changeFilter = (update: (f: EntryFilter) => EntryFilter) => { rise(); setFilter(update); };
   const tabs = useFloatingTabs();
@@ -118,11 +113,12 @@ export default function CalendarScreen() {
   const options = useMemo(() => ({
     headerRight: () => (
       <View style={styles.actions}>
+        {away !== 0 && <IconButton icon="calendar-today" iconColor={colors.ink} accessibilityLabel={t('home.today')} onPress={goToday} />}
         <FilterButton count={filterParts} onPress={() => filterSheet.current?.present()} />
         <IconButton icon="magnify" iconColor={colors.ink} accessibilityLabel={t('search.title')} onPress={() => router.push('/search')} />
       </View>
     ),
-  }), [colors, t, filterParts]);
+  }), [colors, t, filterParts, away, goToday]);
 
   const renderItem = useCallback(({ item, index }: { item: ListRow<Entry>; index: number }) => (
     <Shift move={move} step={index}>{item.kind === 'day' ? (
@@ -154,20 +150,11 @@ export default function CalendarScreen() {
         {weeks.map((week, w) => (
           <View key={w} style={styles.week}>
             {week.map((c, i) => c ? (
-              <DayCell key={c[0]} date={c[0]} inRupees={c[1].inRupees} outRupees={c[1].outRupees} maxOut={maxOut} isToday={c[0] === today} isFuture={c[0] > today} />
+              <CalendarDay key={c.date} {...c} isToday={c.date === today} isFuture={c.date > today} />
             ) : <View key={`b${i}`} style={styles.cell} />)}
           </View>
         ))}
-        {/* The shades mean spending, so there's nothing to explain while only income shows. */}
-        {!incomeOnly(filter, cats) && (
-          <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.less')}</Text>
-            {HEAT.map((h) => (
-              <View key={h} style={[styles.swatch, { backgroundColor: mixHex(colors.expense, colors.surface, h), borderColor: colors.hairline }]} />
-            ))}
-            <Text style={[styles.legendText, { color: colors.muted, fontFamily: font.medium }]}>{t('calendar.more')}</Text>
-          </View>
-        )}
+        <CalendarLegend spending={!incomeOnly(filter, cats)} />
       </Shift>
     </View>
   );
@@ -214,59 +201,15 @@ export default function CalendarScreen() {
   );
 }
 
-/** Amounts as numbers, not one object, so a cell whose day didn't change skips rendering. */
-const DayCell = memo(function DayCell({ date, inRupees, outRupees, maxOut, isToday, isFuture }: {
-  date: string; inRupees: number; outRupees: number; maxOut: number; isToday: boolean; isFuture: boolean;
-}) {
-  const { t } = useTranslation();
-  const { colors, font } = useT();
-  const net = inRupees - outRupees;
-  const shade = maxOut ? HEAT[Math.ceil((outRupees / maxOut) * (HEAT.length - 1))] : 0;
-  const day = Number(date.slice(-2));
-  const has = inRupees > 0 || outRupees > 0;
-  const short = shortRupees(Math.abs(net));
-  const amount = formatINRWhole(short.rupees);
-  const shown = short.unit ? t(`calendar.${short.unit}`, { amount }) + (short.more ? '+' : '') : amount;
-  return (
-    <View style={styles.cell}>
-      <TouchableRipple
-        borderless
-        onPress={() => router.push({ pathname: '/day/[date]', params: { date } })}
-        accessibilityLabel={isToday ? t('calendar.todayLabel', { date }) : date}
-        style={[
-          styles.dayCell,
-          { backgroundColor: shade ? mixHex(colors.expense, colors.surface, shade) : 'transparent', borderColor: isToday ? colors.primary : colors.hairline, borderWidth: isToday ? 2 : 1, boxShadow: isToday ? `0 3px 10px ${colors.primary}4D` : undefined },
-          isFuture && styles.future,
-        ]}
-      >
-        <View style={styles.dayInner}>
-          <Text style={{ color: isToday ? colors.primary : colors.ink, fontFamily: isToday ? font.num.bold : font.num.semibold, fontSize: 14 }}>{day}</Text>
-          {has && (
-            <FitText style={{ color: net < 0 ? colors.expense : colors.income, fontFamily: font.num.semibold, fontSize: 10.5 }}>
-              {shown}
-            </FitText>
-          )}
-        </View>
-      </TouchableRipple>
-    </View>
-  );
-});
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   actions: { flexDirection: 'row' },
   tabs: { marginHorizontal: 20, marginBottom: 6 },
   chips: { paddingHorizontal: 16, paddingTop: 12 },
-  gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 14, borderRadius: RADIUS.card, borderWidth: 1 },
+  gridCard: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 12, borderRadius: RADIUS.card, borderWidth: 1 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', paddingVertical: 6, fontSize: 12 },
-  cell: { flex: 1, height: 62, padding: 2 },
-  dayCell: { flex: 1, borderRadius: CELL_RADIUS },
-  dayInner: { flex: 1, justifyContent: 'space-between', paddingTop: 6, paddingBottom: 6, paddingLeft: 5, paddingRight: 3 },
-  future: { opacity: 0.45 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 10, marginRight: 6 },
-  legendText: { fontSize: 12 },
-  swatch: { width: 18, height: 12, borderRadius: 4, borderWidth: 1 },
+  cell: { flex: 1 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 16 },
   toTop: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   toTopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

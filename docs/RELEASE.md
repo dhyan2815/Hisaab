@@ -28,7 +28,7 @@ Mark each line ✅/❌ and note the device + Android version.
 1. Fresh install → splash → onboarding (language, balance) → Home. No spinner anywhere.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
-3. Airplane mode off → Settings → Backup shows "Backed up …" within a few seconds; rows are in
+3. Airplane mode off → the card at the top of Settings shows "Backed up …" within a few seconds; rows are in
    Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/changes`
    and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
 4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
@@ -44,7 +44,7 @@ Mark each line ✅/❌ and note the device + Android version.
 10. Settings → Theme → Dark, then System: colours follow; red = expense, green = income.
 11. Smoothness: seed ~500 entries (dev build), scroll Search and Calendar → Day detail. Perf
     Monitor (dev menu) shows JS and UI ≥ 55 fps, no visible stutter.
-12. Settings → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
+12. Settings → the card at the top → Delete all my data → type DELETE → app restarts at onboarding; Neon has no rows
     for the old id.
 13. Two phones, same Google account: sign in on B → A's entries appear. Open A → it is signed out, and the sign-in screen
     says why. Sign in on A, turn on airplane mode, add an entry, sign in on B, reconnect A → A keeps the entry and asks to
@@ -53,6 +53,26 @@ Mark each line ✅/❌ and note the device + Android version.
 Known limits: backup follows the signed-in Google account or, without sign-in, the install (a
 reinstall without sign-in starts a new identity and the old backup is unreachable); no iOS widget;
 iOS needs the Apple Developer Program for a device build.
+
+## Agent testers (optional, never blocks a PR or release)
+
+AI testers use the app on Android emulators or iOS Simulators in GitHub Actions and report what breaks, with
+screenshots. Use them before a release, or after a change to a screen.
+
+- Start: GitHub → Actions → Agent testers → Run workflow, or
+  `gh workflow run agent-testers.yml --ref <branch> -f phones=3`. Add `-f platform=ios` for iPhones and
+  iPads: a run tests one platform. `phones` is a number from 1 to 10
+  (the first ones in the list), or ids such as `gujarati-dark,tablet`.
+- iOS runs can wait long for a Mac. When GitHub has none, the run is dropped after 15 minutes and starts the next
+  one by itself, up to 8 times. Cancel the newest run to stop it.
+- Read: the summary is on the run's page. `gh run download <run id>` gets `summary` and one
+  `report-<tester>` per phone, kept for 14 days. Any signed-in GitHub user can open them.
+- Each tester exports a PDF. The files from the phones are in the reports, under `pdf/`.
+- Check the screenshots before you open an issue: a tester can misread a screen.
+- Change who tests and what they do in `.github/testers/` (`personas.json`, `brief.md`).
+- Not covered: Google sign-in, backup and sync. The build has no API URL, so production data is
+  never touched. The smoke checklist above still applies.
+- Each phone uses the Claude subscription behind the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
 ## Version, changelog and tag
 
@@ -68,7 +88,7 @@ iOS needs the Apple Developer Program for a device build.
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
-Current release: 1.4.0 (tag `v1.4.0`). Earlier: 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
+Current release: 1.4.5 (tag `v1.4.5`). Earlier: 1.4.0 (25 Dec 2026), 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
 
 ## Backend compatibility (read before any server change)
 

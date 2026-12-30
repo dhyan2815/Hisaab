@@ -8,8 +8,8 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput } from 'react-native-paper';
 import type { EntryFilter } from '../db/repo/entries';
 import type { EntryType } from '../db/schema';
-import { presetName } from '../i18n';
-import { formatISTDate, istDateTime, toISTDate } from '../lib/dates';
+import { dateLabel, presetName } from '../i18n';
+import { istDateTime, toISTDate } from '../lib/dates';
 import { rupeesToInput, parseRupees } from '../lib/money';
 import { modeIdsForPot } from '../domain/pots';
 import { useLiveCategories, useLivePaymentModes, useLivePaymentModesWithDeleted, useLiveSettings } from '../state/DbProvider';
@@ -152,8 +152,8 @@ function Draft({ filter, onApply, categoriesOnly }: Props) {
       </View>
       <Text style={[styles.label, { color: colors.ink, fontFamily: font.semibold }]}>{t('search.dateRange')}</Text>
       <View style={styles.row}>
-        <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!from} label={from ? formatISTDate(istDateTime(from, '12:00')) : t('search.from')} onPress={() => setPicker('from')} onClose={from ? () => setFrom(undefined) : undefined} />
-        <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!to} label={to ? formatISTDate(istDateTime(to, '12:00')) : t('search.to')} onPress={() => setPicker('to')} onClose={to ? () => setTo(undefined) : undefined} />
+        <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!from} label={from ? dateLabel(istDateTime(from, '12:00')) : t('search.from')} onPress={() => setPicker('from')} onClose={from ? () => setFrom(undefined) : undefined} />
+        <Pill icon="calendar-blank-outline" style={styles.flex} selected={!!to} label={to ? dateLabel(istDateTime(to, '12:00')) : t('search.to')} onPress={() => setPicker('to')} onClose={to ? () => setTo(undefined) : undefined} />
       </View>
       <WhenPicker
         visible={!!picker}

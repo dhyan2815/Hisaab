@@ -14,6 +14,9 @@ export type ExportLabels = {
   incomeByCategory: string;
   entries: (count: number) => string;
   filtered: (names: string) => string;
+  spent: (percent: string) => string; // PDF header: "61% of income spent"
+  continued: string; // PDF: a category that goes on on the next page
+  madeBy: (name: string) => string; // PDF footer, English in every language
   sheetLedger: string;
   sheetSummary: string;
   pot: string; // #19 column header, only when cash/online tracking is on
@@ -40,6 +43,9 @@ export function exportLabels(lng: Language): ExportLabels {
     incomeByCategory: t('incomeByCategory'),
     entries: (count) => t('entries', { count }),
     filtered: (names) => t('filtered', { names }),
+    spent: (percent) => t('spent', { percent }),
+    continued: t('continued'),
+    madeBy: (name) => t('madeBy', { name }),
     sheetLedger: t('sheetLedger'),
     sheetSummary: t('sheetSummary'),
     pot: t('col.pot'),

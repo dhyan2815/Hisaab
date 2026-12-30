@@ -1,0 +1,405 @@
+name: Agent testers
+
+# AI testers use the app on Android emulators or iOS Simulators and report what breaks. Started by hand only, never blocks a PR.
+# How to run it and read the reports: docs/RELEASE.md, "Agent testers".
+# The scripts come from github.com/pierridotite/mobile-agent-testers (MIT), at the commit in TOOL_REF.
+# The testers and their instructions are ours: .github/testers/.
+on:
+  workflow_dispatch:
+    inputs:
+      phones:
+        description: How many phones (1 to 10), or tester ids from .github/testers/personas.json separated by commas
+        default: '3'
+        required: true
+      platform:
+        description: Android emulators or iOS Simulators. One run tests one platform
+        type: choice
+        options: [android, ios]
+        default: android
+      attempt:
+        description: Leave at 1. An iOS run that gets no Mac starts the next one by itself, up to 8
+        default: '1'
+
+permissions:
+  contents: read
+
+# One run at a time for each platform: every phone uses the same Claude subscription.
+concurrency:
+  group: agent-testers-${{ inputs.platform }}
+
+env:
+  TOOL_REPO: pierridotite/mobile-agent-testers
+  TOOL_REF: 5d7ccc9c387569c8abca1cdcbdb1f2a7eb950a17 # main on 25 Dec 2026, after v0.3.1
+
+# Actions are pinned to exact commits: the test job holds a secret, and a tag can be moved to other code.
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.pick.outputs.android }}
+      ios: ${{ steps.pick.outputs.ios }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          path: tool
+          persist-credentials: false
+      - name: Pick the testers
+        id: pick
+        working-directory: .github/testers
+        env:
+          PHONES: ${{ inputs.phones }}
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          case "$PHONES" in
+            *[!0-9]*) ids=$PHONES ;;
+            [1-9]|10) ids=$(jq -r --argjson n "$PHONES" --arg p "$PLATFORM" '[[.[] | select(.platform == $p)][:$n][].id] | join(",")' personas.json) ;;
+            *) echo "::error::phones must be 1 to 10, or tester ids from .github/testers/personas.json"; exit 1 ;;
+          esac
+          PERSONAS=$ids python3 "$GITHUB_WORKSPACE/tool/scripts/matrix.py" > "$RUNNER_TEMP/matrix"
+          cat "$RUNNER_TEMP/matrix" >> "$GITHUB_OUTPUT"
+          echo "Testers: $ids" >> "$GITHUB_STEP_SUMMARY"
+
+  # From source, x86_64 for the emulator. EXPO_PUBLIC_* stay unset on purpose: no Google sign-in, no cloud
+  # backup, so testers never reach the production database.
+  build:
+    needs: plan
+    if: inputs.platform == 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      # A full build takes about 15 minutes, so the APK is reused until a file that can change the app changes.
+      - name: Hash the app's files
+        id: source
+        run: echo "hash=$(git ls-files -s -- ':!.github' ':!docs' ':!tests' ':!*.md' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: apk
+        with:
+          path: app-release.apk
+          key: tester-apk-v2-${{ steps.source.outputs.hash }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      # When only our own code changed, Gradle and the C++ compiler reuse what they built last time.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cache/ccache
+          key: tester-native-v1-${{ hashFiles('package-lock.json', 'app.json', 'modules/**') }}
+          restore-keys: tester-native-v1-
+      - run: npm ci --ignore-scripts
+        if: steps.apk.outputs.cache-hit != 'true'
+      - run: npx expo prebuild --platform android --no-install
+        if: steps.apk.outputs.cache-hit != 'true'
+        env:
+          CI: '1'
+      - name: Build the APK
+        if: steps.apk.outputs.cache-hit != 'true'
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: /home/runner/.cache/ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          sudo apt-get install -y -qq ccache > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ccache > /dev/null; }
+          # Release lint is for shipping, not for testing on an emulator. EAS builds still run it.
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g"
+          mv app/build/outputs/apk/release/app-release.apk ..
+          ccache -s
+          ./gradlew --stop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: app-release.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  test:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.android) }}
+    steps:
+      # The tool's scripts expect to run from the root of its own repo, so it goes there and Hisaab beside it.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: hisaab
+          sparse-checkout: .github/testers
+          persist-credentials: false
+      - run: cp hisaab/.github/testers/personas.json personas.json && cp hisaab/.github/testers/brief.md AGENT_BRIEF.md
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+      - run: mv app-release.apk app.apk
+      - run: pip install -q pillow && npm install -g --silent @anthropic-ai/claude-code@2.1.358
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator and tester
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODEL: sonnet
+          MAX_BUDGET_USD: '3'
+          FAIL_ON: agent # red only when a tester could not test the app, never for a bug it found
+          APP_ID: com.dhyan2815.hisaab
+          BRIEF: AGENT_BRIEF.md
+          BLOCK_HOSTS: ''
+          PERSONA: ${{ matrix.persona }}
+          DEVICE: ${{ matrix.device }}
+          FONT_SCALE: ${{ matrix.font_scale }}
+          THEME: ${{ matrix.theme }}
+          INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          COLOR_FILTER: ${{ matrix.color_filter }}
+          NETWORK: ${{ matrix.network }}
+          LOCALE: ${{ matrix.locale }}
+          GEO: ${{ matrix.geo }}
+          APP_SOURCE: ${{ github.repository }}
+          APP_REF: ${{ github.ref_name }}
+          APP_COMMIT: ${{ github.sha }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash hisaab/.github/testers/run.sh android
+      # Reports are public, so one that holds the token is dropped instead of uploaded.
+      - name: Check the report holds no secret, then lay it out
+        if: always()
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PERSONA: ${{ matrix.persona }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::The CLAUDE_CODE_OAUTH_TOKEN secret is missing"; exit 1; }
+          if grep -rqF -- "$TOKEN" results; then rm -rf results; echo "::error::The report held the Claude token and was dropped"; exit 1; fi
+          # The layout summarize.py reads once the reports are merged: <tester>/results/<tester>/findings.json
+          mkdir -p "report/$PERSONA" && mv results "report/$PERSONA/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-${{ matrix.persona }}
+          path: report/
+          retention-days: 14
+
+  # The same for iOS: arm64 for the Simulator, no Apple account needed. The app has no iOS bundle id yet, so it gets one here.
+  build-ios:
+    needs: plan
+    if: inputs.platform == 'ios'
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Hash the app's files
+        id: source
+        run: echo "hash=$(git ls-files -s -- ':!.github' ':!docs' ':!tests' ':!*.md' | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: app
+        with:
+          path: app-ios.tgz
+          key: tester-ios-v1-${{ steps.source.outputs.hash }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Build the app
+        if: steps.app.outputs.cache-hit != 'true'
+        env:
+          CI: '1'
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          npm ci --ignore-scripts
+          jq '.expo.ios.bundleIdentifier = "com.dhyan2815.hisaab"' app.json > app.tmp && mv app.tmp app.json
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          # Signed ad hoc, not unsigned: without it the Simulator refuses the keychain (expo-secure-store).
+          xcodebuild -workspace ios/Hisaab.xcworkspace -scheme Hisaab -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            EXCLUDED_ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -quiet build
+          tar czf app-ios.tgz -C "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" Hisaab.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: app-ios.tgz
+          if-no-files-found: error
+          retention-days: 3
+
+  test-ios:
+    name: test-ios ${{ matrix.persona }}
+    needs: [plan, build-ios]
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5 # GitHub runs at most 5 Macs at once
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.ios) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: hisaab
+          sparse-checkout: .github/testers
+          persist-credentials: false
+      - run: cp hisaab/.github/testers/personas.json personas.json && cp hisaab/.github/testers/brief.md AGENT_BRIEF.md
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+      - run: mkdir -p app && tar xzf app-ios.tgz -C app
+      - name: Tools
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          bash scripts/ios/install_axe.sh
+          python3 -m pip install -q --break-system-packages pillow
+          npm install -g --silent @anthropic-ai/claude-code@2.1.358
+      - name: Simulator
+        env:
+          MODEL_NAME: ${{ matrix.simulator }}
+          IOS_MAJOR: ${{ matrix.ios }}
+          LOCALE: ${{ matrix.locale }}
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          python3 scripts/ios/create_sim.py "$MODEL_NAME" "$IOS_MAJOR" | tee -a "$GITHUB_ENV" > "$RUNNER_TEMP/sim.env"
+          UDID=$(grep '^UDID=' "$RUNNER_TEMP/sim.env" | cut -d= -f2)
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+          d() { xcrun simctl spawn "$UDID" defaults write "$@"; }
+          d -g AppleLanguages -array "$LOCALE"; d -g AppleLocale -string "${LOCALE/-/_}"
+          # The typing tool sends US key codes, and tips or corrections would change what it types.
+          d -g AppleKeyboards -array "en_US@sw=QWERTY;hw=US"
+          d com.apple.Preferences KeyboardLastUsed -string "en_US@sw=QWERTY;hw=US"
+          for k in KeyboardAutocapitalization KeyboardAutocorrection KeyboardPrediction KeyboardCheckSpelling; do d com.apple.Preferences $k -bool NO; done
+          for k in DidShowContinuousPathIntroduction KeyboardDidShowProductivityTutorial DidShowGestureKeyboardIntroduction; do
+            d com.apple.Preferences $k -bool YES; d com.apple.keyboard.preferences $k -bool YES
+          done
+          xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+      - name: Tester
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODEL: sonnet
+          MAX_BUDGET_USD: '3'
+          FAIL_ON: agent
+          APP_ID: com.dhyan2815.hisaab
+          BRIEF: AGENT_BRIEF.md
+          BLOCK_HOSTS: ''
+          PERSONA: ${{ matrix.persona }}
+          TEXT_SIZE: ${{ matrix.text_size }}
+          THEME: ${{ matrix.theme }}
+          INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          REDUCE_MOTION: ${{ matrix.reduce_motion }}
+          COLOR_FILTER: ${{ matrix.color_filter }}
+          LOCALE: ${{ matrix.locale }}
+          GEO: ${{ matrix.geo }}
+          APP_SOURCE: ${{ github.repository }}
+          APP_REF: ${{ github.ref_name }}
+          APP_COMMIT: ${{ github.sha }}
+        run: bash hisaab/.github/testers/run.sh ios
+      # Reports are public, so one that holds the token is dropped instead of uploaded.
+      - name: Check the report holds no secret, then lay it out
+        if: always()
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PERSONA: ${{ matrix.persona }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::The CLAUDE_CODE_OAUTH_TOKEN secret is missing"; exit 1; }
+          if grep -rqF -- "$TOKEN" results; then rm -rf results; echo "::error::The report held the Claude token and was dropped"; exit 1; fi
+          # The layout summarize.py reads once the reports are merged: <tester>/results/<tester>/findings.json
+          mkdir -p "report/$PERSONA" && mv results "report/$PERSONA/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-${{ matrix.persona }}
+          path: report/
+          retention-days: 14
+
+  # GitHub is often short of Macs: a job that gets none in 15 minutes is dropped before its first step. Then this starts
+  # a new run for the testers that missed out. A job that did run and failed is a real failure and is left alone.
+  retry-ios:
+    needs: [build-ios, test-ios]
+    if: ${{ !cancelled() && inputs.platform == 'ios' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PHONES: ${{ inputs.phones }}
+      ATTEMPT: ${{ inputs.attempt }}
+    steps:
+      - run: |
+          dropped=$(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .name')
+          if grep -qx build-ios <<< "$dropped"; then ids=$PHONES
+          else ids=$(sed -n 's/^test-ios //p' <<< "$dropped" | paste -sd, -); fi
+          [ -n "$ids" ] || { echo "Every job got a Mac"; exit 0; }
+          [[ "$ATTEMPT" =~ ^[1-7]$ ]] || { echo "::error::No Mac after $ATTEMPT attempts. Try again later"; exit 1; }
+          gh workflow run agent-testers.yml --ref "$GITHUB_REF_NAME" -f platform=ios -f phones="$ids" -f attempt=$((ATTEMPT + 1))
+          echo "No Mac for: $ids. Started attempt $((ATTEMPT + 1)) of 8" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  summary:
+    needs: [test, test-ios]
+    if: ${{ !cancelled() && (needs.test.result != 'skipped' || needs.test-ios.result != 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.TOOL_REPO }}
+          ref: ${{ env.TOOL_REF }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-*
+          path: run
+          merge-multiple: true
+      - name: Merge the reports
+        env:
+          SUMMARY_CREDIT: '0'
+        run: |
+          python3 scripts/summarize.py run > SUMMARY.md
+          cat SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: summary
+          path: SUMMARY.md
+          retention-days: 14

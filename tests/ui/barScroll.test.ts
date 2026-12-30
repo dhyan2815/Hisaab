@@ -1,9 +1,16 @@
-import { addDate, barStore, FULL, nextBar, resizedBar, type Bar } from '../../src/ui/barScroll';
+import { addDate, barStore, FULL, labelBox, nextBar, resizedBar, type Bar } from '../../src/ui/barScroll';
 
 jest.mock('../../src/ui/useBottomInset', () => ({ useBottomInset: () => 0 }));
 
 const MAX = 2000;
 const go = (ys: number[], max = MAX, from: Bar = FULL) => ys.reduce((b, y) => nextBar(b, y, max), from);
+
+test('the tab label box holds its scaled line at every system font size, inside the full bar (#114)', () => {
+  for (const s of [0.85, 1, 1.15, 1.3, 2]) {
+    expect(labelBox(s) - 2).toBeGreaterThanOrEqual(16 * Math.min(s, 1.15));
+    expect(28 + labelBox(s)).toBeLessThanOrEqual(66);
+  }
+});
 
 test('shrinks after 10 dp down, and comes back after 10 dp up', () => {
   expect(go([0, 9]).small).toBe(false);

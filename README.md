@@ -4,7 +4,7 @@
 
 Log every income and expense in under 10 seconds, see where the money goes, and get warned by budgets before it's gone. Works fully offline (SQLite on device) and syncs to Neon Postgres through a Vercel API.
 
-**Status:** v1.4.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+**Status:** v1.4.5. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Features
 

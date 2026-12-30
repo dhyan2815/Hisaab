@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
 import type { Category, Entry, PaymentMode } from '../db/schema';
 import { presetName } from '../i18n';
@@ -27,6 +27,8 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
   const { colors, font, dark } = useT();
   const press = usePressScale();
   const av = avatarColors(category?.color ?? colors.muted, dark);
+  // Large text leaves no room beside the mode and time, so the note gets its own line.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   // Note truncates on its own; payment mode and time stay fully visible.
   const meta = [mode && presetName('paymentMode', mode), formatISTTime(new Date(entry.occurredAt))].filter(Boolean).join(' · ');
   return (
@@ -39,9 +41,9 @@ export const EntryRow = memo(function EntryRow({ entry, category, mode, onPress 
           <Text numberOfLines={1} style={[styles.title, { color: colors.ink, fontFamily: font.semibold }]}>
             {category ? presetName('category', category) : '—'}
           </Text>
-          <View style={styles.subRow}>
+          <View style={!stacked && styles.subRow}>
             {!!entry.note && <Text numberOfLines={1} style={[styles.sub, styles.note, { color: colors.muted, fontFamily: font.regular }]}>{entry.note}</Text>}
-            <Text numberOfLines={1} style={[styles.sub, styles.meta, { color: colors.muted, fontFamily: font.regular }]}>{entry.note ? ` · ${meta}` : meta}</Text>
+            <Text numberOfLines={1} style={[styles.sub, styles.meta, { color: colors.muted, fontFamily: font.regular }]}>{entry.note && !stacked ? ` · ${meta}` : meta}</Text>
           </View>
         </View>
         <Text style={[styles.amount, { color: entry.type === 'expense' ? colors.expense : colors.income, fontFamily: font.num.semibold }]}>

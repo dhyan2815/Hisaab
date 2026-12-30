@@ -1,0 +1,182 @@
+[
+  {
+    "id": "gujarati-large-text",
+    "platform": "android",
+    "profile": "Cloth shop owner in Rajkot, 52, reads Gujarati and little English, wears glasses and uses large text.",
+    "goal": "Use Hisaab fully in Gujarati: record today's shop income and three expenses, then find this month's total.",
+    "locale": "gu-IN",
+    "geo": [22.3039, 70.8022],
+    "device": {"name": "Redmi Note 13 size, Android 14, 130% font", "profile": "pixel_6", "android_api": 34, "screen": "1080x2400", "density": 440, "font_scale": 1.3, "theme": "light"}
+  },
+  {
+    "id": "english-200-text",
+    "platform": "android",
+    "profile": "Retired bank clerk, 71, weak eyesight, uses the largest text and high contrast, reads every label.",
+    "goal": "Add a salary and two expenses, correct a wrong amount, and set a monthly budget.",
+    "locale": "en-IN",
+    "geo": [23.0225, 72.5714],
+    "device": {"name": "Samsung Galaxy A15 size, Android 14, 200% font", "profile": "pixel_6", "android_api": 34, "screen": "1080x2340", "density": 450, "font_scale": 2.0, "theme": "light", "increase_contrast": true}
+  },
+  {
+    "id": "small-phone-dark",
+    "platform": "android",
+    "profile": "College student, 20, cheap small phone, dark mode everywhere, taps fast and skips every text.",
+    "goal": "Add five small expenses as fast as possible, then see where the money went.",
+    "locale": "en-IN",
+    "geo": [19.076, 72.8777],
+    "device": {"name": "Redmi 9A size, Android 11", "profile": "pixel_6", "android_api": 30, "screen": "720x1600", "density": 320, "font_scale": 1.0, "theme": "dark"}
+  },
+  {
+    "id": "gujarati-dark",
+    "platform": "android",
+    "profile": "Schoolteacher in Surat, 34, reads Gujarati first, checks spelling and mixed-language screens.",
+    "goal": "Go through every screen in Gujarati, in dark mode, and look for English text, cut text and broken letters.",
+    "locale": "gu-IN",
+    "geo": [21.1702, 72.8311],
+    "device": {"name": "Samsung Galaxy S24 size, Android 14", "profile": "pixel_6", "android_api": 34, "screen": "1080x2340", "density": 480, "font_scale": 1.0, "theme": "dark"}
+  },
+  {
+    "id": "big-amounts",
+    "platform": "android",
+    "profile": "Property dealer, 45, enters very large amounts in lakhs and crores, and makes typing mistakes.",
+    "goal": "Record amounts from 1 rupee up to 99,99,99,999 and check they are never cut on Home, Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [28.6139, 77.209],
+    "device": {"name": "Motorola Edge 50 Pro size, Android 14, 115% font", "profile": "pixel_6", "android_api": 34, "screen": "1220x2712", "density": 480, "font_scale": 1.15, "theme": "light"}
+  },
+  {
+    "id": "careful-budgeter",
+    "platform": "android",
+    "profile": "Accountant, 38, checks every total by hand and trusts nothing that does not add up.",
+    "goal": "Set an overall budget and one category budget, cross 80% and then 100%, and check every total.",
+    "locale": "en-IN",
+    "geo": [12.9716, 77.5946],
+    "device": {"name": "Samsung Galaxy S24 Ultra size, Android 15, dark", "profile": "pixel_6", "android_api": 35, "screen": "1080x2340", "density": 450, "font_scale": 1.0, "theme": "dark"}
+  },
+  {
+    "id": "tablet",
+    "platform": "android",
+    "profile": "Homemaker, 41, shares the family tablet and plans the month on the big screen.",
+    "goal": "Add the week's household expenses on different dates, then review them in Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [18.5204, 73.8567],
+    "device": {"name": "Samsung Galaxy Tab S9 size, Android 14", "profile": "pixel_tablet", "android_api": 34, "screen": "2560x1600", "density": 320, "font_scale": 1.0, "theme": "light"}
+  },
+  {
+    "id": "old-android",
+    "platform": "android",
+    "profile": "Auto-rickshaw driver, 48, old phone, records cash and UPI money between rides.",
+    "goal": "Turn on the balance, keep cash and online money apart, and add entries for both.",
+    "locale": "en-IN",
+    "geo": [26.9124, 75.7873],
+    "device": {"name": "Samsung Galaxy A10 size, Android 10", "profile": "pixel_6", "android_api": 29, "screen": "720x1520", "density": 320, "font_scale": 1.15, "theme": "light"}
+  },
+  {
+    "id": "color-blind",
+    "platform": "android",
+    "profile": "Delivery rider, 27, red-green color blind, needs signs or words and not only color to tell income from expense.",
+    "goal": "Add income and expenses, then tell them apart on Home, Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [13.0827, 80.2707],
+    "device": {"name": "Xiaomi 14 size, Android 15", "profile": "pixel_6", "android_api": 35, "screen": "1200x2670", "density": 480, "font_scale": 1.0, "theme": "light", "color_filter": "deuteranopia"}
+  },
+  {
+    "id": "correcting-mistakes",
+    "platform": "android",
+    "profile": "Freelancer, 30, changes their mind often, uses Back all the time and undoes things.",
+    "goal": "Edit, delete and undo entries, search and filter them, and leave half-filled screens with Back.",
+    "locale": "en-IN",
+    "geo": [17.385, 78.4867],
+    "device": {"name": "Pixel 9 Pro size, Android 16", "profile": "pixel_6", "android_api": 36, "screen": "1280x2856", "density": 480, "font_scale": 1.0, "theme": "light"}
+  },
+  {
+    "id": "ios-gujarati-large-text",
+    "platform": "ios",
+    "profile": "Cloth shop owner in Rajkot, 52, reads Gujarati and little English, wears glasses and uses large text.",
+    "goal": "Use Hisaab fully in Gujarati: record today's shop income and three expenses, then find this month's total.",
+    "locale": "gu-IN",
+    "geo": [22.3039, 70.8022],
+    "device": {"name": "iPhone 16", "simulator": "iPhone 16", "ios": 18, "text_size": "extra-extra-large", "theme": "light"}
+  },
+  {
+    "id": "ios-english-largest-text",
+    "platform": "ios",
+    "profile": "Retired bank clerk, 71, weak eyesight, uses the largest text and high contrast, reads every label.",
+    "goal": "Add a salary and two expenses, correct a wrong amount, and set a monthly budget.",
+    "locale": "en-IN",
+    "geo": [23.0225, 72.5714],
+    "device": {"name": "iPhone 16 Plus", "simulator": "iPhone 16 Plus", "ios": 18, "text_size": "accessibility-extra-large", "theme": "light", "increase_contrast": true}
+  },
+  {
+    "id": "ios-small-phone-dark",
+    "platform": "ios",
+    "profile": "College student, 20, cheap small phone, dark mode everywhere, taps fast and skips every text.",
+    "goal": "Add five small expenses as fast as possible, then see where the money went.",
+    "locale": "en-IN",
+    "geo": [19.076, 72.8777],
+    "device": {"name": "iPhone SE (3rd generation)", "simulator": "iPhone SE (3rd generation)", "ios": 18, "text_size": "large", "theme": "dark"}
+  },
+  {
+    "id": "ios-gujarati-dark",
+    "platform": "ios",
+    "profile": "Schoolteacher in Surat, 34, reads Gujarati first, checks spelling and mixed-language screens.",
+    "goal": "Go through every screen in Gujarati, in dark mode, and look for English text, cut text and broken letters.",
+    "locale": "gu-IN",
+    "geo": [21.1702, 72.8311],
+    "device": {"name": "iPhone 16 Pro", "simulator": "iPhone 16 Pro", "ios": 18, "text_size": "large", "theme": "dark"}
+  },
+  {
+    "id": "ios-big-amounts",
+    "platform": "ios",
+    "profile": "Property dealer, 45, enters very large amounts in lakhs and crores, and makes typing mistakes.",
+    "goal": "Record amounts from 1 rupee up to 99,99,99,999 and check they are never cut on Home, Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [28.6139, 77.209],
+    "device": {"name": "iPhone SE (3rd generation)", "simulator": "iPhone SE (3rd generation)", "ios": 18, "text_size": "extra-large", "theme": "light"}
+  },
+  {
+    "id": "ios-careful-budgeter",
+    "platform": "ios",
+    "profile": "Accountant, 38, checks every total by hand and trusts nothing that does not add up.",
+    "goal": "Set an overall budget and one category budget, cross 80% and then 100%, and check every total.",
+    "locale": "en-IN",
+    "geo": [12.9716, 77.5946],
+    "device": {"name": "iPhone 16 Pro Max", "simulator": "iPhone 16 Pro Max", "ios": 18, "text_size": "large", "theme": "dark"}
+  },
+  {
+    "id": "ios-ipad",
+    "platform": "ios",
+    "profile": "Homemaker, 41, shares the family iPad and plans the month on the big screen.",
+    "goal": "Add the week's household expenses on different dates, then review them in Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [18.5204, 73.8567],
+    "device": {"name": "iPad Air 11-inch (M2)", "simulator": "iPad Air 11-inch (M2)", "ios": 18, "text_size": "large", "theme": "light"}
+  },
+  {
+    "id": "ios-ipad-mini",
+    "platform": "ios",
+    "profile": "Auto-rickshaw driver, 48, borrows a small iPad, records cash and UPI money between rides.",
+    "goal": "Turn on the balance, keep cash and online money apart, and add entries for both.",
+    "locale": "en-IN",
+    "geo": [26.9124, 75.7873],
+    "device": {"name": "iPad mini (A17 Pro)", "simulator": "iPad mini (A17 Pro)", "ios": 18, "text_size": "large", "theme": "light"}
+  },
+  {
+    "id": "ios-color-blind",
+    "platform": "ios",
+    "profile": "Delivery rider, 27, red-green color blind, needs signs or words and not only color to tell income from expense.",
+    "goal": "Add income and expenses, then tell them apart on Home, Calendar and Reports.",
+    "locale": "en-IN",
+    "geo": [13.0827, 80.2707],
+    "device": {"name": "iPhone 16", "simulator": "iPhone 16", "ios": 18, "text_size": "large", "theme": "light", "color_filter": "deuteranopia"}
+  },
+  {
+    "id": "ios-correcting-mistakes",
+    "platform": "ios",
+    "profile": "Freelancer, 30, changes their mind often, uses Back all the time and undoes things.",
+    "goal": "Edit, delete and undo entries, search and filter them, and leave half-filled screens with Back.",
+    "locale": "en-IN",
+    "geo": [17.385, 78.4867],
+    "device": {"name": "iPhone 16 Pro", "simulator": "iPhone 16 Pro", "ios": 18, "text_size": "large", "theme": "light", "reduce_motion": true}
+  }
+]

@@ -32,3 +32,19 @@ test('a memoized EntryRow re-renders its preset category name when the language 
   expect(en).not.toBe(gu);
   expect(texts(root.container.toJSON())).toContain(en);
 });
+
+test('with large text the note gets its own line, without the separator', async () => {
+  await act(async () => { await i18n.changeLanguage('en'); });
+  const dims = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions');
+  const show = async (fontScale: number) => {
+    dims.mockReturnValue({ width: 400, height: 800, scale: 2, fontScale });
+    const root = createRoot();
+    await act(async () => { root.render(<EntryRow entry={{ ...entry, note: 'lunch' }} category={category} />); });
+    return texts(root.container.toJSON());
+  };
+  expect(await show(1)).toContain(' · 1:30 PM');
+  const large = await show(2);
+  expect(large).toContain('lunch');
+  expect(large).toContain('1:30 PM');
+  dims.mockRestore();
+});

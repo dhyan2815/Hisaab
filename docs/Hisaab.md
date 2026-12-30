@@ -126,7 +126,7 @@ All for a selectable month (default: current month):
 - Android only (iOS widget deferred).
 
 ### 3.10 Export
-- Choose date range → pick **Excel (.xlsx)** or **PDF** → choose categories (nothing selected on a side means all of it) → **Open** (the phone's own PDF/Excel app) or **Share** (#54). Both put income on the left and expense on the right, with category totals. Files are named `Hisaab Statement - Dec 2026.<ext>`.
+- Choose date range → pick **Excel (.xlsx)** or **PDF** → choose categories (nothing selected on a side means all of it) → **Open** (the phone's own PDF/Excel app) or **Share** (#54). Both put income on the left and expense on the right, with category totals. The PDF is A4 and groups entries under their category; its page breaks are worked out in `src/export/paginate.ts`, because the print WebView has no JavaScript. Files are named `Hisaab Statement - Dec 2026.<ext>`.
 - Shared via the system share sheet (save to Files/Drive, WhatsApp, email).
 
 ### 3.11 Account & data
@@ -173,15 +173,15 @@ The bar is a solid pill floating above the page, on every page (#102). Add is a 
 | 2 | **Onboarding** (2 steps) | After first sign-in | Language → "Track balance?" (+ opening balance) |
 | 3 | **Home** (tab) | — | Balance (if on), today's in/out/net (the filter's totals while a category filter is on), month budget bar, recent entries, search icon |
 | 4 | **Add / Edit sheet** | Center + / tap entry / widget | Expense⇄Income, keypad, category chips, payment chips, note, date-time, repeat last, Save |
-| 5 | **Calendar** (tab) | — | Month grid; each date shows net spend, shaded by amount; filter icon (type, categories); tap date → Day detail |
+| 5 | **Calendar** (tab) | — | Month grid; no amounts on the dates: a darker shade means more spent (compared with the month's other days), a green + means income that day, and a stacked edge on the date or on the + means more than one; legend below; Today icon while another month shows; filter icon (type, categories); tap date → Day detail |
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; spending and income donuts, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
-| 9 | **Settings** (tab) | — | Links to 10–14, theme, language, balance toggle |
+| 9 | **Settings** (tab) | — | Passbook card (you + backup), tiles to 10–12 and 14 that show how things stand, then Balance on Home, theme and language, each in a bottom sheet |
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
-| 14 | **Export & Account** | Settings | Export, sign out, delete account |
+| 14 | **Export** and **Account** | Settings | Export: Excel and PDF. Account, from the passbook card: name, email, phone, backup, sign out, delete all data |
 
 ### 4.3 Add sheet (most-used screen)
 ```

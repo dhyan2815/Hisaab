@@ -82,6 +82,7 @@ export default function TabLayout() {
       settings: tab('settings', t('tabs.settings')),
       search: { ...sub, title: t('search.title') },
       day: sub,
+      account: { ...sub, title: t('profile.title') },
       budgets: { ...sub, title: t('budgets.title') },
       categories: { ...sub, title: t('manage.categories') },
       export: { ...sub, title: t('export.title') },
@@ -113,6 +114,7 @@ export default function TabLayout() {
       <Tabs.Screen name="settings" options={options.settings} />
       <Tabs.Screen name="search" options={options.search} />
       <Tabs.Screen name="day/[date]" options={options.day} />
+      <Tabs.Screen name="settings/account" options={options.account} />
       <Tabs.Screen name="settings/budgets" options={options.budgets} />
       <Tabs.Screen name="settings/categories" options={options.categories} />
       <Tabs.Screen name="settings/export" options={options.export} />
