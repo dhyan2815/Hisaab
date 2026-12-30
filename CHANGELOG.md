@@ -5,6 +5,8 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-30
+
 ### Changed
 - PDF export: a new design on A4. An indigo header like Home's wallet shows the month, the net amount and how much of the income was spent. Below it, entries sit under their category with its icon and total, income on the left and expense on the right, and one line at the end sums it up. Every page has a page number.
 - Settings: a new page that fits on one screen on most phones. A passbook card on top shows who you are and whether your entries are backed up. Four tiles open Budgets, Categories, Payment modes and Export, and already show how things stand, such as how much of this month's budget is left.
@@ -204,6 +206,7 @@ First release of Hisaab: a local-first personal income and expense tracker for A
 - No iOS widget; iOS device builds need the Apple Developer Program.
 - When the app is closed, the widget refreshes every 30 minutes; its labels show which day the amounts are for.
 
+[1.4.5]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.4.5
 [1.4.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.4.0
 [1.3.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.3.0
 [1.2.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.2.0
