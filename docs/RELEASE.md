@@ -88,7 +88,7 @@ screenshots. Use them before a release, or after a change to a screen.
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
-Current release: 1.4.0 (tag `v1.4.0`). Earlier: 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
+Current release: 1.4.5 (tag `v1.4.5`). Earlier: 1.4.0 (25 Dec 2026), 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
 
 ## Backend compatibility (read before any server change)
 
