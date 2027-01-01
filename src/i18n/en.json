@@ -306,7 +306,9 @@
     "offline": "Offline. Will back up when connected",
     "error": "Couldn't back up. Will retry",
     "signedOut": "Signed out. New changes aren't backed up",
-    "signInAgain": "Tap to sign in again"
+    "signInAgain": "Tap to sign in again",
+    "errorShort": "Couldn't back up. Tap to retry",
+    "signedOutShort": "Signed out. Tap to sign in"
   },
   "account": {
     "title": "Your data",

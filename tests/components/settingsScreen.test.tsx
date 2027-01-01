@@ -14,7 +14,7 @@ let mockFilter: unknown;
 let mockIdentity: { linked?: boolean } = {};
 let mockProfile: object | undefined;
 let mockStatus = { status: 'idle', lastSyncedAt: null as string | null };
-jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
+jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('../reanimatedMock').reanimatedMock(), FadeIn: { duration: () => undefined }, withRepeat: (v: unknown) => v }));
 jest.mock('expo-router', () => ({ router: { push: (h: string) => mockPush(h) } }));
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
@@ -103,22 +103,62 @@ describe('tiles', () => {
 });
 
 describe('passbook card', () => {
-  test('the name opens Account; the backup line backs up now', async () => {
+  const texts = (nodes: Node[]) => nodes.filter((n) => n.type === 'Text').map(textOf);
+  const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  test('at rest it shows the email; the name opens Account and the cloud backs up', async () => {
     const onOpen = jest.fn();
     mockStatus = { status: 'idle', lastSyncedAt: '2026-12-27T15:10:00Z' };
     const r = await render(<PassbookCard onOpen={onOpen} />);
     expect(r.labels()).toEqual(['Account, Aarav Shah, aarav@example.com', 'Backed up 27 Dec 2026, 8:40 PM. Tap to back up now']);
-    expect(r.nodes().some((n) => n.type === 'Text' && textOf(n) === 'AS')).toBe(true);
+    expect(texts(r.nodes())).toEqual(['AS', 'Aarav Shah', 'aarav@example.com']);
     await r.press(/^Account/);
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(mockSync).not.toHaveBeenCalled();
+  });
+
+  test('after a tap the email line says when, then the email comes back', async () => {
+    mockStatus = { status: 'idle', lastSyncedAt: '2026-12-27T15:10:00Z' };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
     await r.press(/^Backed up/);
+    expect(mockSync).toHaveBeenCalledTimes(1);
+    expect(texts(r.nodes())).toContain('Backed up 8:40 PM');
+    expect(texts(r.nodes())).not.toContain('aarav@example.com');
+    await wait(4200);
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+  });
+
+  test('an older backup is named by its day', async () => {
+    mockStatus = { status: 'idle', lastSyncedAt: '2026-12-20T15:10:00Z' };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    await r.press(/^Backed up/);
+    expect(texts(r.nodes())).toContain('Backed up 20 Dec, 8:40 PM');
+  });
+
+  test('the status stays on the line while a tapped backup is still running', async () => {
+    mockStatus = { status: 'syncing', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+    await r.press(/^Backing up/);
+    await wait(60_000);
+    expect(texts(r.nodes())).toContain('Backing up…');
+  });
+
+  test('a failed backup says so without a tap, and stays', async () => {
+    mockStatus = { status: 'error', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    await wait(60_000);
+    const line = r.nodes().find((n) => n.type === 'Text' && textOf(n) === "Couldn't back up. Tap to retry")!;
+    await act(async () => { line.props.onPress(); });
     expect(mockSync).toHaveBeenCalledTimes(1);
   });
 
-  test('signed out by another phone: the line asks to sign in again instead', async () => {
+  test('signed out by another phone: the cloud asks to sign in again instead', async () => {
     mockStatus = { status: 'signedOut', lastSyncedAt: null };
     const r = await render(<PassbookCard onOpen={() => {}} />);
+    expect(texts(r.nodes())).toContain('Signed out. Tap to sign in');
     await r.press(/^Signed out/);
     expect(mockAsk).toHaveBeenCalledWith(true);
     expect(mockSync).not.toHaveBeenCalled();

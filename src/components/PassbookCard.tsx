@@ -1,23 +1,43 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
+import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
+import { dayMonth } from '../i18n';
+import { formatISTTime, toISTDate } from '../lib/dates';
 import { initials } from '../lib/profile';
+import { useISTToday } from '../state/useISTToday';
 import { useDb, useLiveProfile } from '../state/DbProvider';
 import { heroTheme, useT } from '../theme/theme';
 import { RADIUS, WALLET } from '../theme/tokens';
 import { depth } from '../ui/depth';
+import { MOTION, useMotion } from '../ui/motion';
 import { ROSETTE } from '../ui/pocketShape';
 import { useBackup } from './BackupStatus';
 
 const ART = 190;
+/** How long the email line says how the backup went before the email comes back. */
+const SAID_MS = 4200;
+
+/** The ring turning round the cloud while a backup runs. It stands still under reduce-motion. */
+function Ring({ color }: { color: string }) {
+  const { reduce } = useMotion();
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    if (!reduce) turn.value = withRepeat(withTiming(360, { duration: MOTION.slow * 3, easing: Easing.linear }), -1);
+    return () => cancelAnimation(turn);
+  }, [reduce, turn]);
+  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+  return <Animated.View pointerEvents="none" style={[styles.ring, { borderTopColor: color }, spin]} />;
+}
 
 /**
  * The top of Settings: who you are and whether your entries are backed up, on the same indigo as Home's pocket.
- * Tapping the name opens Account; tapping the backup line backs up now. Without sign-in it carries the app's name.
+ * Tapping the name opens Account; tapping the cloud backs up now, and the email line says how that went (#126).
+ * A backup that needs you keeps that line in red. Without sign-in the card carries the app's name.
  */
 export function PassbookCard({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
@@ -27,10 +47,31 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
   const { identity } = useDb();
   const p = useLiveProfile();
   const backup = useBackup();
+  const today = useISTToday();
+  const { duration } = useMotion();
+  const [said, setSaid] = useState(false);
+  const { status, at, failed } = backup;
+  // Counted from the end of the backup, not from the tap.
+  useEffect(() => {
+    if (!said || status === 'syncing') return;
+    const timer = setTimeout(() => setSaid(false), SAID_MS);
+    return () => clearTimeout(timer);
+  }, [said, status]);
   const name = identity.linked ? p?.name : null;
   const title = name || 'Hisaab';
   const sub = (name && p?.email) || t('account.title');
-  const tone = backup.failed ? colors.expense : colors.ink;
+  const tone = failed ? colors.expense : status === 'offline' ? colors.muted : backup.done ? colors.income : colors.ink;
+  const icon = status === 'syncing' || (status === 'idle' && !at) ? 'cloud-upload-outline' : backup.icon;
+  /** The status in a line short enough to stand where the email does. */
+  const short = () => {
+    if (status === 'error') return t('sync.errorShort');
+    if (status === 'signedOut') return t('sync.signedOutShort');
+    if (status !== 'idle' || !at) return backup.text;
+    const day = toISTDate(at);
+    return t('sync.idle', { when: day === today ? formatISTTime(at) : `${dayMonth(day)}, ${formatISTTime(at)}` });
+  };
+  const line = failed || said ? short() : sub;
+  const tap = () => { setSaid(true); backup.onPress(); };
   return (
     <View style={[styles.card, { backgroundColor: colors.ground, boxShadow: depth(dark).wallet }]}>
       <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={[StyleSheet.absoluteFill, styles.round]} />
@@ -39,27 +80,35 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
           <G><Path d={ROSETTE} fill="none" stroke={WALLET.cash[0]} strokeOpacity={0.16} strokeWidth={0.9} /></G>
         </Svg>
       </View>
-      <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={`${t('profile.title')}, ${title}, ${sub}`} onPress={onOpen} style={styles.who}>
-        <View style={styles.row}>
-          <View style={styles.face}>
-            {name
-              ? <Text maxFontSizeMultiplier={1.2} style={{ color: WALLET.ink, fontFamily: font.bold, fontSize: 19 }}>{initials(name)}</Text>
-              : <MaterialCommunityIcons name="wallet" size={26} color={WALLET.ink} />}
+      <View style={styles.top}>
+        <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={`${t('profile.title')}, ${title}, ${sub}`} onPress={onOpen} style={styles.who}>
+          <View style={styles.row}>
+            <View style={styles.face}>
+              {name
+                ? <Text maxFontSizeMultiplier={1.2} style={{ color: WALLET.ink, fontFamily: font.bold, fontSize: 19 }}>{initials(name)}</Text>
+                : <MaterialCommunityIcons name="wallet" size={26} color={WALLET.ink} />}
+            </View>
+            <View style={styles.mid}>
+              <Text style={[styles.name, { color: colors.ink, fontFamily: font.semibold }]}>{title}</Text>
+              <Animated.View key={line} entering={FadeIn.duration(duration(MOTION.base))}>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  onPress={failed ? tap : undefined}
+                  style={[styles.sub, { color: failed ? colors.expense : said ? colors.ink : colors.muted, fontFamily: failed || said ? font.semibold : font.regular }]}
+                >
+                  {line}
+                </Text>
+              </Animated.View>
+            </View>
           </View>
-          <View style={styles.mid}>
-            <Text style={[styles.name, { color: colors.ink, fontFamily: font.semibold }]}>{title}</Text>
-            <Text style={[styles.sub, { color: colors.muted, fontFamily: font.regular }]}>{sub}</Text>
+        </TouchableRipple>
+        <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={`${backup.text}. ${backup.hint}`} onPress={tap} style={styles.cloud}>
+          <View style={styles.cloudIn}>
+            {status === 'syncing' && <Ring color={colors.ink} />}
+            <MaterialCommunityIcons name={icon} size={26} color={tone} />
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.ink} />
-        </View>
-      </TouchableRipple>
-      <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={`${backup.text}. ${backup.hint}`} onPress={backup.onPress} style={styles.stamp}>
-        <View style={[styles.row, styles.stampRow]}>
-          <MaterialCommunityIcons name={backup.icon} size={18} color={tone} />
-          <Text style={[styles.stampText, { color: tone, fontFamily: font.medium }]}>{backup.text}</Text>
-          <MaterialCommunityIcons name="refresh" size={18} color={colors.ink} />
-        </View>
-      </TouchableRipple>
+        </TouchableRipple>
+      </View>
     </View>
   );
 }
@@ -69,13 +118,14 @@ const styles = StyleSheet.create({
   // Clipped here, not on the card: clipping the card would cut its own shadow on Android.
   round: { borderRadius: RADIUS.card, overflow: 'hidden' },
   art: { position: 'absolute', right: -48, top: -58 },
-  who: { borderRadius: RADIUS.button },
+  top: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
+  who: { flex: 1, minWidth: 0, borderRadius: RADIUS.button },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14 },
   face: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: WALLET.cash[0] },
   mid: { flex: 1, minWidth: 0 },
   name: { fontSize: 19, lineHeight: 25 },
   sub: { fontSize: 13, lineHeight: 18, marginTop: 2 },
-  stamp: { borderRadius: RADIUS.button, borderWidth: 1.3, borderStyle: 'dashed', borderColor: 'rgba(201,208,255,0.42)', backgroundColor: 'rgba(255,255,255,0.1)' },
-  stampRow: { gap: 10, minHeight: 48, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6 },
-  stampText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  cloud: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.1)' },
+  cloudIn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderRadius: 22, borderWidth: 2, borderColor: 'rgba(242,244,248,0.2)' },
 });
