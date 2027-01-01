@@ -1,5 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { useState, useSyncExternalStore, type ComponentRef } from 'react';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, View } from 'react-native';
 
 /** Gap between the top of the page and the floating bar. */
 export const FLOAT_TOP = 8;
@@ -21,6 +21,8 @@ function makeFloating() {
     subs.forEach((f) => f());
   };
   return {
+    /** The page's BlurTargetView: what the floating bar blurs on Android. */
+    target: { current: null as ComponentRef<typeof View> | null },
     get: () => floating,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => { at = e.nativeEvent.contentOffset.y; check(); },
@@ -30,7 +32,7 @@ function makeFloating() {
 export type Floating = ReturnType<typeof makeFloating>;
 
 /**
- * Tracks when a page's tabs should float. Give `onLayout` to the wrapper around the inline tabs (its parent must
+ * Tracks when a page's tabs should float. Wrap the list in a BlurTargetView with `ref={tabs.target}`, give `onLayout` to the wrapper around the inline tabs (its parent must
  * start at the top of the scroll content), `onScroll` to the list and the whole object to FloatingPotTabs.
  * Switching tabs never moves the page.
  */

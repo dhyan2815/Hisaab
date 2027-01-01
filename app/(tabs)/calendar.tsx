@@ -1,3 +1,4 @@
+import { BlurTargetView } from 'expo-blur';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
@@ -163,37 +164,39 @@ export default function CalendarScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Tabs.Screen options={options} />
       {skeleton ? <Skeleton rows={6} /> : (
-        <FlashList
-          ref={listRef}
-          data={rows}
-          keyExtractor={rowKey}
-          getItemType={(r) => r.kind}
-          // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
-          maintainVisibleContentPosition={{ disabled: true }}
-          {...barScroll}
-          contentContainerStyle={{ paddingBottom: space }}
-          ListHeaderComponent={<Rise>{header}</Rise>}
-          ListFooterComponent={entries.length >= PAGE ? (
-            <View style={styles.footer}>
-              {!!cut && (
-                <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
-                  // Next page counts from what's shown (newest first, so the first older entry's index).
-                  onPress={() => { haptic('selection'); setWant(entries.findIndex((e) => e.occurredDate < cut) + PAGE); }}>
-                  {t('home.loadMore')}
-                </Button>
-              )}
-              <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
-                onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
-                <View style={styles.toTopRow}>
-                  <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
-                  <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
-                </View>
-              </TouchableRipple>
-            </View>
-          ) : null}
-          ListEmptyComponent={<LedgerEmpty title={t(filterParts ? 'search.empty' : 'calendar.empty')} />}
-          renderItem={renderItem}
-        />
+        <BlurTargetView ref={tabs.target} style={[styles.screen, { backgroundColor: colors.background }]}>
+          <FlashList
+            ref={listRef}
+            data={rows}
+            keyExtractor={rowKey}
+            getItemType={(r) => r.kind}
+            // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
+            maintainVisibleContentPosition={{ disabled: true }}
+            {...barScroll}
+            contentContainerStyle={{ paddingBottom: space }}
+            ListHeaderComponent={<Rise>{header}</Rise>}
+            ListFooterComponent={entries.length >= PAGE ? (
+              <View style={styles.footer}>
+                {!!cut && (
+                  <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
+                    // Next page counts from what's shown (newest first, so the first older entry's index).
+                    onPress={() => { haptic('selection'); setWant(entries.findIndex((e) => e.occurredDate < cut) + PAGE); }}>
+                    {t('home.loadMore')}
+                  </Button>
+                )}
+                <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
+                  onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
+                  <View style={styles.toTopRow}>
+                    <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
+                    <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
+                  </View>
+                </TouchableRipple>
+              </View>
+            ) : null}
+            ListEmptyComponent={<LedgerEmpty title={t(filterParts ? 'search.empty' : 'calendar.empty')} />}
+            renderItem={renderItem}
+          />
+        </BlurTargetView>
       )}
       {potsOn && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={changePot} />}
       <FilterSheet ref={filterSheet} filter={filter} onApply={(f) => changeFilter(() => categoryFilter(f))} categoriesOnly />

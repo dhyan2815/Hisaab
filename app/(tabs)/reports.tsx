@@ -1,3 +1,4 @@
+import { BlurTargetView } from 'expo-blur';
 import { router, Tabs, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,37 +96,39 @@ export default function ReportsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Tabs.Screen options={options} />
       {skeleton ? <Skeleton rows={5} /> : (
-        <ScrollView {...barScroll} contentContainerStyle={{ paddingBottom: space }}>
-          <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
-          {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
-          <Rise>
-            <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
-          </Rise>
-
-          <Rise step={1}>
-            <Shift move={move} step={1}>
-              <Section style={raised} title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
-                <CategoryDonut rows={spending} onSelect={openSearch} />
+        <BlurTargetView ref={tabs.target} style={[styles.screen, { backgroundColor: colors.background }]}>
+          <ScrollView {...barScroll} contentContainerStyle={{ paddingBottom: space }}>
+            <MonthPicker month={month} onChange={changeMonth} aboveTabs={potsOn} />
+            {potsOn && <View onLayout={tabs.onLayout} style={styles.tabs}><PotTabs value={potChoice} onChange={changePot} /></View>}
+            <Rise>
+              <Shift move={move}><MonthSummary money={total} balance={balance} /></Shift>
+            </Rise>
+  
+            <Rise step={1}>
+              <Shift move={move} step={1}>
+                <Section style={raised} title={t('reports.byCategory')} right={spending.length > 0 && accessory(t('reports.tapToSee'))}>
+                  <CategoryDonut rows={spending} onSelect={openSearch} />
+                </Section>
+              </Shift>
+            </Rise>
+  
+            <Rise step={2}>
+              <Shift move={move} step={2}>
+                <Section style={raised} title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
+                  <CategoryDonut rows={income} type="income" onSelect={openSearch} />
+                </Section>
+              </Shift>
+            </Rise>
+  
+            {budgetRows.length > 0 && (
+              <Section style={raised} title={t('budgets.title')} right={accessory(t('reports.edit'), () => router.push('/settings/budgets'))}>
+                <View style={styles.gap18}>
+                  {budgetRows.map((r) => <BudgetBar key={r.id} label={r.label} spentRupees={r.spentRupees} limitRupees={r.limitRupees} />)}
+                </View>
               </Section>
-            </Shift>
-          </Rise>
-
-          <Rise step={2}>
-            <Shift move={move} step={2}>
-              <Section style={raised} title={t('reports.byIncomeCategory')} right={income.length > 0 && accessory(t('reports.tapToSee'))}>
-                <CategoryDonut rows={income} type="income" onSelect={openSearch} />
-              </Section>
-            </Shift>
-          </Rise>
-
-          {budgetRows.length > 0 && (
-            <Section style={raised} title={t('budgets.title')} right={accessory(t('reports.edit'), () => router.push('/settings/budgets'))}>
-              <View style={styles.gap18}>
-                {budgetRows.map((r) => <BudgetBar key={r.id} label={r.label} spentRupees={r.spentRupees} limitRupees={r.limitRupees} />)}
-              </View>
-            </Section>
-          )}
-        </ScrollView>
+            )}
+          </ScrollView>
+        </BlurTargetView>
       )}
       {potsOn && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={changePot} />}
     </View>
