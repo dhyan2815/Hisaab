@@ -9,6 +9,9 @@ import { Easing, useReducedMotion } from 'react-native-reanimated';
  */
 export const MOTION = { fast: 120, base: 200, slow: 300, spring: { damping: 53, stiffness: 700, mass: 1 } } as const;
 
+/** One turn of a ring that shows work going on. Linear, so it never seems to pause. */
+export const SPIN = { ms: MOTION.slow * 3, easing: Easing.linear } as const;
+
 /** Page change (#54 follow-up): how far a page drifts while fading; how content rises in, step by step. */
 export const GLIDE_PX = 30;
 export const RISE = { px: 12, stagger: 40, steps: 3 } as const;

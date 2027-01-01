@@ -14,9 +14,12 @@ let mockFilter: unknown;
 let mockIdentity: { linked?: boolean } = {};
 let mockProfile: object | undefined;
 let mockStatus = { status: 'idle', lastSyncedAt: null as string | null };
-jest.mock('react-native-reanimated', () => jest.requireActual('../reanimatedMock').reanimatedMock());
+jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('../reanimatedMock').reanimatedMock(), FadeIn: { duration: () => undefined }, withRepeat: (v: unknown) => v }));
 jest.mock('expo-router', () => ({ router: { push: (h: string) => mockPush(h) } }));
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => {
+  const { View } = jest.requireActual('react-native');
+  return (p: { name: string; color: string }) => <View testID={p.name} accessibilityHint={p.color} />;
+});
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
@@ -103,25 +106,97 @@ describe('tiles', () => {
 });
 
 describe('passbook card', () => {
-  test('the name opens Account; the backup line backs up now', async () => {
+  const texts = (nodes: Node[]) => nodes.filter((n) => n.type === 'Text').map(textOf);
+  const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  test('at rest it shows the email; the name opens Account and the cloud backs up', async () => {
     const onOpen = jest.fn();
     mockStatus = { status: 'idle', lastSyncedAt: '2026-12-27T15:10:00Z' };
     const r = await render(<PassbookCard onOpen={onOpen} />);
     expect(r.labels()).toEqual(['Account, Aarav Shah, aarav@example.com', 'Backed up 27 Dec 2026, 8:40 PM. Tap to back up now']);
-    expect(r.nodes().some((n) => n.type === 'Text' && textOf(n) === 'AS')).toBe(true);
+    expect(texts(r.nodes())).toEqual(['AS', 'Aarav Shah', 'aarav@example.com']);
     await r.press(/^Account/);
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(mockSync).not.toHaveBeenCalled();
+  });
+
+  test('after a tap the email line says when, then the email comes back', async () => {
+    mockStatus = { status: 'idle', lastSyncedAt: '2026-12-27T15:10:00Z' };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
     await r.press(/^Backed up/);
+    expect(mockSync).toHaveBeenCalledTimes(1);
+    expect(texts(r.nodes())).toContain('Backed up 8:40 PM');
+    expect(texts(r.nodes())).not.toContain('aarav@example.com');
+    await wait(4200);
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+  });
+
+  test('an older backup is named by its day', async () => {
+    mockStatus = { status: 'idle', lastSyncedAt: '2026-12-20T15:10:00Z' };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    await r.press(/^Backed up/);
+    expect(texts(r.nodes())).toContain('Backed up 20 Dec, 8:40 PM');
+  });
+
+  test('the status stays on the line while a tapped backup is still running', async () => {
+    mockStatus = { status: 'syncing', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+    await r.press(/^Backing up/);
+    await wait(60_000);
+    expect(texts(r.nodes())).toContain('Backing up…');
+  });
+
+  test('a failed backup says so without a tap, and stays', async () => {
+    mockStatus = { status: 'error', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    await wait(60_000);
+    const target = r.nodes().find((n) => n.props.testID === 'backup-line')!;
+    expect(target.props.style).toMatchObject({ minHeight: 48 });
+    await act(async () => { target.props.onClick({ stopPropagation() {}, preventDefault() {}, nativeEvent: {} }); });
     expect(mockSync).toHaveBeenCalledTimes(1);
   });
 
-  test('signed out by another phone: the line asks to sign in again instead', async () => {
+  test('signed out by another phone: the cloud asks to sign in again instead', async () => {
     mockStatus = { status: 'signedOut', lastSyncedAt: null };
     const r = await render(<PassbookCard onOpen={() => {}} />);
+    expect(texts(r.nodes())).toContain('Signed out. Tap to sign in');
     await r.press(/^Signed out/);
     expect(mockAsk).toHaveBeenCalledWith(true);
     expect(mockSync).not.toHaveBeenCalled();
+  });
+
+  test('the live region stays mounted while the line changes, so TalkBack hears it', async () => {
+    mockStatus = { status: 'idle', lastSyncedAt: '2026-12-27T15:10:00Z' };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    const region = () => r.nodes().filter((n) => n.props.accessibilityLiveRegion === 'polite');
+    const before = region();
+    expect(before.map((n) => n.type)).toEqual(['View']);
+    await r.press(/^Backed up/);
+    expect(textOf(region()[0])).toBe('Backed up 8:40 PM');
+  });
+
+  test('a second tap starts the 4.2 s again', async () => {
+    mockStatus = { status: 'offline', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    await r.press(/^Offline/);
+    await wait(4000);
+    await r.press(/^Offline/);
+    await wait(4000);
+    expect(texts(r.nodes())).toContain('Offline. Will back up when connected');
+    await wait(200);
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+  });
+
+  test('offline: a muted crossed-out cloud, and a tap says it will back up later', async () => {
+    mockStatus = { status: 'offline', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    expect(r.nodes().find((n) => n.props.testID === 'cloud-off-outline')?.props.accessibilityHint).toBe('muted');
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+    await r.press(/^Offline/);
+    expect(texts(r.nodes())).toContain('Offline. Will back up when connected');
   });
 
   test('without sign-in it carries the app name, never a leftover profile', async () => {

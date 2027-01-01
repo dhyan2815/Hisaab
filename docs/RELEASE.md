@@ -28,10 +28,11 @@ Mark each line ✅/❌ and note the device + Android version.
 1. Fresh install → splash → onboarding (language, balance) → Home. No spinner anywhere.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
-3. Airplane mode off → the card at the top of Settings shows "Backed up …" within a few seconds; rows are in
+3. Airplane mode off → the cloud on the card at the top of Settings turns
+   green within a few seconds, and a tap on it shows "Backed up …" in place of the email; rows are in
    Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/changes`
    and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
-4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
+4. Edit one entry, delete one, tap Undo → state is right; the cloud on the Settings card is green again.
 5. Budgets: set an overall limit just above the month's spend, add an expense crossing 80% →
    one notification; delete and re-add it → no second 80% notification.
 6. Nudges: at most 3 a day at random times 09:00–21:00 IST (none outside that window); a budget
