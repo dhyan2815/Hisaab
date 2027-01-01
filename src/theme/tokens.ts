@@ -72,6 +72,9 @@ export const WALLET = {
   income: '#00774B',
   expense: '#D21C45',
   zero: '#545B6A',
+  /** On the indigo Settings card: the backup button's fill and the track of its ring. */
+  button: 'rgba(255,255,255,0.1)',
+  ringTrack: 'rgba(242,244,248,0.2)',
   glow: { dark: '#2A3180', light: '#1F2DB4' },
 } as const;
 

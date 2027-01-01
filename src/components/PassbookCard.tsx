@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   mid: { flex: 1, minWidth: 0 },
   name: { fontSize: 19, lineHeight: 25 },
   sub: { fontSize: 13, lineHeight: 18, marginTop: 2 },
-  cloud: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.1)' },
+  cloud: { width: 48, height: 48, borderRadius: 24, backgroundColor: WALLET.button },
   cloudIn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderRadius: 22, borderWidth: 2, borderColor: 'rgba(242,244,248,0.2)' },
+  ring: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderRadius: 22, borderWidth: 2, borderColor: WALLET.ringTrack },
 });
