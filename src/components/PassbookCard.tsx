@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
@@ -94,12 +94,12 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
               {/* The live region stays mounted: Android says nothing for one that arrives already filled. */}
               <View accessibilityLiveRegion="polite">
                 <Animated.View key={line} entering={FadeIn.duration(duration(MOTION.base))}>
-                  <Text
-                    onPress={failed ? tap : undefined}
-                    style={[styles.sub, { color: failed ? colors.expense : said > 0 ? colors.ink : colors.muted, fontFamily: failed || said > 0 ? font.semibold : font.regular }]}
-                  >
-                    {line}
-                  </Text>
+                  {/* A backup that needs you: the line is a full-size target, so a near miss doesn't open Account. */}
+                  <Pressable testID="backup-line" accessible={false} disabled={!failed} onPress={tap} style={failed && styles.retry}>
+                    <Text style={[styles.sub, { color: failed ? colors.expense : said > 0 ? colors.ink : colors.muted, fontFamily: failed || said > 0 ? font.semibold : font.regular }]}>
+                      {line}
+                    </Text>
+                  </Pressable>
                 </Animated.View>
               </View>
             </View>
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
   who: { flex: 1, minWidth: 0, borderRadius: RADIUS.button },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14 },
+  retry: { minHeight: 48 },
   face: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: WALLET.cash[0] },
   mid: { flex: 1, minWidth: 0 },
   name: { fontSize: 19, lineHeight: 25 },

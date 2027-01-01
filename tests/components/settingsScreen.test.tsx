@@ -150,8 +150,9 @@ describe('passbook card', () => {
     mockStatus = { status: 'error', lastSyncedAt: null };
     const r = await render(<PassbookCard onOpen={() => {}} />);
     await wait(60_000);
-    const line = r.nodes().find((n) => n.type === 'Text' && textOf(n) === "Couldn't back up. Tap to retry")!;
-    await act(async () => { line.props.onPress(); });
+    const target = r.nodes().find((n) => n.props.testID === 'backup-line')!;
+    expect(target.props.style).toMatchObject({ minHeight: 48 });
+    await act(async () => { target.props.onClick({ stopPropagation() {}, preventDefault() {}, nativeEvent: {} }); });
     expect(mockSync).toHaveBeenCalledTimes(1);
   });
 
