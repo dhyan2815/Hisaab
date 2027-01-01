@@ -90,15 +90,17 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
             </View>
             <View style={styles.mid}>
               <Text style={[styles.name, { color: colors.ink, fontFamily: font.semibold }]}>{title}</Text>
-              <Animated.View key={line} entering={FadeIn.duration(duration(MOTION.base))}>
-                <Text
-                  accessibilityLiveRegion="polite"
-                  onPress={failed ? tap : undefined}
-                  style={[styles.sub, { color: failed ? colors.expense : said ? colors.ink : colors.muted, fontFamily: failed || said ? font.semibold : font.regular }]}
-                >
-                  {line}
-                </Text>
-              </Animated.View>
+              {/* The live region stays mounted: Android says nothing for one that arrives already filled. */}
+              <View accessibilityLiveRegion="polite">
+                <Animated.View key={line} entering={FadeIn.duration(duration(MOTION.base))}>
+                  <Text
+                    onPress={failed ? tap : undefined}
+                    style={[styles.sub, { color: failed ? colors.expense : said ? colors.ink : colors.muted, fontFamily: failed || said ? font.semibold : font.regular }]}
+                  >
+                    {line}
+                  </Text>
+                </Animated.View>
+              </View>
             </View>
           </View>
         </TouchableRipple>

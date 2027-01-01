@@ -164,6 +164,16 @@ describe('passbook card', () => {
     expect(mockSync).not.toHaveBeenCalled();
   });
 
+  test('the live region stays mounted while the line changes, so TalkBack hears it', async () => {
+    mockStatus = { status: 'idle', lastSyncedAt: '2026-12-27T15:10:00Z' };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    const region = () => r.nodes().filter((n) => n.props.accessibilityLiveRegion === 'polite');
+    const before = region();
+    expect(before.map((n) => n.type)).toEqual(['View']);
+    await r.press(/^Backed up/);
+    expect(textOf(region()[0])).toBe('Backed up 8:40 PM');
+  });
+
   test('without sign-in it carries the app name, never a leftover profile', async () => {
     mockIdentity = {};
     expect((await render(<PassbookCard onOpen={() => {}} />)).labels()[0]).toBe('Account, Hisaab, Your data');
