@@ -16,7 +16,10 @@ let mockProfile: object | undefined;
 let mockStatus = { status: 'idle', lastSyncedAt: null as string | null };
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('../reanimatedMock').reanimatedMock(), FadeIn: { duration: () => undefined }, withRepeat: (v: unknown) => v }));
 jest.mock('expo-router', () => ({ router: { push: (h: string) => mockPush(h) } }));
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => {
+  const { View } = jest.requireActual('react-native');
+  return (p: { name: string; color: string }) => <View testID={p.name} accessibilityHint={p.color} />;
+});
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
@@ -185,6 +188,15 @@ describe('passbook card', () => {
     expect(texts(r.nodes())).toContain('Offline. Will back up when connected');
     await wait(200);
     expect(texts(r.nodes())).toContain('aarav@example.com');
+  });
+
+  test('offline: a muted crossed-out cloud, and a tap says it will back up later', async () => {
+    mockStatus = { status: 'offline', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    expect(r.nodes().find((n) => n.props.testID === 'cloud-off-outline')?.props.accessibilityHint).toBe('muted');
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+    await r.press(/^Offline/);
+    expect(texts(r.nodes())).toContain('Offline. Will back up when connected');
   });
 
   test('without sign-in it carries the app name, never a leftover profile', async () => {
