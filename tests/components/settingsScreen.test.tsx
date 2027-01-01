@@ -174,6 +174,18 @@ describe('passbook card', () => {
     expect(textOf(region()[0])).toBe('Backed up 8:40 PM');
   });
 
+  test('a second tap starts the 4.2 s again', async () => {
+    mockStatus = { status: 'offline', lastSyncedAt: null };
+    const r = await render(<PassbookCard onOpen={() => {}} />);
+    await r.press(/^Offline/);
+    await wait(4000);
+    await r.press(/^Offline/);
+    await wait(4000);
+    expect(texts(r.nodes())).toContain('Offline. Will back up when connected');
+    await wait(200);
+    expect(texts(r.nodes())).toContain('aarav@example.com');
+  });
+
   test('without sign-in it carries the app name, never a leftover profile', async () => {
     mockIdentity = {};
     expect((await render(<PassbookCard onOpen={() => {}} />)).labels()[0]).toBe('Account, Hisaab, Your data');

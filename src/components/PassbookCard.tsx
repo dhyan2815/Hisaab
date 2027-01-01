@@ -49,12 +49,13 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
   const backup = useBackup();
   const today = useISTToday();
   const { duration } = useMotion();
-  const [said, setSaid] = useState(false);
+  // Taps since the email last showed. A count, so each tap starts the wait again.
+  const [said, setSaid] = useState(0);
   const { status, at, failed } = backup;
   // Counted from the end of the backup, not from the tap.
   useEffect(() => {
     if (!said || status === 'syncing') return;
-    const timer = setTimeout(() => setSaid(false), SAID_MS);
+    const timer = setTimeout(() => setSaid(0), SAID_MS);
     return () => clearTimeout(timer);
   }, [said, status]);
   const name = identity.linked ? p?.name : null;
@@ -70,8 +71,8 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
     const day = toISTDate(at);
     return t('sync.idle', { when: day === today ? formatISTTime(at) : `${dayMonth(day)}, ${formatISTTime(at)}` });
   };
-  const line = failed || said ? short() : sub;
-  const tap = () => { setSaid(true); backup.onPress(); };
+  const line = failed || said > 0 ? short() : sub;
+  const tap = () => { setSaid((n) => n + 1); backup.onPress(); };
   return (
     <View style={[styles.card, { backgroundColor: colors.ground, boxShadow: depth(dark).wallet }]}>
       <LinearGradient colors={[dark ? WALLET.glow.dark : WALLET.glow.light, colors.ground]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={[StyleSheet.absoluteFill, styles.round]} />
@@ -95,7 +96,7 @@ export function PassbookCard({ onOpen }: { onOpen: () => void }) {
                 <Animated.View key={line} entering={FadeIn.duration(duration(MOTION.base))}>
                   <Text
                     onPress={failed ? tap : undefined}
-                    style={[styles.sub, { color: failed ? colors.expense : said ? colors.ink : colors.muted, fontFamily: failed || said ? font.semibold : font.regular }]}
+                    style={[styles.sub, { color: failed ? colors.expense : said > 0 ? colors.ink : colors.muted, fontFamily: failed || said > 0 ? font.semibold : font.regular }]}
                   >
                     {line}
                   </Text>
