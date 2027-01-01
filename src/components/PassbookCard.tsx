@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple } from 'react-native-paper';
-import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
 import { dayMonth } from '../i18n';
 import { formatISTTime, toISTDate } from '../lib/dates';
@@ -14,7 +14,7 @@ import { useDb, useLiveProfile } from '../state/DbProvider';
 import { heroTheme, useT } from '../theme/theme';
 import { RADIUS, WALLET } from '../theme/tokens';
 import { depth } from '../ui/depth';
-import { MOTION, useMotion } from '../ui/motion';
+import { MOTION, SPIN, useMotion } from '../ui/motion';
 import { ROSETTE } from '../ui/pocketShape';
 import { useBackup } from './BackupStatus';
 
@@ -27,7 +27,7 @@ function Ring({ color }: { color: string }) {
   const { reduce } = useMotion();
   const turn = useSharedValue(0);
   useEffect(() => {
-    if (!reduce) turn.value = withRepeat(withTiming(360, { duration: MOTION.slow * 3, easing: Easing.linear }), -1);
+    if (!reduce) turn.value = withRepeat(withTiming(360, { duration: SPIN.ms, easing: SPIN.easing }), -1);
     return () => cancelAnimation(turn);
   }, [reduce, turn]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
