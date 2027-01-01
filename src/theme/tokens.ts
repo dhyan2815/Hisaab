@@ -10,6 +10,8 @@ export const PALETTE = {
     container: '#171A21',
     container2: '#222631',
     hairline: '#1C1F27',
+    /** The floating All / Cash / Online bar, drawn see-through over the blurred page. */
+    glass: '#282C37',
     outline: '#2C313D',
     ink: '#F2F4F8',
     muted: '#959CAC',
@@ -37,6 +39,7 @@ export const PALETTE = {
     container: '#ECEEF2',
     container2: '#E2E5EB',
     hairline: '#E6E8EE',
+    glass: '#FFFFFF',
     outline: '#D3D7DF',
     ink: '#0B0D12',
     muted: '#545B6A',

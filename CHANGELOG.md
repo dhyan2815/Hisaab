@@ -5,6 +5,9 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+### Changed
+- All / Cash / Online: the bar that floats while you scroll is now lighter, see-through glass, with a filled pill on the chosen one and easier-to-read words. On Android 11 and older it stays solid.
+
 ## [1.4.5] - 2026-12-30
 
 ### Changed
