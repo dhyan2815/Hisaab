@@ -6,7 +6,7 @@ import { useT } from '../theme/theme';
 export function Glass({ radius, target }: { radius: number; target?: BlurViewProps['blurTarget'] }) {
   const { colors, dark } = useT();
   const round = [StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' as const }];
-  // Android below 12 can't blur cheaply, and see-through without blur is unreadable: the bar is solid there.
+  // Android below 12 can't blur cheaply, so the bars are solid there. A bar with no target (TabBar) is 90% without blur on 12+.
   const solid = Platform.OS === 'android' && Number(Platform.Version) < 31;
   // Android can only blur a target it is given.
   const blur = !solid && (Platform.OS !== 'android' || !!target);
