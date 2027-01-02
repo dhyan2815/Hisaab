@@ -89,7 +89,8 @@
         }
       ],
       "expo-background-task",
-      "expo-status-bar"
+      "expo-status-bar",
+      ["@sentry/react-native/expo", { "url": "https://sentry.io/", "organization": "dps-org", "project": "hisaab" }]
     ],
     "experiments": {
       "typedRoutes": true

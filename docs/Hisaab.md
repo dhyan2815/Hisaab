@@ -288,6 +288,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 ### Security
 - **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
 - The app holds only its own bearer token; database credentials stay on the server.
+- The app sends crash reports to Sentry (EU), with no amounts, notes or names.
 - Check constraints in Postgres: `amount_rupees > 0`, `type in (...)`.
 
 ---

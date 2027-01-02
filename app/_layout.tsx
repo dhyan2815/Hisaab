@@ -1,9 +1,13 @@
 import 'react-native-get-random-values'; // must be first: uuid needs crypto.getRandomValues on device
 import i18n from '../src/i18n';
+import * as Sentry from '@sentry/react-native';
+import { initCrashReporting } from '../src/lib/crash';
+
+initCrashReporting();
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, ErrorBoundary as RouterErrorBoundary, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
@@ -42,7 +46,13 @@ import { useAppTheme } from '../src/theme/theme';
 import { headerOptions } from '../src/ui/header';
 import { useThemeFade } from '../src/ui/themeFade';
 
-export { ErrorBoundary } from 'expo-router';
+/** Expo Router catches render errors before Sentry sees them, so report them here. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => {
+    Sentry.captureException(props.error);
+  }, [props.error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 // No loading screen: splash stays until fonts + migrations + presets are ready.
 SplashScreen.preventAutoHideAsync();
@@ -54,7 +64,7 @@ if (__DEV__) {
   if (toISTDate(new Date('2026-11-28T18:31:00Z')) !== '2026-11-29') console.error('Hermes Intl: IST timezone ignored');
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(LAUNCH_FONTS);
   const [dbReady, setDbReady] = useState(false);
   const onDbReady = useCallback(() => setDbReady(true), []);
@@ -248,3 +258,5 @@ function KeyboardRoom({ children }: { children: ReactNode }) {
   const kb = useKeyboardInset();
   return <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>;
 }
+
+export default Sentry.wrap(RootLayout);

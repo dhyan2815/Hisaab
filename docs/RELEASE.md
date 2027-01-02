@@ -165,4 +165,5 @@ server.
 ## Before merging the release PR
 
 - `npx jest` all pass, `npx tsc --noEmit` 0 errors.
+- After a change to Sentry or the Expo SDK, run the crash report check in `docs/sentry-setup.md`, section 5.
 - Versions in `package.json`, `package-lock.json` and `app.json` match, and `CHANGELOG.md` has the new section.

@@ -18,7 +18,9 @@
     "preview": {
       "extends": "base",
       "distribution": "internal",
+      "environment": "preview",
       "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://34079ac1ca3c0e3fca2ac1cd78647d82@o4512705875476480.ingest.de.sentry.io/4512705895137360",
         "ORG_GRADLE_PROJECT_reactNativeArchitectures": "armeabi-v7a,arm64-v8a"
       },
       "android": {
@@ -28,6 +30,10 @@
     "production": {
       "extends": "base",
       "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://34079ac1ca3c0e3fca2ac1cd78647d82@o4512705875476480.ingest.de.sentry.io/4512705895137360"
+      },
       "android": {
         "buildType": "app-bundle"
       }
