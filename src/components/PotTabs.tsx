@@ -91,7 +91,7 @@ export function FloatingPotTabs({ tabs, value, onChange }: { tabs: Floating; val
       {/* Hides rows passing through the gap above the bar. */}
       <View pointerEvents="none" style={[styles.mask, { backgroundColor: colors.background }]} />
       <View style={styles.bar}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.raised, { borderColor: `${colors.ink}21`, boxShadow: `inset 0px 1px 0px rgba(255,255,255,0.12), ${depth(dark).float}` }, raised]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.raised, { borderColor: `${colors.ink}21`, boxShadow: depth(dark).float }, raised]}>
           <Glass radius={16} target={tabs.target} />
         </Animated.View>
         <PotTabs value={value} onChange={onChange} rule={false} />

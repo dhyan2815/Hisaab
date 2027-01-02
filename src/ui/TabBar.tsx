@@ -98,7 +98,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: bottom + BAR.gap }]}>
       {/* The phone's own buttons need a solid ground; the gesture line doesn't. Search's totals reach down to it. */}
       {bottom >= BUTTON_NAV_HEIGHT && <View pointerEvents="none" style={[styles.ground, { height: bottom, backgroundColor: path.startsWith('/search') ? colors.surface : colors.background }]} />}
-      <Animated.View accessibilityRole="tablist" style={[styles.bar, { borderColor: `${colors.ink}21`, boxShadow: `inset 0px 1px 0px rgba(255,255,255,0.12), ${depth(dark).float}` }, size]}>
+      <Animated.View accessibilityRole="tablist" style={[styles.bar, { borderColor: `${colors.ink}21`, boxShadow: depth(dark).float }, size]}>
         <Glass radius={RADIUS.chip} />
         {TABS.slice(0, 2).map(tab)}
         <Animated.View style={[styles.add, touch]}>

@@ -16,7 +16,8 @@ export function Glass({ radius, target }: { radius: number; target?: BlurViewPro
         <BlurView blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" tint={dark ? 'dark' : 'light'}
           intensity={28} blurReductionFactor={2} style={round} />
       )}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: solid ? colors.glass : `${colors.glass}E6` }]} />
+      {/* The top highlight sits on the fill: on a parent, the fill would paint over it. */}
+      <View style={[round, { backgroundColor: solid ? colors.glass : `${colors.glass}E6`, boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.12)' }]} />
     </View>
   );
 }
