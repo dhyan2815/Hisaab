@@ -289,6 +289,7 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 - **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
 - The app holds only its own bearer token; database credentials stay on the server.
 - The app sends crash reports to Sentry (EU), with no amounts, notes or names.
+- The app sends startup and screen-timing metrics (Expo Observe) and usage data (Expo Insights) to Expo, tied to a random per-installation ID, with no amounts, notes or names. Search text and amount filters are stripped from route data; Observe error capture stays off.
 - Check constraints in Postgres: `amount_rupees > 0`, `type in (...)`.
 
 ---
