@@ -36,7 +36,7 @@ type Step = 'signin' | 'name' | 'email' | 'phone' | 'language' | 'balance';
  */
 export default function Onboarding() {
   const { markInteractive } = useObserve();
-  useEffect(() => markInteractive(), [markInteractive]);
+  useEffect(() => { markInteractive(); }, [markInteractive]);
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
