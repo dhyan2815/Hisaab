@@ -53,7 +53,15 @@
               "./node_modules/@expo-google-fonts/mukta-vaani/500Medium/MuktaVaani_500Medium.ttf",
               "./node_modules/@expo-google-fonts/mukta-vaani/600SemiBold/MuktaVaani_600SemiBold.ttf",
               "./node_modules/@expo-google-fonts/mukta-vaani/700Bold/MuktaVaani_700Bold.ttf",
-              { "fontFamily": "material-community", "fontDefinitions": [{ "path": "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf", "weight": 400 }] }
+              {
+                "fontFamily": "material-community",
+                "fontDefinitions": [
+                  {
+                    "path": "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf",
+                    "weight": 400
+                  }
+                ]
+              }
             ]
           }
         }
@@ -90,7 +98,15 @@
       ],
       "expo-background-task",
       "expo-status-bar",
-      ["@sentry/react-native/expo", { "url": "https://sentry.io/", "organization": "dps-org", "project": "hisaab" }]
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "dps-org",
+          "project": "hisaab"
+        }
+      ],
+      "expo-observe"
     ],
     "experiments": {
       "typedRoutes": true

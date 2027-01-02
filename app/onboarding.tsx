@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
+import { useObserve } from 'expo-observe';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -34,6 +35,8 @@ type Step = 'signin' | 'name' | 'email' | 'phone' | 'language' | 'balance';
  * onboarded. One field per screen; every step saves locally first and syncs later.
  */
 export default function Onboarding() {
+  const { markInteractive } = useObserve();
+  useEffect(() => markInteractive(), [markInteractive]);
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;

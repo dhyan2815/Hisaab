@@ -3,6 +3,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
+import { useObserve } from 'expo-observe';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -67,6 +68,8 @@ function SyncButton() {
 }
 
 export default function HomeScreen() {
+  const { markInteractive } = useObserve();
+  useEffect(() => markInteractive(), [markInteractive]);
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
