@@ -10,6 +10,11 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ### Changed
 - All / Cash / Online: the bar that floats while you scroll is now lighter, see-through glass, with a filled pill on the chosen one and easier-to-read words. On Android 11 and older it stays solid.
+- The bottom tab bar has the same glass look, with easier-to-read labels. On Android 12 and newer it is see-through without blur.
+- The floating All / Cash / Online bar lets less of the rows behind show through, so amounts are easier to read.
+
+### Fixed
+- Web preview: opening Home or onboarding no longer shows a `useEffect` error.
 
 ## [1.4.5] - 2026-12-30
 

@@ -69,7 +69,7 @@ function SyncButton() {
 
 export default function HomeScreen() {
   const { markInteractive } = useObserve();
-  useEffect(() => markInteractive(), [markInteractive]);
+  useEffect(() => { markInteractive(); }, [markInteractive]);
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
