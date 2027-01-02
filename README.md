@@ -4,7 +4,7 @@
 
 Log every income and expense in under 10 seconds, see where the money goes, and get warned by budgets before it's gone. Works fully offline (SQLite on device) and syncs to Neon Postgres through a Vercel API.
 
-**Status:** v1.4.5. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+**Status:** v1.5.0. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Features
 
@@ -18,6 +18,7 @@ Log every income and expense in under 10 seconds, see where the money goes, and 
 - Export to Excel or PDF, filtered by category; open the file (Android) or share it
 - Android home-screen widget
 - English and Gujarati, light/dark Midnight Ledger theme
+- Crash reports (Sentry, EU) and usage and timing data (Expo), with no amounts, notes or names
 
 INR only, all dates in `Asia/Kolkata`.
 
@@ -45,4 +46,6 @@ npx jest                    # tests (added from Task 1 onward)
 
 - [docs/Hisaab.md](docs/Hisaab.md): approved product spec
 - [docs/2026-11-28-hisaab-v1.md](docs/2026-11-28-hisaab-v1.md): v1 implementation plan (5 phases, 18 tasks)
+- [docs/RELEASE.md](docs/RELEASE.md): build, release and server deploy runbook
+- [docs/sentry-setup.md](docs/sentry-setup.md): crash reporting setup and checks
 - [CLAUDE.md](CLAUDE.md): constraints and git workflow for contributors and agents

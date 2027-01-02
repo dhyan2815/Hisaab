@@ -18,6 +18,9 @@ build) with the GitHub repo connected: pick branch `main`, then the exact commit
 release PR, and the `production` or `production-apk` profile. Android build numbers
 (`versionCode`) are bumped by EAS (`autoIncrement`); the app version comes from `app.json`.
 
+`preview` and `production` builds upload source maps to Sentry, so they need `SENTRY_AUTH_TOKEN` in the matching EAS
+environment (`docs/sentry-setup.md`, section 3). Crash reports are off in `development` builds.
+
 The widget, notifications and SQLite are native modules: test on a development or preview
 build, never Expo Go (`npx eas-cli build -p android --profile development` for a dev client).
 
@@ -90,7 +93,7 @@ screenshots. Use them before a release, or after a change to a screen.
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
-Current release: 1.4.5 (tag `v1.4.5`). Earlier: 1.4.0 (25 Dec 2026), 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
+Current release: 1.5.0 (tag `v1.5.0`). Earlier: 1.4.5 (30 Dec 2026), 1.4.0 (25 Dec 2026), 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
 
 ## Backend compatibility (read before any server change)
 
