@@ -13,6 +13,9 @@ export function useBackup() {
   const when = lastSyncedAt ? new Date(lastSyncedAt) : null;
   const signedOut = status === 'signedOut';
   return {
+    status,
+    /** The last good backup, if there was one. */
+    at: when,
     icon: ICON[status],
     text: status === 'idle'
       ? (when ? t('sync.idle', { when: `${dateLabel(when)}, ${formatISTTime(when)}` }) : t('sync.never'))

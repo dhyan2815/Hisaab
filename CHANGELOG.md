@@ -5,6 +5,17 @@ The app version lives in `package.json` and `app.json` (`expo.version`); Android
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-02
+
+### Added
+- Crash reports help fix bugs: they go to Sentry (EU) with the error, phone model, Android and app versions and a random install ID. No amounts, notes, names or email.
+- The app sends startup and screen-timing figures and usage data to Expo, tied to a random install ID. No amounts, notes or names.
+
+### Changed
+- Settings: a small cloud button on the top card replaces the wide backup button, and the email line shows how the backup stands. Tap the cloud to back up (#126).
+- All / Cash / Online: the bar that floats while you scroll is now see-through glass, with a filled pill on the chosen one and easier-to-read words. On Android 11 and older it stays solid.
+- The bottom tab bar has the same glass look, with easier-to-read labels. On Android 12 and newer it is see-through without blur; on Android 11 and older it is solid.
+
 ## [1.4.5] - 2026-12-30
 
 ### Changed
@@ -206,6 +217,7 @@ First release of Hisaab: a local-first personal income and expense tracker for A
 - No iOS widget; iOS device builds need the Apple Developer Program.
 - When the app is closed, the widget refreshes every 30 minutes; its labels show which day the amounts are for.
 
+[1.5.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.5.0
 [1.4.5]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.4.5
 [1.4.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.4.0
 [1.3.0]: https://github.com/dhyan2815/Hisaab/releases/tag/v1.3.0

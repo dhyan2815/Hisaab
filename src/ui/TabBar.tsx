@@ -14,6 +14,7 @@ import { BUTTON_NAV_HEIGHT } from './bottomInset';
 import { depth } from './depth';
 import { haptic } from './haptics';
 import { useKeyboardInset } from './keyboard';
+import { Glass } from './Glass';
 import { EASE, MOTION, useMotion } from './motion';
 import { TabPill } from './TabPill';
 import { useBottomInset } from './useBottomInset';
@@ -97,7 +98,8 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: bottom + BAR.gap }]}>
       {/* The phone's own buttons need a solid ground; the gesture line doesn't. Search's totals reach down to it. */}
       {bottom >= BUTTON_NAV_HEIGHT && <View pointerEvents="none" style={[styles.ground, { height: bottom, backgroundColor: path.startsWith('/search') ? colors.surface : colors.background }]} />}
-      <Animated.View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: colors.tabBar, borderColor: colors.hairline, boxShadow: depth(dark).float }, size]}>
+      <Animated.View accessibilityRole="tablist" style={[styles.bar, { borderColor: `${colors.ink}21`, boxShadow: depth(dark).float }, size]}>
+        <Glass radius={RADIUS.chip} />
         {TABS.slice(0, 2).map(tab)}
         <Animated.View style={[styles.add, touch]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('tabs.add')} onPress={openAdd}
@@ -115,7 +117,8 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
 
 function TabButton({ tab, label, on, p, width, onPress }: { tab: Tab; label: string; on: boolean; p: SharedValue<number>; width: number; onPress: () => void }) {
   const { colors, font } = useT();
-  const color = on ? colors.ink : colors.muted;
+  // As on the pot bar: over glass the unchosen tabs are ink at 72%, not muted grey.
+  const color = on ? colors.ink : `${colors.ink}B8`;
   const { fontScale } = useWindowDimensions();
   const box = labelBox(fontScale);
   const scale = labelScale(fontScale);
@@ -125,7 +128,7 @@ function TabButton({ tab, label, on, p, width, onPress }: { tab: Tab; label: str
   return (
     <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={styles.tab}>
       <TabPill on={on} color={colors.primaryContainer}>
-        <TabIcon tab={tab} on={on} color={color} />
+        <TabIcon tab={tab} on={on} color={on ? colors.onPrimaryContainer : color} />
       </TabPill>
       <Animated.View style={[styles.clip, clip]}>
         <View style={{ width, height: box }}>

@@ -93,7 +93,7 @@ Each entry has:
 - When on: user enters an **opening balance** and a **start date**.
 - `Balance = opening + Σ income − Σ expense` (every entry counts, whatever its date; the start date is only shown, #40).
 - Shown at the top of Home. Single total by default. The total sits beside its wallet icon and label on a stitched wallet pocket (#102); overdrawn, it shows a minus in soft red.
-- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date, but nobody types those: Settings asks in two steps what is in the bank now and what cash is in hand now, and works out the opening so Home shows exactly that. Home shows Cash and Online as two cards in a wallet with the total; tapping a card shows its all-time In and Out, and both can be open. Separate All / Cash / Online tabs filter Home, Calendar and Reports, and float at the top while scrolling; Search filters by pot too; the widget shows the split (the monthly summary shows no amounts, #103). Toggle off = single total as above.
+- **Cash vs Online (#19, opt-in):** Settings toggle "Track cash and online separately". Each payment mode belongs to a pot, Cash or Online (preset Cash → Cash; UPI, Debit Card, Credit Card, Net Banking → Online; custom modes pick). An entry's pot comes from its mode. Each pot has its own opening balance and start date, but nobody types those: Settings asks in two steps what is in the bank now and what cash is in hand now, and works out the opening so Home shows exactly that. Home shows Cash and Online as two cards in a wallet with the total; tapping a card shows its all-time In and Out, and both can be open. Separate All / Cash / Online tabs filter Home, Calendar and Reports, and float at the top while scrolling, on a see-through bar that blurs the rows behind it (solid on Android 11 and older); Search filters by pot too; the widget shows the split (the monthly summary shows no amounts, #103). Toggle off = single total as above.
 
 ### 3.5 Budgets
 - Configured on a **Budgets** page inside Settings.
@@ -163,7 +163,7 @@ Decisions made in the visual mockup session:
 | Home  Calendar  Add Reports Settings |
 +-------------------------------+
 ```
-The bar is a solid pill floating above the page, on every page (#102). Add is a round button in the center; on a day's page it fills in that date. Scrolling down shrinks the bar to its icons, without labels. Scrolling up, reaching the top or changing tab brings it back, and so does a page that becomes too short to scroll. On Search it stays full, because the totals sit right above it. Page titles stay flat.
+The bar is a see-through glass pill floating above the page (solid on Android 11 and older), on every page (#102). Add is a round button in the center; on a day's page it fills in that date. Scrolling down shrinks the bar to its icons, without labels. Scrolling up, reaching the top or changing tab brings it back, and so does a page that becomes too short to scroll. On Search it stays full, because the totals sit right above it. Page titles stay flat.
 
 ### 4.2 Screens (14)
 
@@ -177,7 +177,7 @@ The bar is a solid pill floating above the page, on every page (#102). Add is a 
 | 6 | **Day detail** | Calendar date | That date's entries + totals; add entry pre-filled with that date |
 | 7 | **Reports** (tab) | — | Month picker; spending and income donuts, budget bars |
 | 8 | **Search & filter** | Home search icon | Search + filters + filtered total |
-| 9 | **Settings** (tab) | — | Passbook card (you + backup), tiles to 10–12 and 14 that show how things stand, then Balance on Home, theme and language, each in a bottom sheet |
+| 9 | **Settings** (tab) | — | Passbook card (you + a backup cloud button; the email line shows the backup status after a tap and stays red when backup needs you), tiles to 10–12 and 14 that show how things stand, then Balance on Home, theme and language, each in a bottom sheet |
 | 10 | **Categories** | Settings | Manage expense/income categories |
 | 11 | **Payment modes** | Settings | Manage payment modes |
 | 12 | **Budgets** | Settings | Overall + per-category limits |
@@ -288,6 +288,8 @@ Common sync columns on every table: `id uuid PK`, `user_id uuid`, `created_at`, 
 ### Security
 - **Row Level Security** on every synced table: each request runs as role `hisaab_app` with `app.user_id` set, and sees only that user's rows.
 - The app holds only its own bearer token; database credentials stay on the server.
+- The app sends crash reports to Sentry (EU), with no amounts, notes or names.
+- The app sends startup and screen-timing metrics (Expo Observe) and usage data (Expo Insights) to Expo, tied to a random per-installation ID, with no amounts, notes or names. Search text and amount filters are stripped from route data; Observe error capture stays off.
 - Check constraints in Postgres: `amount_rupees > 0`, `type in (...)`.
 
 ---

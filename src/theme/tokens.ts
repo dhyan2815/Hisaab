@@ -10,6 +10,8 @@ export const PALETTE = {
     container: '#171A21',
     container2: '#222631',
     hairline: '#1C1F27',
+    /** The floating All / Cash / Online bar, drawn see-through over the blurred page. */
+    glass: '#282C37',
     outline: '#2C313D',
     ink: '#F2F4F8',
     muted: '#959CAC',
@@ -24,7 +26,6 @@ export const PALETTE = {
     warn: '#FFB547',
     warnBar: '#FFB547',
     scrim: 'rgba(0,0,0,0.62)',
-    tabBar: '#0C0E13',
     fab: '#F2F4F8',
     onFab: '#07080B',
     snackbar: '#F2F4F8',
@@ -37,6 +38,7 @@ export const PALETTE = {
     container: '#ECEEF2',
     container2: '#E2E5EB',
     hairline: '#E6E8EE',
+    glass: '#FFFFFF',
     outline: '#D3D7DF',
     ink: '#0B0D12',
     muted: '#545B6A',
@@ -51,7 +53,6 @@ export const PALETTE = {
     warn: '#8F5400',
     warnBar: '#E39A1C',
     scrim: 'rgba(11,13,18,0.4)',
-    tabBar: '#FFFFFF',
     fab: '#0B0D12',
     onFab: '#FFFFFF',
     snackbar: '#0B0D12',
@@ -72,6 +73,9 @@ export const WALLET = {
   income: '#00774B',
   expense: '#D21C45',
   zero: '#545B6A',
+  /** On the indigo Settings card: the backup button's fill and the track of its ring. */
+  button: 'rgba(255,255,255,0.1)',
+  ringTrack: 'rgba(242,244,248,0.2)',
   glow: { dark: '#2A3180', light: '#1F2DB4' },
 } as const;
 

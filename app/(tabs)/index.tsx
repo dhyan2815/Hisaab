@@ -1,7 +1,9 @@
+import { BlurTargetView } from 'expo-blur';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, Tabs } from 'expo-router';
+import { useObserve } from 'expo-observe';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -66,6 +68,8 @@ function SyncButton() {
 }
 
 export default function HomeScreen() {
+  const { markInteractive } = useObserve();
+  useEffect(() => { markInteractive(); }, [markInteractive]);
   const { t } = useTranslation();
   const theme = useT();
   const { colors, font } = theme;
@@ -219,37 +223,39 @@ export default function HomeScreen() {
           <Skeleton rows={5} />
         </View>
       ) : (
-        <FlashList
-          ref={listRef}
-          data={rows}
-          keyExtractor={rowKey}
-          getItemType={(r) => r.kind}
-          // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
-          maintainVisibleContentPosition={{ disabled: true }}
-          {...barScroll}
-          contentContainerStyle={{ paddingBottom: space }}
-          ListHeaderComponent={header}
-          ListFooterComponent={recent.length >= PAGE ? (
-            <View style={styles.footer}>
-              {!!cut && (
-                // Next page counts from what's shown, so a long last day can't swallow the tap.
-                <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
-                  onPress={() => { haptic('selection'); setWant(recent.length + PAGE); }}>
-                  {t('home.loadMore')}
-                </Button>
-              )}
-              <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
-                onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
-                <View style={styles.toTopRow}>
-                  <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
-                  <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
-                </View>
-              </TouchableRipple>
-            </View>
-          ) : null}
-          ListEmptyComponent={filtered ? <LedgerEmpty title={t('search.empty')} /> : <LedgerEmpty title={t('home.empty')} hint={t('home.emptyHint')} />}
-          renderItem={renderItem}
-        />
+        <BlurTargetView ref={tabs.target} style={[styles.screen, { backgroundColor: colors.background }]}>
+          <FlashList
+            ref={listRef}
+            data={rows}
+            keyExtractor={rowKey}
+            getItemType={(r) => r.kind}
+            // FlashList would otherwise move the page to keep the top row in place when All / Cash / Online changes.
+            maintainVisibleContentPosition={{ disabled: true }}
+            {...barScroll}
+            contentContainerStyle={{ paddingBottom: space }}
+            ListHeaderComponent={header}
+            ListFooterComponent={recent.length >= PAGE ? (
+              <View style={styles.footer}>
+                {!!cut && (
+                  // Next page counts from what's shown, so a long last day can't swallow the tap.
+                  <Button mode="outlined" textColor={colors.primary} style={{ borderColor: colors.outline }}
+                    onPress={() => { haptic('selection'); setWant(recent.length + PAGE); }}>
+                    {t('home.loadMore')}
+                  </Button>
+                )}
+                <TouchableRipple borderless accessibilityRole="button" style={styles.toTop}
+                  onPress={() => { haptic('selection'); listRef.current?.scrollToOffset({ offset: 0, animated: !reduce }); }}>
+                  <View style={styles.toTopRow}>
+                    <MaterialCommunityIcons name="arrow-up" size={16} color={colors.muted} />
+                    <Text style={{ color: colors.muted, fontFamily: font.medium, fontSize: 13 }}>{t('home.backToTop')}</Text>
+                  </View>
+                </TouchableRipple>
+              </View>
+            ) : null}
+            ListEmptyComponent={filtered ? <LedgerEmpty title={t('search.empty')} /> : <LedgerEmpty title={t('home.empty')} hint={t('home.emptyHint')} />}
+            renderItem={renderItem}
+          />
+        </BlurTargetView>
       )}
       {!!settings.potsEnabled && !skeleton && <FloatingPotTabs tabs={tabs} value={potChoice} onChange={setPotChoice} />}
       <FilterSheet ref={filterSheet} filter={filter} onApply={applyFilter} categoriesOnly />

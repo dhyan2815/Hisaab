@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       phones:
-        description: How many phones (1 to 10), or tester ids from .github/testers/personas.json separated by commas
+        description: How many phones (1 to 10), all, or tester ids from .github/testers/personas.json separated by commas
         default: '3'
         required: true
       platform:
@@ -115,6 +115,7 @@ jobs:
         if: steps.apk.outputs.cache-hit != 'true'
         working-directory: android
         env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: /home/runner/.cache/ccache
@@ -241,6 +242,7 @@ jobs:
       - name: Build the app
         if: steps.app.outputs.cache-hit != 'true'
         env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
           CI: '1'
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"

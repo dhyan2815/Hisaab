@@ -6,6 +6,7 @@ import { Text } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useT } from '../theme/theme';
 import { depth } from '../ui/depth';
+import { Glass } from '../ui/Glass';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { FLOAT_TOP, useIsFloating, type Floating } from '../ui/useFloatingTabs';
@@ -13,7 +14,7 @@ import type { PotChoice } from './PotFilter';
 
 const TABS = [{ pot: 'all' }, { pot: 'cash', icon: 'cash' }, { pot: 'online', icon: 'bank' }] as const;
 
-/** All / Cash / Online (#19) as plain words with a line that slides under the chosen one. Home, Calendar, Reports. */
+/** All / Cash / Online (#19). Inline, a line slides under the chosen word; in the floating bar (`rule={false}`), a filled pill slides behind it. */
 export function PotTabs({ value, onChange, rule = true, style }: {
   value: PotChoice; onChange: (p: PotChoice) => void; rule?: boolean; style?: StyleProp<ViewStyle>;
 }) {
@@ -33,12 +34,13 @@ export function PotTabs({ value, onChange, rule = true, style }: {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.row, rule && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline }, style]}
     >
-      <Animated.View pointerEvents="none" style={[styles.marker, !rule && styles.markerUp, marker]}>
-        <View style={[styles.line, rule && styles.lineFlat, { backgroundColor: colors.primary }]} />
+      <Animated.View pointerEvents="none" style={[styles.marker, !rule && styles.markerFill, marker]}>
+        <View style={rule ? [styles.line, { backgroundColor: colors.primary }] : [styles.pill, { backgroundColor: colors.primaryContainer }]} />
       </Animated.View>
       {TABS.map((x) => {
         const on = x.pot === value;
-        const color = on ? colors.ink : colors.muted;
+        // Over glass the unchosen words are ink at 72%, not muted grey, which fades into the rows behind.
+        const color = rule ? (on ? colors.ink : colors.muted) : on ? colors.onPrimaryContainer : `${colors.ink}B8`;
         const label = t(`pots.${x.pot}`);
         return (
           <Pressable
@@ -54,7 +56,7 @@ export function PotTabs({ value, onChange, rule = true, style }: {
             }}
           >
             {'icon' in x && <MaterialCommunityIcons name={x.icon} size={18} color={color} />}
-            <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.4} style={[styles.label, { color, fontFamily: font.semibold }]}>{label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.4} style={[styles.label, { color, fontFamily: !rule && on ? font.bold : font.semibold }]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -86,10 +88,12 @@ export function FloatingPotTabs({ tabs, value, onChange }: { tabs: Floating; val
       importantForAccessibility={floating ? 'auto' : 'no-hide-descendants'}
       style={[styles.float, wrap]}
     >
-      {/* Hides rows passing through the gap above the bar and behind its round corners. */}
+      {/* Hides rows passing through the gap above the bar. */}
       <View pointerEvents="none" style={[styles.mask, { backgroundColor: colors.background }]} />
       <View style={styles.bar}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.raised, { backgroundColor: dark ? colors.container : colors.surface, borderColor: colors.outline, boxShadow: depth(dark).float }, raised]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.raised, { borderColor: `${colors.ink}21`, boxShadow: depth(dark).float }, raised]}>
+          <Glass radius={16} target={tabs.target} />
+        </Animated.View>
         <PotTabs value={value} onChange={onChange} rule={false} />
       </View>
     </Animated.View>
@@ -102,11 +106,11 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.95 }] },
   label: { flexShrink: 1, fontSize: 14 },
   marker: { position: 'absolute', left: 0, bottom: 0, width: `${100 / TABS.length}%`, paddingHorizontal: '7%' },
-  markerUp: { bottom: 4 },
-  line: { height: 3, borderRadius: 3 },
-  lineFlat: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  markerFill: { top: 4, bottom: 4, paddingHorizontal: 0 },
+  line: { height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  pill: { flex: 1, borderRadius: 12 },
   float: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: FLOAT_TOP, paddingHorizontal: 14 },
-  mask: { position: 'absolute', top: 0, left: 0, right: 0, height: FLOAT_TOP + 20 },
+  mask: { position: 'absolute', top: 0, left: 0, right: 0, height: FLOAT_TOP },
   bar: { paddingHorizontal: 6 },
   raised: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
 });

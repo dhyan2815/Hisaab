@@ -18,6 +18,9 @@ build) with the GitHub repo connected: pick branch `main`, then the exact commit
 release PR, and the `production` or `production-apk` profile. Android build numbers
 (`versionCode`) are bumped by EAS (`autoIncrement`); the app version comes from `app.json`.
 
+`preview` and `production` builds upload source maps to Sentry, so they need `SENTRY_AUTH_TOKEN` in the matching EAS
+environment (`docs/sentry-setup.md`, section 3). Crash reports are off in `development` builds.
+
 The widget, notifications and SQLite are native modules: test on a development or preview
 build, never Expo Go (`npx eas-cli build -p android --profile development` for a dev client).
 
@@ -28,10 +31,11 @@ Mark each line ✅/❌ and note the device + Android version.
 1. Fresh install → splash → onboarding (language, balance) → Home. No spinner anywhere.
 2. Airplane mode on: add 3 entries (one with a note containing `, " = <b>`) → they show on Home,
    Calendar, Reports.
-3. Airplane mode off → the card at the top of Settings shows "Backed up …" within a few seconds; rows are in
+3. Airplane mode off → the cloud on the card at the top of Settings turns
+   green within a few seconds, and a tap on it shows "Backed up …" in place of the email; rows are in
    Neon (`select count(*) from entries` in the Neon console). In the Vercel request log, `/api/changes`
    and `/api/push` return 200 (a 400 means the app and API disagree; see Backend compatibility).
-4. Edit one entry, delete one, tap Undo → state is right; backup status returns to "Backed up".
+4. Edit one entry, delete one, tap Undo → state is right; the cloud on the Settings card is green again.
 5. Budgets: set an overall limit just above the month's spend, add an expense crossing 80% →
    one notification; delete and re-add it → no second 80% notification.
 6. Nudges: at most 3 a day at random times 09:00–21:00 IST (none outside that window); a budget
@@ -60,9 +64,10 @@ AI testers use the app on Android emulators or iOS Simulators in GitHub Actions 
 screenshots. Use them before a release, or after a change to a screen.
 
 - Start: GitHub → Actions → Agent testers → Run workflow, or
-  `gh workflow run agent-testers.yml --ref <branch> -f phones=3`. Add `-f platform=ios` for iPhones and
-  iPads: a run tests one platform. `phones` is a number from 1 to 10
-  (the first ones in the list), or ids such as `gujarati-dark,tablet`.
+  `gh workflow run agent-testers.yml --ref <branch> -f phones=3`. `phones` is a number from 1 to 10
+  (the first ones in the list), ids such as `gujarati-dark,tablet`, or `all` (17 Android phones, 10 at a
+  time, about 40 minutes with a fresh build). A run tests one platform. There are no iOS testers now:
+  add some to `personas.json` before using `-f platform=ios`.
 - iOS runs can wait long for a Mac. When GitHub has none, the run is dropped after 15 minutes and starts the next
   one by itself, up to 8 times. Cancel the newest run to stop it.
 - Read: the summary is on the run's page. `gh run download <run id>` gets `summary` and one
@@ -88,7 +93,7 @@ screenshots. Use them before a release, or after a change to a screen.
 4. After the build passes the smoke checklist, tag on `main` only if Dhyan says yes:
    `git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z`, then publish the GitHub release.
 
-Current release: 1.4.5 (tag `v1.4.5`). Earlier: 1.4.0 (25 Dec 2026), 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
+Current release: 1.5.0 (tag `v1.5.0`). Earlier: 1.4.5 (30 Dec 2026), 1.4.0 (25 Dec 2026), 1.3.0 (23 Dec 2026), 1.2.0 (20 Dec 2026), 1.1.0 (9 Dec 2026), 1.0.0 (28 Nov 2026).
 
 ## Backend compatibility (read before any server change)
 
@@ -164,4 +169,5 @@ server.
 ## Before merging the release PR
 
 - `npx jest` all pass, `npx tsc --noEmit` 0 errors.
+- After a change to Sentry or the Expo SDK, run the crash report check in `docs/sentry-setup.md`, section 5.
 - Versions in `package.json`, `package-lock.json` and `app.json` match, and `CHANGELOG.md` has the new section.
