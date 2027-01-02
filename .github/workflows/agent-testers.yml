@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       phones:
-        description: How many phones (1 to 10), or tester ids from .github/testers/personas.json separated by commas
+        description: How many phones (1 to 10), all, or tester ids from .github/testers/personas.json separated by commas
         default: '3'
         required: true
       platform:
