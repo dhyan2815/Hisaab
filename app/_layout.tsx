@@ -1,9 +1,16 @@
 import 'react-native-get-random-values'; // must be first: uuid needs crypto.getRandomValues on device
 import i18n from '../src/i18n';
 import * as Sentry from '@sentry/react-native';
+import { Observe, ObserveRoot } from 'expo-observe';
 import { initCrashReporting } from '../src/lib/crash';
 
 initCrashReporting();
+// Performance only. Errors stay with Sentry, which scrubs amounts and notes; Observe would send them raw.
+// configure() replaces the whole config on each call, so keep every option here.
+Observe.configure({
+  errorHandlingEnabled: false,
+  integrations: { 'expo-router': { filteredParams: ['text', 'minRupees', 'maxRupees'] } },
+});
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts } from 'expo-font';
@@ -259,4 +266,4 @@ function KeyboardRoom({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>;
 }
 
-export default Sentry.wrap(RootLayout);
+export default Sentry.wrap(ObserveRoot.wrap(RootLayout));
