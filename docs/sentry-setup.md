@@ -1,6 +1,6 @@
 # Crash reporting with Sentry: end-to-end guide
 
-Status: proposed, nothing installed yet. Written 2 Jan 2027 against `DEV` @ `ffb98d6` (app 1.4.5, Expo 58.1.5, React Native 0.88.2).
+Status: app changes made (project `dps-org/hisaab`); the auth token (3.3 and 3.4) and the checks in section 5 are still to do. Written 2 Jan 2027 against `DEV` @ `ffb98d6` (app 1.4.5, Expo 58.1.5, React Native 0.88.2).
 
 ## 1. Scope
 
