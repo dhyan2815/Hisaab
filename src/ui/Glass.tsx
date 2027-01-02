@@ -1,0 +1,22 @@
+import { BlurView, type BlurViewProps } from 'expo-blur';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useT } from '../theme/theme';
+
+/** The see-through fill of the floating bars: blur, then 90% glass. Fills its parent, corners rounded to `radius`. */
+export function Glass({ radius, target }: { radius: number; target?: BlurViewProps['blurTarget'] }) {
+  const { colors, dark } = useT();
+  const round = [StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' as const }];
+  // Android below 12 can't blur cheaply, and see-through without blur is unreadable: the bar is solid there.
+  const solid = Platform.OS === 'android' && Number(Platform.Version) < 31;
+  // Android can only blur a target it is given.
+  const blur = !solid && (Platform.OS !== 'android' || !!target);
+  return (
+    <View pointerEvents="none" style={round}>
+      {blur && (
+        <BlurView blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" tint={dark ? 'dark' : 'light'}
+          intensity={28} blurReductionFactor={2} style={round} />
+      )}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: solid ? colors.glass : `${colors.glass}E6` }]} />
+    </View>
+  );
+}

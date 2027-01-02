@@ -1,12 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { BlurView } from 'expo-blur';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useT } from '../theme/theme';
 import { depth } from '../ui/depth';
+import { Glass } from '../ui/Glass';
 import { haptic } from '../ui/haptics';
 import { EASE, MOTION, useMotion } from '../ui/motion';
 import { FLOAT_TOP, useIsFloating, type Floating } from '../ui/useFloatingTabs';
@@ -81,8 +81,6 @@ export function FloatingPotTabs({ tabs, value, onChange }: { tabs: Floating; val
   }, [floating, reduce, seen, lift]);
   const wrap = useAnimatedStyle(() => ({ opacity: seen.value }));
   const raised = useAnimatedStyle(() => ({ opacity: lift.value }));
-  // Android below 12 can't blur cheaply, and see-through without blur is unreadable: the bar is solid there.
-  const solid = Platform.OS === 'android' && Number(Platform.Version) < 31;
   return (
     <Animated.View
       pointerEvents={floating ? 'box-none' : 'none'}
@@ -94,13 +92,7 @@ export function FloatingPotTabs({ tabs, value, onChange }: { tabs: Floating; val
       <View pointerEvents="none" style={[styles.mask, { backgroundColor: colors.background }]} />
       <View style={styles.bar}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.raised, { borderColor: `${colors.ink}21`, boxShadow: `inset 0px 1px 0px rgba(255,255,255,0.12), ${depth(dark).float}` }, raised]}>
-          <View style={[StyleSheet.absoluteFill, styles.clip]}>
-            {!solid && (
-              <BlurView blurTarget={tabs.target} blurMethod="dimezisBlurViewSdk31Plus" tint={dark ? 'dark' : 'light'}
-                intensity={28} blurReductionFactor={2} style={[StyleSheet.absoluteFill, styles.clip]} />
-            )}
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: solid ? colors.glass : `${colors.glass}80` }]} />
-          </View>
+          <Glass radius={16} target={tabs.target} />
         </Animated.View>
         <PotTabs value={value} onChange={onChange} rule={false} />
       </View>
@@ -117,7 +109,6 @@ const styles = StyleSheet.create({
   markerFill: { top: 4, bottom: 4, paddingHorizontal: 0 },
   line: { height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   pill: { flex: 1, borderRadius: 12 },
-  clip: { borderRadius: 16, overflow: 'hidden' },
   float: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: FLOAT_TOP, paddingHorizontal: 14 },
   mask: { position: 'absolute', top: 0, left: 0, right: 0, height: FLOAT_TOP },
   bar: { paddingHorizontal: 6 },
